@@ -20,10 +20,10 @@ Princípio: **o LLM interpreta, o digital twin prevê, o MCDM decide.** O LLM nu
 
 ## Arquitetura (8 etapas em ciclo)
 
-1. **Intent** — linguagem natural ou pedido no formato CAMARA Network Slice Booking.
+1. **Intent** — linguagem natural ou pedido no formato CAMARA Network Slice Booking; de um de dois tipos, **novo serviço** ou **modificação** de um slice existente (ver abaixo).
 2. **Tradução** — LLM (Ollama local) + RAG → NEST (subconjunto GSMA NG.116 v10) **+ prioridades do intent** (ex.: "crítico para a segurança" → mais peso ao isolamento).
 3. **Digital twin leve** — estado sintético dos slices ativos: NEST de cada slice, carga temporal, KPIs, capacidade livre.
-4. **Matching** — NEST pedido vs slices ativos: gap de QoS e capacidade → gera as alternativas candidatas: A1 e A2 para cada slice compatível *k*, mais A3. Logo, há 2K+1 alternativas.
+4. **Matching** — NEST pedido vs slices ativos: gap de QoS e capacidade → gera as alternativas candidatas: A1 e A2 para cada slice compatível *k*, mais A3. Logo, há 2K+1 alternativas. Numa modificação: ajustar o slice alvo, migrar para outro slice ou criar um novo.
 5. **What-if + restrições rígidas** — o digital twin prevê os KPIs de cada alternativa; isolamento exigido, capacidade, área e janela eliminam as inviáveis. **Se nenhuma sobrar → contraproposta ao utilizador** (volta à etapa 1).
 6. **Decisão MCDM** — pesos AHP do operador ajustados pelas prioridades do intent, combinados com entropia (objetiva); ranking TOPSIS e VIKOR.
 7. **Atuação** — PoC: pedido TMF921 / CAMARA simulado (mock). Futuro: OpenSlice.
@@ -36,10 +36,41 @@ Cada etapa deve ser um módulo com interface clara, para poder correr mais tarde
 | Tema | Decisão |
 | --- | --- |
 | Onde corre | Na máquina do Rui (terminal/VS Code), não no Mac nem na cloud |
-| LLM (etapa 2) | **Ollama local**, via `http://localhost:11434`. Modelo: **por confirmar** (`ollama list`). Interface plugável; um tradutor por regras serve de fallback e de baseline |
-| Dados | Descarregados **nesta máquina** por script; verificar primeiro se os domínios (zenodo.org, dataverse.harvard.edu, figshare.com) são acessíveis |
-| Digital twin | **Dois modelos, comparados**: analítico (capacidade por célula + fila M/M/1 para atraso) e aprendido (regressor gradient boosting treinado no dataset UdG/UPC) |
+| Ambiente | Python 3.11 gerido com **uv** (`uv run pytest`) |
+| LLM (etapa 2) | **Ollama local, modelo `qwen2.5:14b`**, via `http://localhost:11434`, temperatura 0. Interface plugável; um tradutor por regras serve de fallback e de baseline |
+| Dados | Se os domínios não forem acessíveis daqui, o Rui descarrega noutro ambiente e copia para `data/raw/`. `scripts/download_data.sh` tem modo manual: se o ficheiro já existir, só verifica o SHA-256 contra `data/MANIFEST.csv` (fonte, URL, data, checksum, licença) |
+| Digital twin | **Dois modelos, comparados**: analítico (capacidade por célula + fila para atraso, com percentis) e aprendido (regressor gradient boosting treinado no dataset UdG/UPC) |
 | Repositório | Este (`RuiPedroFerreira/amazing-6g-sliceSelection`) |
+
+## Dois tipos de intent (corrige o desenho inicial)
+
+A arquitetura trata dois tipos de pedido, como o 3GPP TR 28.836 (entregar vs modificar um slice):
+
+- **Novo serviço** (ex.: ORION, CAMARA): `IntentRequest(kind="new", nest=...)`. Segue o fluxo completo e gera A1, A2 e A3.
+- **Modificação de um serviço existente** (ex.: CAIF, "aumentar o débito DL 5 % no slice 1 da célula 1 em 30 min"): `IntentRequest(kind="modify", target_slice_id, metric, change_type ∈ {increase_percent, decrease_percent, set_absolute}, value, deadline)`. É relativo ao estado atual, que vem do digital twin. As alternativas passam a ser: ajustar o slice alvo, migrar o serviço para outro slice existente, ou criar um slice novo.
+
+O NEST descreve requisitos de slice; o `IntentRequest` envolve-o e acrescenta o tipo, o alvo e as prioridades.
+
+## Esquema NEST (pontos 1–8 propostos na etapa 1, revistos)
+
+1. Campos que o intent não indica: completados pelo NEST de referência do tipo, **registando quais foram assumidos**. A explicação da decisão lista-os, e a contraproposta pode pedir confirmação.
+2. Débito DL/UL em Mbps por dispositivo; uma latência alvo em ms (se o CAMARA trouxer DL e UL, vale a mais exigente). Documentar que, na NG.116, a latência se divide em PDB do 5QI (UE→UPF, §3.4.26) + UPF→servidor (§3.4.36).
+3. Usar o nome **`availability_pct`** (NG.116 §3.4.1 "Availability"), não "fiabilidade": na 3GPP, fiabilidade é taxa de sucesso de pacotes, outra grandeza. A taxa de erro de pacotes vem do 5QI, se for precisa.
+4. Isolamento: escala própria `shared < logical < dedicated`. Correto: a NG.116 v10 deixa o atributo §3.4.9 "FFS". Documentar como pressuposto.
+5. Área: lista de IDs de células (as células do digital twin, p. ex. quadrículas de Milan).
+6. Janela temporal: início obrigatório, fim opcional, ISO 8601 com fuso.
+7. `priority` 1–5 no NEST e, à parte, um rótulo `normal | high | critical` por critério MCDM. **O LLM só devolve rótulos, nunca números.** Os rótulos aplicam multiplicadores fixos (proposta: 1.0 / 1.25 / 1.5) aos pesos AHP do operador, que depois se renormalizam. Cada decisão regista os pesos finais.
+8. NESTs de referência em JSON, cada valor com a sua origem (`source`: "NG.116 §4.x", "TS 23.501 5QI", ou "pressuposto PoC").
+
+**Valores de referência:** alinhar com a NG.116 onde ela dá valores e marcar o resto como pressuposto:
+
+| Tipo | Disponibilidade | Latência | Débito DL/UL por dispositivo | Dispositivos | Isolamento |
+| --- | --- | --- | --- | --- | --- |
+| eMBB | 99.999 % (NG.116 §4.1) | 20 ms (pressuposto) | 100 / 50 Mbps (pressuposto) | 100 (pressuposto) | shared |
+| URLLC | 99.999 % (NG.116 §4.2) | 10 ms (PDB do 5QI 82 indicado na §4.2) | ≈ 2 / 2 Mbps (pressuposto: o 5QI 82 é automação com rajadas de 255 bytes; 30 Mbps só faria sentido para AR/VR industrial) | 100 (pressuposto) | logical |
+| mMTC | 99.9 % (NG.116 §4.3) | 120 ms (pressuposto) | 0.5 / 0.5 Mbps (pressuposto) | densidade NG.116 §4.3 de 100 000/km² × área (uma quadrícula de Milan de 0,055 km² ≈ 5 500) | shared |
+
+**CAMARA:** a versão atual (`wip`) limita `maxNumOfDevices` a 20 (`NumberOfDevices`) e o valor de débito a 1024 por unidade. Este último não limita, porque a unidade pode subir até Tbps. O NEST **não herda** estes limites. Na etapa 7, um pedido fora dos limites gera um aviso no payload CAMARA, em vez de ser cortado.
 
 ## Predefinições (propostas, confirmadas por omissão; podem ser revistas)
 
@@ -57,8 +88,17 @@ Cada etapa deve ser um módulo com interface clara, para poder correr mais tarde
   | Energia | custo | proporcional aos recursos ativados |
 
 - **Cenários:** 6 a 12 slices ativos numa área; carga baixa, média e alta; snapshots JSON reprodutíveis (seed fixa).
-- **Intents de teste:** ORION (100 de criação), CAIF (500 de ajuste) e intents gerados para o caso "reutilizar".
+- **Mapeamento Milan → tipos de slice:** internet → eMBB, chamadas → URLLC, SMS → mMTC. É um pressuposto e tem de estar declarado: Milan são registos de 2013, sem slices, com escala alterada por anonimização.
 - Atenção ao *rank reversal* do TOPSIS com poucas alternativas: a análise de sensibilidade é obrigatória.
+
+## Regras de avaliação (evitam resultados circulares)
+
+- **Gerador ≠ preditor.** O estado "verdadeiro" do digital twin (carga de Milan + KPIs derivados da UdG/UPC + ruído) nunca é gerado pelo mesmo modelo que faz o what-if. Assim o erro de previsão é visível, e a comparação entre twin analítico e aprendido tem significado.
+- **Atraso com percentis** (p95/p99), não só médias: URLLC depende da cauda.
+- **Os rótulos dos datasets de intents não são a decisão.** "Cria um slice" (ORION) pode ter como resposta certa reutilizar (A1). ORION, CAIF e BINS servem para avaliar a **tradução** (etapa 2) e como carga de pedidos, nunca como resposta certa do MCDM.
+- **O CAIF tem pouca diversidade.** Os 500 intents têm só 2 respostas esperadas distintas: todas pedem +5 % de débito DL no slice 1 da célula 1, e só o prazo varia (400 com 30 min, 100 com 10 min). Há, no entanto, 456 formulações diferentes. Serve para medir a robustez às paráfrases e às conversas em vários turnos, não a extração de parâmetros. Gerar intents de modificação variados (métrica, valor, slice, célula, prazo) **a partir de modelos de texto com paráfrases, não com o mesmo LLM que traduz**, e reservar um conjunto separado só para teste. O mesmo vale para os intents de "reutilizar".
+- **Simulação sequencial:** os intents chegam ao longo do tempo e cada decisão consome capacidade para as seguintes. Métricas acumuladas: taxa de aceitação, slices criados, violações de SLA, reconfigurações. É a comparação principal com as baselines, porque intent a intent o MCDM ganha por construção.
+- **Conjunto rotulado por especialistas:** 20 a 30 cenários em que o Rui ou colegas indicam a decisão que tomariam. Mede-se a concordância. É a única referência independente do sistema.
 
 ## Estrutura proposta
 
@@ -84,10 +124,10 @@ tests/
 3. Digital twin analítico + gerador de cenários.
 4. Matching, alternativas e restrições (incluindo a contraproposta).
 5. MCDM (AHP, entropia, pesos ajustados pelo intent, TOPSIS, VIKOR) com testes.
-6. Tradução: parser por regras, depois Ollama; avaliar exatidão com CAIF e ORION.
-7. Caso de estudo de ponta a ponta (notebook): um intent por alternativa + um sem alternativa viável.
-8. Digital twin aprendido (UdG/UPC) e comparação com o analítico.
-9. Validação: sensibilidade dos pesos, TOPSIS vs VIKOR (Spearman), baselines (criar sempre, reutilizar sempre, regras, só-LLM).
+6. Tradução: parser por regras, depois Ollama (`qwen2.5:14b`), para os dois tipos de intent; avaliar exatidão com ORION, CAIF e os intents gerados (conjunto de teste separado).
+7. Caso de estudo de ponta a ponta (notebook): um intent por alternativa, um de modificação e um sem alternativa viável.
+8. Digital twin aprendido (UdG/UPC) e comparação com o analítico (erro de previsão contra o estado "verdadeiro").
+9. Validação: simulação sequencial contra as baselines (criar sempre, reutilizar sempre, regras, só-LLM), conjunto rotulado por especialistas, sensibilidade dos pesos, TOPSIS vs VIKOR (Spearman).
 
 ## Fontes de dados
 
@@ -106,5 +146,5 @@ Postos de parte: SliceVision-F2I, NIT. DeepSlice só como baseline. Colosseum (>
 
 ## Questões em aberto (perguntar antes de assumir)
 
-- Modelo Ollama a usar.
-- Se os domínios de dados são acessíveis a partir desta máquina.
+- Se os domínios de dados são acessíveis a partir desta máquina (se não, o Rui copia os ficheiros para `data/raw/`).
+- Quem rotula os 20–30 cenários de especialistas, e quando.
