@@ -10,7 +10,8 @@ Whiteboard da arquitetura: https://claude.ai/artifact/LvuUvajWGMfvahoHLMK6ft
 - **Não avançar em silêncio sem certezas.** Perante uma decisão que não está neste ficheiro e que muda o código (formato, modelo, critério, dataset), parar e perguntar. Decisões pequenas e reversíveis: tomar, e dizer no fim qual se tomou.
 - **Uma etapa de cada vez.** No fim de cada etapa da ordem de trabalho (abaixo), mostrar o resultado (testes a passar, exemplo de saída) e esperar confirmação antes de passar à seguinte.
 - **Dados fora do Git.** `data/` está no `.gitignore`. Nunca fazer commit de datasets: o Milan é ODbL (partilha igual), o ORION não tem licença, o BINS tem licença dos dados por confirmar. Os dados chegam por `scripts/download_data.sh`.
-- Commits pequenos, em português ou inglês, um por etapa ou sub-etapa.
+- Commits pequenos, em português ou inglês, um por etapa ou sub-etapa, **diretamente no `main`**, com uma tag `etapa-N` no fim de cada etapa confirmada.
+- **Antes de cada push: `git pull --rebase origin main`.** Este `CLAUDE.md` também é atualizado a partir da conversa de desenho com o Rui. Esta sessão não o edita sem o Rui pedir; se o `pull` trouxer alterações a este ficheiro, relê-lo antes de continuar.
 
 ## Objetivo e âmbito
 
@@ -75,7 +76,7 @@ O NEST descreve requisitos de slice; o `IntentRequest` envolve-o e acrescenta o 
 ## Predefinições (propostas, confirmadas por omissão; podem ser revistas)
 
 - **Stack:** Python 3.11, numpy, pandas, pydantic, scikit-learn, pytest. TOPSIS, VIKOR, AHP e entropia implementados no projeto; os testes confirmam contra `pymcdm`.
-- **NEST (subconjunto NG.116):** tipo de slice (eMBB/URLLC/mMTC), débito DL/UL por dispositivo, latência, fiabilidade, n.º máximo de dispositivos, área, janela temporal, nível de isolamento, prioridade.
+- **NEST (subconjunto NG.116):** tipo de slice (eMBB/URLLC/mMTC), débito DL/UL por dispositivo, latência, disponibilidade (`availability_pct`), n.º máximo de dispositivos, área, janela temporal, nível de isolamento, prioridade.
 - **Critérios MCDM (6):**
 
   | Critério | Sentido | Origem |
