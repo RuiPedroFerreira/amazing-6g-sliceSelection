@@ -9,7 +9,7 @@ Whiteboard da arquitetura: https://claude.ai/artifact/LvuUvajWGMfvahoHLMK6ft
 
 - **Não avançar em silêncio sem certezas.** Perante uma decisão que não está neste ficheiro e que muda o código (formato, modelo, critério, dataset), parar e perguntar. Decisões pequenas e reversíveis: tomar, e dizer no fim qual se tomou.
 - **Uma etapa de cada vez.** No fim de cada etapa da ordem de trabalho (abaixo), mostrar o resultado (testes a passar, exemplo de saída) e esperar confirmação antes de passar à seguinte.
-- **Dados fora do Git.** `data/` está no `.gitignore`. Nunca fazer commit de datasets: o Milan é ODbL (partilha igual) e o ORION não tem licença. Os dados chegam por `scripts/download_data.sh`.
+- **Dados fora do Git.** `data/` está no `.gitignore`. Nunca fazer commit de datasets: o Milan é ODbL (partilha igual) e o ORION não tem licença. Os dados chegam por `scripts/download_data.sh`. **Exceção: `data/MANIFEST.csv` é versionado** (só tem nome, fonte, URL, data, SHA-256 e licença, sem dados), com `!data/MANIFEST.csv` no `.gitignore`, para que uma cópia nova do repositório consiga verificar os checksums.
 - Commits pequenos, em português ou inglês, um por etapa ou sub-etapa, **diretamente no `main`**, com uma tag `etapa-N` no fim de cada etapa confirmada.
 - **Antes de cada push: `git pull --rebase origin main`.** Este `CLAUDE.md` também é atualizado a partir da conversa de desenho com o Rui. Esta sessão não o edita sem o Rui pedir; se o `pull` trouxer alterações a este ficheiro, relê-lo antes de continuar.
 
@@ -156,7 +156,7 @@ tests/
 
 Postos de parte: SliceVision-F2I, NIT. DeepSlice só como baseline. Colosseum (>450 GB) opcional.
 
-**Acesso aos dados a partir desta máquina:** o Zenodo e o figshare descarregam diretamente. O Milan, no Harvard Dataverse, exige um formulário com email: o Rui descarrega à mão para `data/raw/milan/`, e o script verifica-o em modo manual.
+**Acesso aos dados a partir desta máquina:** o Zenodo e o figshare descarregam diretamente. O Milan descarrega-se pela API do Harvard Dataverse (6.12.1) com resposta ao guestbook 96 (só email): `POST /api/access/datafile/<id>?signed=true` com `{"guestbookResponse":{...}}` e depois o URL assinado. **Subconjunto usado: só a semana de 4 a 10 nov 2013 (7 ficheiros diários) + `milano-grid.geojson`.** O nome e o email não ficam em nenhum ficheiro do repositório.
 
 ## Questões em aberto (perguntar antes de assumir)
 
