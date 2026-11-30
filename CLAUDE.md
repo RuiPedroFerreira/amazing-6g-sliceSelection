@@ -161,3 +161,4 @@ Postos de parte: SliceVision-F2I, NIT. DeepSlice só como baseline. Colosseum (>
 ## Questões em aberto (perguntar antes de assumir)
 
 - Quem rotula os 20–30 cenários de especialistas, e quando.
+- Valor do prazo por omissão do operador nas modificações (definir quando o pipeline o usar, etapa 4 ou 7; até lá, quem chama `with_default_deadline()` tem de o dar).
