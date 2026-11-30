@@ -9,7 +9,7 @@ Whiteboard da arquitetura: https://claude.ai/artifact/LvuUvajWGMfvahoHLMK6ft
 
 - **Não avançar em silêncio sem certezas.** Perante uma decisão que não está neste ficheiro e que muda o código (formato, modelo, critério, dataset), parar e perguntar. Decisões pequenas e reversíveis: tomar, e dizer no fim qual se tomou.
 - **Uma etapa de cada vez.** No fim de cada etapa da ordem de trabalho (abaixo), mostrar o resultado (testes a passar, exemplo de saída) e esperar confirmação antes de passar à seguinte.
-- **Dados fora do Git.** `data/` está no `.gitignore`. Nunca fazer commit de datasets: o Milan é ODbL (partilha igual), o ORION não tem licença, o BINS tem licença dos dados por confirmar. Os dados chegam por `scripts/download_data.sh`.
+- **Dados fora do Git.** `data/` está no `.gitignore`. Nunca fazer commit de datasets: o Milan é ODbL (partilha igual) e o ORION não tem licença. Os dados chegam por `scripts/download_data.sh`.
 - Commits pequenos, em português ou inglês, um por etapa ou sub-etapa, **diretamente no `main`**, com uma tag `etapa-N` no fim de cada etapa confirmada.
 - **Antes de cada push: `git pull --rebase origin main`.** Este `CLAUDE.md` também é atualizado a partir da conversa de desenho com o Rui. Esta sessão não o edita sem o Rui pedir; se o `pull` trouxer alterações a este ficheiro, relê-lo antes de continuar.
 
@@ -71,6 +71,17 @@ O NEST descreve requisitos de slice; o `IntentRequest` envolve-o e acrescenta o 
 | URLLC | 99.999 % (NG.116 §4.2) | 10 ms (PDB do 5QI 82 indicado na §4.2) | ≈ 2 / 2 Mbps (pressuposto: o 5QI 82 é automação com rajadas de 255 bytes; 30 Mbps só faria sentido para AR/VR industrial) | 100 (pressuposto) | logical |
 | mMTC | 99.9 % (NG.116 §4.3) | 120 ms (pressuposto) | 0.5 / 0.5 Mbps (pressuposto) | densidade NG.116 §4.3 de 100 000/km² × área (uma quadrícula de Milan de 0,055 km² ≈ 5 500) | shared |
 
+**Origem dos 10 ms do URLLC:** 3GPP TS 23.501, Tabela 5.7.4-1, 5QI 82 (delay-critical GBR): PDB 10 ms, PER 10⁻⁴, rajada máxima 255 bytes. O PDB vai do UE à UPF; a parte do core é 1 ms, logo o acesso rádio fica com 9 ms.
+
+**Decisões da etapa 1 (confirmadas pelo Rui):**
+
+1. **Área e janela:** os NESTs de referência não as têm; `complete_nest()` exige-as de quem chama. Quando o intent descreve a área em texto ("downtown", "campus", "shopping mall", como no ORION), **o digital twin define zonas com nome** (conjuntos de células) na etapa 3, e o tradutor mapeia o texto para uma zona. Se não houver correspondência, usa a área do cenário e marca o campo como assumido. A janela por omissão é "agora, sem fim", também marcada como assumida.
+2. **Modificação:** `metric` usa os nomes dos cinco campos numéricos do NEST; o significado de `value` depende de `change_type` (`increase_percent`/`decrease_percent`: 5 = 5 %; `set_absolute`: valor na unidade do campo). `deadline` é uma duração ISO 8601 relativa (`PT30M`), **opcional**: se faltar, aplica-se um prazo por omissão do operador, marcado como assumido. O tradutor não deve inventar prazos.
+3. **Células e slices:** IDs de célula inteiros (quadrículas de Milan); `target_slice_id` em texto. Como no CAIF o alvo é "slice 1 da célula 1", o `IntentRequest` de modificação aceita também `target_cell_id` opcional.
+4. **Prioridade por omissão:** 3 nos três tipos.
+5. **mMTC:** 0,055 km² por célula → 5 500 dispositivos **por célula**; numa área com várias células, multiplicar pelo número de células.
+6. O `IntentRequest` vive em `intent/request.py`; os multiplicadores 1.0 / 1.25 / 1.5 aplicam-se na etapa 5 (MCDM).
+
 **CAMARA:** a versão atual (`wip`) limita `maxNumOfDevices` a 20 (`NumberOfDevices`) e o valor de débito a 1024 por unidade. Este último não limita, porque a unidade pode subir até Tbps. O NEST **não herda** estes limites. Na etapa 7, um pedido fora dos limites gera um aviso no payload CAMARA, em vez de ser cortado.
 
 ## Predefinições (propostas, confirmadas por omissão; podem ser revistas)
@@ -122,7 +133,7 @@ tests/
 
 1. Esqueleto do projeto, `pyproject.toml`, `.gitignore`, esquema NEST e NESTs de referência.
 2. `scripts/download_data.sh` + carregadores; testar acesso aos domínios.
-3. Digital twin analítico + gerador de cenários.
+3. Digital twin analítico + gerador de cenários, incluindo zonas com nome (conjuntos de células) para a área descrita em texto.
 4. Matching, alternativas e restrições (incluindo a contraproposta).
 5. MCDM (AHP, entropia, pesos ajustados pelo intent, TOPSIS, VIKOR) com testes.
 6. Tradução: parser por regras, depois Ollama (`qwen2.5:14b`), para os dois tipos de intent; avaliar exatidão com ORION, CAIF e os intents gerados (conjunto de teste separado).
@@ -136,7 +147,7 @@ tests/
 | --- | --- | --- | --- | --- |
 | CAIF intents | 1–2 | https://github.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework (testcase/*.json) | Apache-2.0 | 500 intents de ajuste + intent esperado (`slaSliceSpec`) |
 | ORION intents | 1–2 | https://github.com/gabiSmachado/ORION (src/test/intent_dataset.csv, `;`) | sem licença | 100 intents de criação; rótulo "uRRLC" = URLLC. Não redistribuir |
-| BINS | 1–2 | https://doi.org/10.6084/m9.figshare.27311538 (README do GitHub aponta para 27302643) | por confirmar | Opcional |
+| BINS | 1–2 | https://doi.org/10.6084/m9.figshare.27311538 (README do GitHub aponta para 27302643) | CC0 (indicado no figshare 27311538) | Opcional; usar o registo 27311538 |
 | GSMA NG.116 v10 + gsma-gst | 2–3 | https://www.gsma.com/newsroom/wp-content/uploads//NG.116-v10.0.pdf · https://github.com/5g-ridersonthestorm/gsma-gst | público / Apache-2.0 | O repo segue a v3.0: atualizar atributos |
 | CAMARA NetworkSliceBooking | 1, 7 | https://github.com/camaraproject/NetworkSliceBooking | Apache-2.0 | Esquema do pedido |
 | Slicing UdG/UPC | 3, 5, 8 | https://zenodo.org/records/10610616 | CC BY 4.0 | Atraso/jitter/perda por fluxo; só transporte; treino do twin aprendido |
@@ -145,7 +156,8 @@ tests/
 
 Postos de parte: SliceVision-F2I, NIT. DeepSlice só como baseline. Colosseum (>450 GB) opcional.
 
+**Acesso aos dados a partir desta máquina:** o Zenodo e o figshare descarregam diretamente. O Milan, no Harvard Dataverse, exige um formulário com email: o Rui descarrega à mão para `data/raw/milan/`, e o script verifica-o em modo manual.
+
 ## Questões em aberto (perguntar antes de assumir)
 
-- Se os domínios de dados são acessíveis a partir desta máquina (se não, o Rui copia os ficheiros para `data/raw/`).
 - Quem rotula os 20–30 cenários de especialistas, e quando.
