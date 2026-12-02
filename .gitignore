@@ -1,5 +1,6 @@
 # Datasets: nunca fazer commit (ver CLAUDE.md)
-/data/
+/data/*
+!/data/MANIFEST.csv
 
 # Python
 .venv/
