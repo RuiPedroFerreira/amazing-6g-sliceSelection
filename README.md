@@ -10,6 +10,24 @@ uv run pytest
 
 Os datasets ficam em `data/`, fora do Git. A origem, a data, o SHA-256 e a licença de cada ficheiro descarregado são registados em `data/MANIFEST.csv`.
 
+```bash
+scripts/download_data.sh                    # descarrega o que falta e verifica o resto
+scripts/download_data.sh --manual           # só verifica ficheiros já copiados para data/raw/
+scripts/download_data.sh orion caif         # só alguns datasets (1.ª coluna de scripts/sources.csv)
+```
+
+Um ficheiro existente nunca é substituído. `--register` acrescenta ao manifesto um ficheiro presente que ainda lá não esteja. Os carregadores estão em `slicesel.datasets`.
+
+| Dataset | Fonte | Licença |
+| --- | --- | --- |
+| `orion` | [gabiSmachado/ORION](https://github.com/gabiSmachado/ORION) | sem licença (não redistribuir) |
+| `caif` | [Contract-based Agentic Intent Framework](https://github.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework) | Apache-2.0 |
+| `udg` | [Slicing UdG/UPC](https://doi.org/10.5281/zenodo.10610616) | CC BY 4.0 |
+| `milan_post` | [Milan pós-processado](https://doi.org/10.5281/zenodo.14012612) | CC BY 4.0 |
+| `milan` | ver abaixo | ODbL 1.0 |
+
+O Milan só se descarrega automaticamente com `DATAVERSE_EMAIL=... scripts/download_data.sh milan`: o email responde ao guestbook do Dataverse e não é gravado.
+
 ### Milan (Telecom Italia)
 
 Dados [from BigDataChallenge contest](http://www.telecomitalia.com/tit/en/bigdatachallenge.html), sob licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/):

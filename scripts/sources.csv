@@ -1,0 +1,17 @@
+dataset,file,source,url,license
+orion,raw/orion/intent_dataset.csv,github:gabiSmachado/ORION@ad5644c,https://raw.githubusercontent.com/gabiSmachado/ORION/ad5644c867eed1a859a2d8e296ce1c745081c04c/src/test/intent_dataset.csv,sem licença
+caif,raw/caif/INFOCOM_TestCase_1Shot.json,github:bmw-ece-ntust/Contract-based_Agentic_Intent_Framework@1cc8580,https://raw.githubusercontent.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework/1cc85801f6189ddffbc0704153c709b5950e6648/testcase/INFOCOM_TestCase_1Shot.json,Apache-2.0
+caif,raw/caif/INFOCOM_TestCase_2Shot.json,github:bmw-ece-ntust/Contract-based_Agentic_Intent_Framework@1cc8580,https://raw.githubusercontent.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework/1cc85801f6189ddffbc0704153c709b5950e6648/testcase/INFOCOM_TestCase_2Shot.json,Apache-2.0
+caif,raw/caif/INFOCOM_TestCase_3Shot.json,github:bmw-ece-ntust/Contract-based_Agentic_Intent_Framework@1cc8580,https://raw.githubusercontent.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework/1cc85801f6189ddffbc0704153c709b5950e6648/testcase/INFOCOM_TestCase_3Shot.json,Apache-2.0
+caif,raw/caif/INFOCOM_TestCase_4Shot.json,github:bmw-ece-ntust/Contract-based_Agentic_Intent_Framework@1cc8580,https://raw.githubusercontent.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework/1cc85801f6189ddffbc0704153c709b5950e6648/testcase/INFOCOM_TestCase_4Shot.json,Apache-2.0
+caif,raw/caif/INFOCOM_TestCase_5Shot.json,github:bmw-ece-ntust/Contract-based_Agentic_Intent_Framework@1cc8580,https://raw.githubusercontent.com/bmw-ece-ntust/Contract-based_Agentic_Intent_Framework/1cc85801f6189ddffbc0704153c709b5950e6648/testcase/INFOCOM_TestCase_5Shot.json,Apache-2.0
+udg,raw/udg/slicing-simulations.zip,doi:10.5281/zenodo.10610616,https://zenodo.org/api/records/10610616/files/slicing-simulations.zip/content,CC-BY-4.0
+milan_post,raw/milan_post/output-step-bsId_1-2023_9_28_12_50_10.csv,doi:10.5281/zenodo.14012612,https://zenodo.org/api/records/14012612/files/output-step-bsId_1-2023_9_28_12_50_10.csv/content,CC-BY-4.0
+milan,raw/milan/sms-call-internet-mi-2013-11-04.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674282,ODbL-1.0
+milan,raw/milan/sms-call-internet-mi-2013-11-05.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674279,ODbL-1.0
+milan,raw/milan/sms-call-internet-mi-2013-11-06.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674283,ODbL-1.0
+milan,raw/milan/sms-call-internet-mi-2013-11-07.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674271,ODbL-1.0
+milan,raw/milan/sms-call-internet-mi-2013-11-08.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674261,ODbL-1.0
+milan,raw/milan/sms-call-internet-mi-2013-11-09.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674268,ODbL-1.0
+milan,raw/milan/sms-call-internet-mi-2013-11-10.txt,doi:10.7910/DVN/EGZHFV,dataverse:https://dataverse.harvard.edu/api/access/datafile/2674259,ODbL-1.0
+milan,raw/milan/milano-grid.geojson,doi:10.7910/DVN/QJWLFU,dataverse:https://dataverse.harvard.edu/api/access/datafile/2670806,ODbL-1.0
