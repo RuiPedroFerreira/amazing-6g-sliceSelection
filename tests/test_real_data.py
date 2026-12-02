@@ -52,3 +52,20 @@ def test_udg_real_first_samples():
 @_needs("milan_post", "*.csv")
 def test_milan_post_real():
     assert len(milan_post.load_milan_post()) == 116_257
+
+
+@pytest.mark.skipif(
+    not (raw_dir("..").resolve() / "processed" / "milan_area.csv.gz").exists(),
+    reason="sem data/processed (scripts/build_processed.py)",
+)
+def test_real_scenarios_are_reproducible_for_each_level():
+    from slicesel.twin import scenarios
+
+    area, city = scenarios.load_processed()
+    instants = scenarios.level_instants(city)
+    assert len(set(instants.values())) == 3
+    for level, instant in instants.items():
+        a = scenarios.generate_scenario(area, level, seed=1, instant=instant)
+        b = scenarios.generate_scenario(area, level, seed=1, instant=instant)
+        assert a.model_dump_json() == b.model_dump_json()
+        assert max(a.background.values()) <= 0.8

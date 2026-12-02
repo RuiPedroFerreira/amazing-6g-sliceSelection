@@ -28,6 +28,8 @@ Um ficheiro existente nunca é substituído. `--register` acrescenta ao manifest
 
 O Milan só se descarrega automaticamente com `DATAVERSE_EMAIL=... scripts/download_data.sh milan`: o email responde ao guestbook do Dataverse e não é gravado.
 
+Depois do download, `uv run python scripts/build_processed.py` gera `data/processed/`: o Milan só nas células das zonas, a internet total da cidade e a forma do atraso de transporte do UdG/UPC (cerca de 7 min).
+
 ### Milan (Telecom Italia)
 
 Dados [from BigDataChallenge contest](http://www.telecomitalia.com/tit/en/bigdatachallenge.html), sob licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/):
