@@ -8,6 +8,7 @@ dependencies = [
     "pandas",
     "pydantic>=2",
     "scikit-learn",
+    "scipy>=1.17.1",
 ]
 
 [dependency-groups]

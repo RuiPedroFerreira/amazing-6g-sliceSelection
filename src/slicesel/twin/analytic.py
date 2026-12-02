@@ -1,0 +1,62 @@
+"""Twin analítico (preditor): capacidade por célula + fila M/M/1 para o atraso rádio.
+
+Atraso rádio por slice e célula: exponencial de média base / (1 − ρ)
+(p90 ≈ 2,3×, p95 ≈ 3,0×, p99 ≈ 4,6× a média; p95/p99 são pressuposto não
+validado, o UdG/UPC só mede até p90). Transporte: medianas da forma UdG/UPC,
+com uma lognormal entre p50 e p90. KPI do slice: percentis da mistura das suas
+células, ponderada pelo tráfego.
+"""
+
+import math
+from dataclasses import dataclass, field
+
+from scipy import stats
+
+from slicesel.twin import config
+from slicesel.twin.config import CellConfig
+from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
+from slicesel.twin.inventory import SliceKPI, TwinState, traffic_weights, utilizations
+from slicesel.twin.transport import TransportShape
+
+QUANTILES = (50, 90, 95, 99)
+
+
+def mm1_percentile(mean: float, q: float) -> float:
+    """Percentil q do tempo de permanência de uma M/M/1 (exponencial)."""
+    return -math.log(1 - q) * mean
+
+
+@dataclass(frozen=True)
+class AnalyticTwin:
+    transport: TransportShape
+    cell: CellConfig = field(default_factory=CellConfig)
+    radio_base_ms: float = config.RADIO_BASE_MS
+
+    def predict(self, state: TwinState) -> dict[str, SliceKPI]:
+        rho = {c: utilizations(state, c, self.cell) for c in state.cells}
+        result = {}
+        for s in state.slices:
+            weights = traffic_weights(s)
+            per_cell = {c: rho[c][s.slice_id] for c in s.nest.area}
+            radio = [
+                (weights[c], stats.expon(scale=self.radio_base_ms / (1 - r)) if r < 1 else None)
+                for c, r in per_cell.items()
+            ]
+            t50, t90 = self.transport.predict(s.nest.slice_type)
+            transport = [(weights[c], lognormal_from_percentiles(t50, t90)) for c in s.nest.area]
+            r = {q: mixture_quantile(radio, q / 100) for q in QUANTILES}
+            t = {q: mixture_quantile(transport, q / 100) for q in (50, 90)}
+            result[s.slice_id] = SliceKPI(
+                slice_id=s.slice_id,
+                utilization=max(per_cell.values()),
+                radio_p50_ms=r[50],
+                radio_p90_ms=r[90],
+                radio_p95_ms=r[95],
+                radio_p99_ms=r[99],
+                transport_p50_ms=t[50],
+                transport_p90_ms=t[90],
+                latency_p90_ms=r[90] + t[90],
+                target_latency_ms=s.nest.latency_ms,
+                per_cell_utilization=per_cell,
+            )
+        return result

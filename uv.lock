@@ -428,6 +428,7 @@ dependencies = [
     { name = "pandas" },
     { name = "pydantic" },
     { name = "scikit-learn" },
+    { name = "scipy" },
 ]
 
 [package.dev-dependencies]
@@ -442,6 +443,7 @@ requires-dist = [
     { name = "pandas" },
     { name = "pydantic", specifier = ">=2" },
     { name = "scikit-learn" },
+    { name = "scipy", specifier = ">=1.17.1" },
 ]
 
 [package.metadata.requires-dev]
