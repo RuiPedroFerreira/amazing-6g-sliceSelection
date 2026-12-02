@@ -1,0 +1,32 @@
+{
+  "slice_type": "mMTC",
+  "dl_throughput_mbps": {
+    "value": 0.5,
+    "source": "pressuposto PoC"
+  },
+  "ul_throughput_mbps": {
+    "value": 0.5,
+    "source": "pressuposto PoC"
+  },
+  "latency_ms": {
+    "value": 120,
+    "source": "pressuposto PoC"
+  },
+  "availability_pct": {
+    "value": 99.9,
+    "source": "NG.116 §4.3"
+  },
+  "max_devices": {
+    "per_km2": 100000,
+    "cell_area_km2": 0.055,
+    "source": "NG.116 §4.3 UE density (100000/km²) × área; 0.055 km² por célula é pressuposto PoC (quadrícula de Milan)"
+  },
+  "isolation": {
+    "value": "shared",
+    "source": "pressuposto PoC: escala própria; NG.116 §3.4.9 está FFS"
+  },
+  "priority": {
+    "value": 3,
+    "source": "pressuposto PoC: prioridade neutra"
+  }
+}
