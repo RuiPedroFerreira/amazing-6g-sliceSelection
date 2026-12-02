@@ -10,7 +10,9 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from slicesel.nest.schema import NEST
+from slicesel.nest.schema import NEST, Assumption
+
+DEFAULT_DEADLINE_SOURCE = "pressuposto PoC: prazo por omissão do operador"
 
 
 class IntentKind(StrEnum):
@@ -68,7 +70,8 @@ class Priorities(_Model):
     energy: PriorityLabel = PriorityLabel.NORMAL
 
 
-_MODIFY_FIELDS = ("target_slice_id", "metric", "change_type", "value", "deadline")
+_MODIFY_REQUIRED = ("target_slice_id", "metric", "change_type", "value")
+_MODIFY_ONLY = (*_MODIFY_REQUIRED, "target_cell_id", "deadline")
 
 
 class IntentRequest(_Model):
@@ -80,6 +83,7 @@ class IntentRequest(_Model):
 
     # kind="modify"
     target_slice_id: str | None = Field(default=None, min_length=1)
+    target_cell_id: int | None = Field(default=None, ge=1)
     metric: Metric | None = None
     change_type: ChangeType | None = None
     value: float | None = Field(
@@ -90,15 +94,18 @@ class IntentRequest(_Model):
     deadline: timedelta | None = Field(
         default=None,
         gt=timedelta(0),
-        description="Prazo a contar do pedido (ISO 8601, ex.: PT30M)",
+        description="Prazo a contar do pedido (ISO 8601, ex.: PT30M); o tradutor não o inventa",
     )
+
+    # campos do pedido que o intent não indicava (os do NEST estão em nest.assumed)
+    assumed: tuple[Assumption, ...] = ()
 
     @model_validator(mode="after")
     def _fields_match_kind(self) -> "IntentRequest":
         if self.kind is IntentKind.NEW:
-            required, forbidden = ("nest",), _MODIFY_FIELDS
+            required, forbidden = ("nest",), _MODIFY_ONLY
         else:
-            required, forbidden = _MODIFY_FIELDS, ("nest",)
+            required, forbidden = _MODIFY_REQUIRED, ("nest",)
         if missing := [name for name in required if getattr(self, name) is None]:
             raise ValueError(f"kind={self.kind.value} exige: {', '.join(missing)}")
         if extra := [name for name in forbidden if getattr(self, name) is not None]:
@@ -106,6 +113,16 @@ class IntentRequest(_Model):
         if self.kind is IntentKind.MODIFY:
             self._check_value()
         return self
+
+    def with_default_deadline(self, deadline: timedelta) -> "IntentRequest":
+        """Aplica o prazo por omissão do operador a uma modificação sem prazo."""
+        if self.kind is not IntentKind.MODIFY or self.deadline is not None:
+            return self
+        assumption = Assumption(field="deadline", source=DEFAULT_DEADLINE_SOURCE)
+        # model_validate em vez de model_copy, que não validaria o prazo
+        return IntentRequest.model_validate(
+            {**dict(self), "deadline": deadline, "assumed": (*self.assumed, assumption)}
+        )
 
     def _check_value(self) -> None:
         if self.change_type is ChangeType.DECREASE_PERCENT and self.value >= 100:

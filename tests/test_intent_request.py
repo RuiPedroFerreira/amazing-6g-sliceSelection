@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from slicesel.intent.request import (
+    DEFAULT_DEADLINE_SOURCE,
     ChangeType,
     Criterion,
     IntentKind,
@@ -44,6 +45,51 @@ def test_modify_request(modify_fields):
     assert request.nest is None
 
 
+def test_deadline_is_optional(modify_fields):
+    del modify_fields["deadline"]
+    request = IntentRequest(**modify_fields)
+    assert request.deadline is None
+    assert request.assumed == ()
+
+
+def test_missing_deadline_gets_operator_default_marked_as_assumed(modify_fields):
+    del modify_fields["deadline"]
+    original = IntentRequest(**modify_fields)
+    request = original.with_default_deadline(timedelta(hours=1))
+    assert request.deadline == timedelta(hours=1)
+    assert [(a.field, a.source) for a in request.assumed] == [("deadline", DEFAULT_DEADLINE_SOURCE)]
+    assert original.deadline is None
+    assert IntentRequest.model_validate_json(request.model_dump_json()) == request
+
+
+def test_given_deadline_is_not_replaced(modify_fields):
+    request = IntentRequest(**modify_fields).with_default_deadline(timedelta(hours=1))
+    assert request.deadline == timedelta(minutes=30)
+    assert request.assumed == ()
+
+
+def test_default_deadline_does_not_apply_to_new_service(nest_fields):
+    request = IntentRequest(kind="new", nest=nest_fields)
+    assert request.with_default_deadline(timedelta(hours=1)) == request
+
+
+def test_default_deadline_must_be_positive(modify_fields):
+    del modify_fields["deadline"]
+    with pytest.raises(ValidationError):
+        IntentRequest(**modify_fields).with_default_deadline(timedelta(0))
+
+
+def test_target_cell_is_optional(modify_fields):
+    assert IntentRequest(**modify_fields).target_cell_id is None
+    assert IntentRequest(**modify_fields, target_cell_id=4259).target_cell_id == 4259
+
+
+@pytest.mark.parametrize("cell", [0, -1, 1.5, "Cell_1"])
+def test_rejects_invalid_target_cell(modify_fields, cell):
+    with pytest.raises(ValidationError):
+        IntentRequest(**modify_fields, target_cell_id=cell)
+
+
 @pytest.mark.parametrize("kind", ["new", "modify"])
 def test_json_round_trip(kind, nest_fields, modify_fields):
     fields = {"kind": "new", "nest": nest_fields} if kind == "new" else modify_fields
@@ -64,6 +110,7 @@ def test_new_requires_nest():
         ("change_type", "set_absolute"),
         ("value", 1),
         ("deadline", "PT1M"),
+        ("target_cell_id", 1),
     ],
 )
 def test_new_rejects_modification_fields(nest_fields, field, value):
@@ -71,7 +118,7 @@ def test_new_rejects_modification_fields(nest_fields, field, value):
         IntentRequest(kind="new", nest=nest_fields, **{field: value})
 
 
-@pytest.mark.parametrize("field", ["target_slice_id", "metric", "change_type", "value", "deadline"])
+@pytest.mark.parametrize("field", ["target_slice_id", "metric", "change_type", "value"])
 def test_modify_requires_field(modify_fields, field):
     del modify_fields[field]
     with pytest.raises(ValidationError, match=field):

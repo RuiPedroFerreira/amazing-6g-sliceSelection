@@ -3,7 +3,7 @@ import re
 import pytest
 
 from slicesel.nest.schema import IsolationLevel, PartialNEST, SliceType, TimeWindow
-from slicesel.nest.templates import complete_nest, load_template
+from slicesel.nest.templates import DeviceDensity, complete_nest, load_template
 
 WINDOW = TimeWindow(start="2026-12-01T08:00:00+00:00")
 TEMPLATE_FIELDS = (
@@ -68,6 +68,13 @@ def test_template_sources(slice_type, field, prefix):
 
 def test_mmtc_devices_scale_with_area():
     assert complete("mMTC", area=(1, 2, 3)).max_devices == 16500
+
+
+def test_devices_are_rounded_per_cell_before_multiplying():
+    # 100 000/km² × 0.055225 km² = 5522.5 → 5523 por célula
+    density = DeviceDensity(per_km2=100000, cell_area_km2=0.055225, source="teste")
+    assert density.devices(1) == 5523
+    assert density.devices(4) == 4 * 5523
 
 
 def test_mmtc_devices_use_area_given_by_the_intent():

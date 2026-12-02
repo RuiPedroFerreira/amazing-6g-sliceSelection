@@ -40,14 +40,15 @@ class Sourced(_Model, Generic[T]):
 
 
 class DeviceDensity(_Model):
-    """N.º de dispositivos proporcional à área (densidade × área das células)."""
+    """N.º de dispositivos por célula (densidade × área da célula) × n.º de células."""
 
     per_km2: float = Field(gt=0)
     cell_area_km2: float = Field(gt=0)
     source: str
 
     def devices(self, n_cells: int) -> int:
-        return math.floor(self.per_km2 * self.cell_area_km2 * n_cells + 0.5)
+        per_cell = math.floor(self.per_km2 * self.cell_area_km2 + 0.5)
+        return per_cell * n_cells
 
 
 class ReferenceNEST(_Model):
