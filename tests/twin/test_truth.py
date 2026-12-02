@@ -1,0 +1,79 @@
+import math
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from slicesel.twin import config
+from slicesel.twin.analytic import AnalyticTwin
+from slicesel.twin.transport import TransportShape
+from slicesel.twin.truth import HiddenParams, TruthModel
+from factories import make_slice, make_state
+
+
+@pytest.fixture
+def shape():
+    rows = [{"slice_type": "eMBB", "delay_p50_s": d, "delay_p90_s": d * 1.3, "pkts_gen": 1,
+             "pkts_drop": 0} for d in (1.0, 2.0, 4.0)]
+    return TransportShape.from_flows(pd.DataFrame(rows))
+
+
+def test_hidden_params_are_drawn_per_cell_and_reproducible():
+    a = HiddenParams.draw(cells=range(1, 101), seed=1)
+    assert a == HiddenParams.draw(cells=range(1, 101), seed=1)
+    factors = np.array(list(a.se_factor.values()))
+    assert factors.min() >= 0.8 and factors.max() <= 1.2 and factors.std() > 0.05
+    assert a.radio_base_ms != config.RADIO_BASE_MS
+
+
+def test_truth_radio_tail_is_heavier_than_exponential(shape):
+    hidden = HiddenParams(se_factor={1: 1.0}, radio_base_ms=config.RADIO_BASE_MS,
+                          activity_sigma=0.0)
+    state = make_state([make_slice(devices=10, dl=50, ul=0)], background=0.3)
+    truth = TruthModel(hidden, shape).observe(state, np.random.default_rng(0))["s01"]
+    pred = AnalyticTwin(transport=shape).predict(state)["s01"]
+    assert truth.utilization == pytest.approx(pred.utilization)
+    assert truth.radio_p99_ms > pred.radio_p99_ms
+    assert truth.radio_p90_ms > pred.radio_p90_ms
+
+
+def test_truth_activity_is_random_but_capped(shape):
+    hidden = HiddenParams(se_factor={1: 1.0}, radio_base_ms=1.0, activity_sigma=0.3)
+    state = make_state([make_slice(devices=10, dl=10, ul=0)])
+    model = TruthModel(hidden, shape)
+    utils = {model.observe(state, np.random.default_rng(i))["s01"].utilization for i in range(20)}
+    assert len(utils) > 10
+    cap = config.CellConfig().dl_capacity_mbps
+    assert max(utils) <= 10 * 10 / cap + 1e-12
+
+
+def test_truth_transport_resamples_real_flows(shape):
+    hidden = HiddenParams(se_factor={1: 1.0}, radio_base_ms=1.0, activity_sigma=0.0)
+    state = make_state([make_slice(devices=1, dl=1, ul=0)])
+    model = TruthModel(hidden, shape)
+    p50s = {round(model.observe(state, np.random.default_rng(i))["s01"].transport_p50_ms, 6)
+            for i in range(60)}
+    m = 2.0  # mediana dos p50
+    assert p50s == {round(0.5 * 5 * d / m, 6) for d in (1.0, 2.0, 4.0)}
+
+
+def test_truth_transport_is_drawn_per_cell_and_mixed(shape):
+    hidden = HiddenParams(se_factor={1: 1.0, 2: 1.0}, radio_base_ms=1.0, activity_sigma=0.0)
+    state = make_state([make_slice(devices=2, dl=1, ul=0, cells=(1, 2))], cells=(1, 2))
+    model = TruthModel(hidden, shape)
+    values = {round(model.observe(state, np.random.default_rng(i))["s01"].transport_p50_ms, 6)
+              for i in range(80)}
+    single = {round(0.5 * 5 * d / 2.0, 6) for d in (1.0, 2.0, 4.0)}
+    assert values - single  # há misturas de duas células diferentes
+
+
+def test_lost_flow_in_truth_is_a_violation():
+    rows = [{"slice_type": "eMBB", "delay_p50_s": math.nan, "delay_p90_s": math.nan,
+             "pkts_gen": 1, "pkts_drop": 1},
+            {"slice_type": "eMBB", "delay_p50_s": 1.0, "delay_p90_s": 1.0, "pkts_gen": 1, "pkts_drop": 0}]
+    lossy = TransportShape.from_flows(pd.DataFrame(rows))
+    lossy = lossy.with_p_lost({"eMBB": 1.0})
+    hidden = HiddenParams(se_factor={1: 1.0}, radio_base_ms=1.0, activity_sigma=0.0)
+    kpi = TruthModel(hidden, lossy).observe(make_state([make_slice(latency=100)]),
+                                            np.random.default_rng(0))["s01"]
+    assert math.isinf(kpi.latency_p90_ms) and kpi.violation and kpi.lost

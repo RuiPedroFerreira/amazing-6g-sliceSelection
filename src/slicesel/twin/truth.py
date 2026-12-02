@@ -1,0 +1,96 @@
+"""Estado "verdadeiro" (gerador). Nenhum preditor importa este módulo.
+
+Difere do twin analítico em (CLAUDE.md, decisão 8 da etapa 3):
+(a) parâmetros escondidos: eficiência espetral por célula (±20 %) e base de
+    escalonamento diferente;
+(b) atraso rádio com cauda mais pesada que a exponencial (gama, forma 0,5);
+(c) atividade sorteada em torno do fator (lognormal de média 1), sem passar o
+    máximo do NEST;
+(d) transporte: fluxos saudáveis reais do UdG/UPC reamostrados, um por célula
+    (cada célula tem o seu backhaul), mais o evento de perda total.
+KPI do slice: percentis da mistura das células, ponderada pelo tráfego.
+"""
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
+from scipy import stats
+
+from slicesel.twin import config
+from slicesel.twin.config import CellConfig
+from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
+from slicesel.twin.inventory import SliceKPI, TwinState, demand_per_cell, traffic_weights, utilizations
+from slicesel.twin.transport import TransportShape
+
+
+class HiddenParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    se_factor: dict[int, float]
+    radio_base_ms: float = Field(gt=0)
+    activity_sigma: float = Field(default=0.2, ge=0)
+    radio_gamma_shape: float = Field(default=0.5, gt=0, lt=1)  # < 1: cauda mais pesada que a exponencial
+
+    @classmethod
+    def draw(cls, cells, seed: int) -> "HiddenParams":
+        rng = np.random.default_rng(seed)
+        cells = sorted(cells)
+        factors = rng.uniform(0.8, 1.2, size=len(cells))
+        return cls(
+            se_factor={c: float(f) for c, f in zip(cells, factors)},
+            radio_base_ms=float(config.RADIO_BASE_MS * rng.uniform(1.1, 1.5)),
+        )
+
+
+@dataclass(frozen=True)
+class TruthModel:
+    hidden: HiddenParams
+    transport: TransportShape
+
+    def _radio(self, mean: float):
+        a = self.hidden.radio_gamma_shape
+        return stats.gamma(a, scale=mean / a)
+
+    def observe(self, state: TwinState, rng: np.random.Generator) -> dict[str, SliceKPI]:
+        sigma = self.hidden.activity_sigma
+        activity = {
+            s.slice_id: float(np.exp(rng.normal(-sigma**2 / 2, sigma))) if sigma > 0 else 1.0
+            for s in state.slices
+        }
+        demands = {s.slice_id: demand_per_cell(s, activity[s.slice_id]) for s in state.slices}
+        rho = {
+            c: utilizations(state, c, CellConfig(se_factor=self.hidden.se_factor.get(c, 1.0)), demands)
+            for c in state.cells
+        }
+        result = {}
+        for s in state.slices:
+            weights = traffic_weights(s, demands)
+            per_cell = {c: rho[c][s.slice_id] for c in s.nest.area}
+            radio = [
+                (weights[c], self._radio(self.hidden.radio_base_ms / (1 - r)) if r < 1 else None)
+                for c, r in per_cell.items()
+            ]
+            transport, lost = [], False
+            for c in s.nest.area:  # um backhaul por célula
+                t50, t90 = self.transport.sample(s.nest.slice_type, rng)
+                lost |= math.isinf(t90)
+                transport.append((weights[c], None if math.isinf(t90) else lognormal_from_percentiles(t50, t90)))
+            r = {q: mixture_quantile(radio, q / 100) for q in (50, 90, 95, 99)}
+            t = {q: mixture_quantile(transport, q / 100) for q in (50, 90)}
+            result[s.slice_id] = SliceKPI(
+                slice_id=s.slice_id,
+                utilization=max(per_cell.values()),
+                radio_p50_ms=r[50],
+                radio_p90_ms=r[90],
+                radio_p95_ms=r[95],
+                radio_p99_ms=r[99],
+                transport_p50_ms=t[50],
+                transport_p90_ms=t[90],
+                latency_p90_ms=r[90] + t[90],
+                target_latency_ms=s.nest.latency_ms,
+                lost=lost,
+                per_cell_utilization=per_cell,
+            )
+        return result
