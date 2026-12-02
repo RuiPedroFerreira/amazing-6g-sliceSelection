@@ -1,0 +1,16 @@
+# Datasets: nunca fazer commit (ver CLAUDE.md)
+/data/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+
+# Local
+.env
+.claude/settings.local.json
