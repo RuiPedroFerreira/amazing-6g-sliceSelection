@@ -1,0 +1,28 @@
+{
+  "source": "pressuposto PoC: zonas com nome em Milão (CLAUDE.md, decisões da etapa 3)",
+  "scenario_area_synonyms": ["city-wide", "citywide", "city wide", "whole city", "entire city"],
+  "zones": [
+    {"name": "downtown", "landmark": "Duomo", "center_cell": 5060, "size": 5,
+     "synonyms": ["downtown", "historical district", "historic district", "city centre", "city center", "old town"]},
+    {"name": "business_district", "landmark": "Porta Garibaldi", "center_cell": 6059, "size": 3,
+     "synonyms": ["business district", "commercial zone", "commercial zones", "financial district", "office district"]},
+    {"name": "university_campus", "landmark": "Politecnico di Milano (Leonardo)", "center_cell": 5772, "size": 3,
+     "synonyms": ["campus", "university"]},
+    {"name": "train_station", "landmark": "Milano Centrale", "center_cell": 6165, "size": 3,
+     "synonyms": ["train station", "railway station", "commuters"]},
+    {"name": "stadium", "landmark": "San Siro", "center_cell": 5738, "size": 3,
+     "synonyms": ["stadium", "sports arena", "arena", "live matches"]},
+    {"name": "convention_center", "landmark": "Fiera Milano (Rho)", "center_cell": 7723, "size": 3,
+     "synonyms": ["convention center", "convention centre", "expo", "exhibition", "trade fair"]},
+    {"name": "shopping_mall", "landmark": "CityLife", "center_cell": 5749, "size": 3,
+     "synonyms": ["shopping mall", "shopping centre", "shopping center", "mall"]},
+    {"name": "airport", "landmark": "Linate", "center_cell": 4189, "size": 3,
+     "synonyms": ["airport"]},
+    {"name": "hospital", "landmark": "Niguarda", "center_cell": 7259, "size": 3,
+     "synonyms": ["hospital"]},
+    {"name": "city_park", "landmark": "Parco Sempione", "center_cell": 5455, "size": 3,
+     "synonyms": ["city park", "park", "outdoor music festival", "music festival", "festival"]},
+    {"name": "industrial_zone", "landmark": "Via Mecenate", "center_cell": 4378, "size": 5,
+     "synonyms": ["industrial zone", "industrial park", "industrial parks", "industrial area", "factory", "factories", "warehouse", "assembly line", "assembly lines"]}
+  ]
+}
