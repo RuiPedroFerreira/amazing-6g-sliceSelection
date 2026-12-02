@@ -106,7 +106,9 @@ O NEST descreve requisitos de slice; o `IntentRequest` envolve-o e acrescenta o 
 ## Regras de avaliação (evitam resultados circulares)
 
 - **Gerador ≠ preditor.** O estado "verdadeiro" do digital twin (carga de Milan + KPIs derivados da UdG/UPC + ruído) nunca é gerado pelo mesmo modelo que faz o what-if. Assim o erro de previsão é visível, e a comparação entre twin analítico e aprendido tem significado.
-- **Atraso com percentis** (p95/p99), não só médias: URLLC depende da cauda.
+- **Atraso com percentis**, não só médias: URLLC depende da cauda. O UdG/UPC só mede p10, p20, p50, p80 e p90, por isso **a comparação entre twins e contra o estado "verdadeiro" faz-se no p90**. O p95/p99 existe só no twin analítico, como pressuposto declarado, e nunca é apresentado como validado. Limitação a declarar: para URLLC, o p90 não chega para afirmar cumprimento de 99,999 %.
+- **Perdas totais não se apagam.** Os 9 fluxos do UdG/UPC sem atraso por perda total (≥ 99,9 %) contam como violação de SLA (atraso infinito). No twin aprendido, ficam fora da regressão do atraso, mas entram como classe "perda". Apagá-los tornaria o modelo otimista.
+- **Escala do atraso do UdG/UPC.** É atraso de transporte simulado, numa escala que não é a da nossa rede (mediana eMBB 24,7 ms, já acima dos 20 ms do NEST eMBB). Proposta para a etapa 3, a confirmar pelo Rui: usar o UdG/UPC para a **forma** da relação carga → atraso (razões entre percentis e crescimento com a ocupação), normalizada pela mediana de cada tipo, e escalá-la para o orçamento de transporte de cada NEST. Atraso fim a fim = rádio (analítico) + transporte (UdG/UPC escalado). Declarar como pressuposto.
 - **Os rótulos dos datasets de intents não são a decisão.** "Cria um slice" (ORION) pode ter como resposta certa reutilizar (A1). ORION, CAIF e BINS servem para avaliar a **tradução** (etapa 2) e como carga de pedidos, nunca como resposta certa do MCDM.
 - **O CAIF tem pouca diversidade.** Os 500 intents têm só 2 respostas esperadas distintas: todas pedem +5 % de débito DL no slice 1 da célula 1, e só o prazo varia (400 com 30 min, 100 com 10 min). Há, no entanto, 456 formulações diferentes. Serve para medir a robustez às paráfrases e às conversas em vários turnos, não a extração de parâmetros. Gerar intents de modificação variados (métrica, valor, slice, célula, prazo) **a partir de modelos de texto com paráfrases, não com o mesmo LLM que traduz**, e reservar um conjunto separado só para teste. O mesmo vale para os intents de "reutilizar".
 - **Simulação sequencial:** os intents chegam ao longo do tempo e cada decisão consome capacidade para as seguintes. Métricas acumuladas: taxa de aceitação, slices criados, violações de SLA, reconfigurações. É a comparação principal com as baselines, porque intent a intent o MCDM ganha por construção.
@@ -152,9 +154,11 @@ tests/
 | CAMARA NetworkSliceBooking | 1, 7 | https://github.com/camaraproject/NetworkSliceBooking | Apache-2.0 | Esquema do pedido |
 | Slicing UdG/UPC | 3, 5, 8 | https://zenodo.org/records/10610616 | CC BY 4.0 | Atraso/jitter/perda por fluxo; só transporte; treino do twin aprendido |
 | Milan Telecom Italia | 3 | https://doi.org/10.7910/DVN/EGZHFV | ODbL | Carga por célula, 10 min, 2013 |
-| Milan pós-processado | 3, 5 | https://zenodo.org/record/14012611 | CC BY 4.0 | Carga, admitido, rejeitado, capacidade por BS |
+| Milan pós-processado | — (secundário) | https://zenodo.org/record/14012611 (redireciona para 14012612) | CC BY 4.0 (confirmar no 14012612) | Só uma estação base (bsId 1), capacidade constante e valores negativos em `rawAct*`. **Não serve para calibrar capacidade.** Fica o carregador; não entra na etapa 3. A capacidade por célula é um pressuposto PoC declarado |
 
 Postos de parte: SliceVision-F2I, NIT. DeepSlice só como baseline. Colosseum (>450 GB) opcional.
+
+**Decisões da etapa 2:** carregadores em `src/slicesel/datasets/`; fontes em `scripts/sources.csv`, com os repositórios GitHub fixados num commit; o UdG/UPC é lido por um leitor próprio (não se executa o `datanetAPI.py` do registo); um ficheiro presente mas fora do manifesto dá erro, salvo com `--register`; BINS, NG.116, gsma-gst e CAMARA ficam sem carregador por agora. O Milan está em hora UTC; os padrões diários analisam-se em `Europe/Rome`.
 
 **Acesso aos dados a partir desta máquina:** o Zenodo e o figshare descarregam diretamente. O Milan descarrega-se pela API do Harvard Dataverse (6.12.1) com resposta ao guestbook 96 (só email): `POST /api/access/datafile/<id>?signed=true` com `{"guestbookResponse":{...}}` e depois o URL assinado. **Subconjunto usado: só a semana de 4 a 10 nov 2013 (7 ficheiros diários) + `milano-grid.geojson`.** O nome e o email não ficam em nenhum ficheiro do repositório.
 
