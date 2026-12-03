@@ -19,7 +19,11 @@ def test_spectral_efficiency_scales_capacity():
 
 
 def test_activity_factors():
-    assert config.ACTIVITY_FACTOR == {SliceType.EMBB: 0.2, SliceType.URLLC: 1.0, SliceType.MMTC: 0.001}
+    assert config.ACTIVITY_FACTOR == {
+        SliceType.EMBB: (0.2, pytest.approx(0.044, abs=5e-4)),
+        SliceType.URLLC: (1.0, 1.0),
+        SliceType.MMTC: (0.001, 0.001),
+    }
 
 
 def test_transport_budget_and_radio_remainder():

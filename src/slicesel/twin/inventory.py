@@ -22,11 +22,26 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
+class ReservationSizing(_Model):
+    """Dimensionamento de um slice: ρ_max pelo orçamento de latência; reserva = nominal × factor."""
+
+    rho_max: float = Field(gt=0, le=1, description="Maior ρ com p90 rádio + p90 transporte ≤ latência")
+    factor: float = Field(ge=1)
+
+
 class ActiveSlice(_Model):
     slice_id: str = Field(min_length=1)
     nest: NEST
+    sizing: ReservationSizing = Field(description="twin.reservation.sizing(nest, transport)")
     profile: float = Field(default=1.0, ge=0, description="Perfil Milan do tipo na área, no instante")
     zone: str | None = None
+
+
+class BackgroundCalibration(_Model):
+    """Fundo = scale × internet Milan; a célula de calibração chega a BACKGROUND_PEAK no pico."""
+
+    scale: float = Field(gt=0)
+    cell: int
 
 
 class TwinState(_Model):
@@ -34,10 +49,13 @@ class TwinState(_Model):
 
     time: AwareDatetime
     cells: tuple[int, ...] = Field(min_length=1)
-    background: dict[int, float] = Field(description="Fração dos PRB ocupada pelo fundo (internet Milan)")
+    background: dict[int, float] = Field(
+        description="Fração dos PRB DL ocupada pelo fundo (internet Milan); UL = DL × 10/90 em Mbps"
+    )
     slices: tuple[ActiveSlice, ...] = ()
     load_level: str | None = None
     seed: int | None = None
+    calibration: BackgroundCalibration | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> "TwinState":
@@ -69,9 +87,10 @@ Demand = tuple[float, float]  # (DL, UL) em Mbps numa célula
 
 
 def nominal_per_cell(nest: NEST) -> Demand:
-    """Dispositivos × débito × fator de atividade, dividido pelas células da área."""
-    k = nest.max_devices * config.ACTIVITY_FACTOR[nest.slice_type] / len(nest.area)
-    return nest.dl_throughput_mbps * k, nest.ul_throughput_mbps * k
+    """Dispositivos × débito × fator de atividade (por sentido), dividido pelas células da área."""
+    a_dl, a_ul = config.ACTIVITY_FACTOR[nest.slice_type]
+    k = nest.max_devices / len(nest.area)
+    return nest.dl_throughput_mbps * k * a_dl, nest.ul_throughput_mbps * k * a_ul
 
 
 def max_per_cell(nest: NEST) -> Demand:
@@ -85,11 +104,17 @@ def demand_per_cell(s: ActiveSlice, activity: float = 1.0) -> Demand:
     return tuple(min(n * s.profile * activity, m) for n, m in zip(nominal, maximum))
 
 
-def reservation_per_cell(nest: NEST) -> Demand:
-    """Reserva nominal (nunca modulada pelo perfil) de um slice logical/dedicated."""
-    if nest.isolation is IsolationLevel.SHARED:
+def reservation_per_cell(s: ActiveSlice) -> Demand:
+    """Reserva (nunca modulada pelo perfil) de um slice logical/dedicated: nominal × fator do slice."""
+    if s.nest.isolation is IsolationLevel.SHARED:
         return 0.0, 0.0
-    return tuple(x * config.RESERVATION_HEADROOM for x in nominal_per_cell(nest))
+    return tuple(x * s.sizing.factor for x in nominal_per_cell(s.nest))
+
+
+def background_mbps(u: float) -> Demand:
+    """Fundo em Mbps a partir da fração u dos PRB DL: UL = DL × 10/90 (nunca a mesma fração)."""
+    dl = u * NOMINAL_CELL.dl_capacity_mbps
+    return dl, dl * config.BACKGROUND_UL_PER_DL
 
 
 @dataclass(frozen=True)
@@ -123,10 +148,11 @@ def cell_usage(
     slices = state.slices_in(cell)
     d = _demands(state, cell, demands)
     u = state.background[cell]
-    bg = (u * NOMINAL_CELL.dl_capacity_mbps, u * NOMINAL_CELL.ul_capacity_mbps)
+    bg = background_mbps(u)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
-    reserved = [sum(reservation_per_cell(s.nest)[i] for s in slices) for i in (0, 1)]
-    used = [sum(max(reservation_per_cell(s.nest)[i], d[s.slice_id][i]) for s in slices) for i in (0, 1)]
+    res = {s.slice_id: reservation_per_cell(s) for s in slices}
+    reserved = [sum(r[i] for r in res.values()) for i in (0, 1)]
+    used = [sum(max(res[s.slice_id][i], d[s.slice_id][i]) for s in slices) for i in (0, 1)]
     mmtc = sum(s.nest.max_devices / len(s.nest.area) for s in slices if s.nest.slice_type is SliceType.MMTC)
     return CellUsage(
         cell=cell,
@@ -169,14 +195,14 @@ def utilizations(
     d = _demands(state, cell, demands)
     u = state.background[cell]
     result = {s.slice_id: 0.0 for s in slices}
-    nominal_caps = (NOMINAL_CELL.dl_capacity_mbps, NOMINAL_CELL.ul_capacity_mbps)
+    background = background_mbps(u)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
     for i in (0, 1):
-        res = {s.slice_id: reservation_per_cell(s.nest)[i] for s in slices}
+        res = {s.slice_id: reservation_per_cell(s)[i] for s in slices}
         iso = {s.slice_id: s.nest.isolation for s in slices}
         dem = {k: v[i] for k, v in d.items()}
         common = caps[i] - sum(res[k] for k in res if iso[k] is IsolationLevel.DEDICATED)
-        bg = u * nominal_caps[i]
+        bg = background[i]
         logical = [k for k in res if iso[k] is IsolationLevel.LOGICAL]
         shared = [k for k in res if iso[k] is IsolationLevel.SHARED]
         common_load = bg + sum(dem[k] for k in logical + shared)

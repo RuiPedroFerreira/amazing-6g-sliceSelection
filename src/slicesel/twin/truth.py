@@ -1,8 +1,10 @@
 """Estado "verdadeiro" (gerador). Nenhum preditor importa este módulo.
 
 Difere do twin analítico em (CLAUDE.md, decisão 8 da etapa 3):
-(a) parâmetros escondidos: eficiência espetral por célula (±20 %) e base de
-    escalonamento diferente;
+(a) parâmetros escondidos centrados no preditor, sem viés sistemático:
+    eficiência espetral por célula × U(0,8; 1,2) e base de escalonamento
+    × U(0,8; 1,2). BIASED_RADIO_BASE = U(1,1; 1,5) torna o preditor otimista
+    por construção: fica só para a sensibilidade da etapa 9;
 (b) atraso rádio com cauda mais pesada que a exponencial (gama, forma 0,5);
 (c) atividade sorteada em torno do fator (lognormal de média 1), sem passar o
     máximo do NEST;
@@ -25,6 +27,10 @@ from slicesel.twin.inventory import SliceKPI, TwinState, demand_per_cell, traffi
 from slicesel.twin.transport import TransportShape
 
 
+UNBIASED_RADIO_BASE = (0.8, 1.2)
+BIASED_RADIO_BASE = (1.1, 1.5)  # só para a sensibilidade (etapa 9)
+
+
 class HiddenParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -34,13 +40,13 @@ class HiddenParams(BaseModel):
     radio_gamma_shape: float = Field(default=0.5, gt=0, lt=1)  # < 1: cauda mais pesada que a exponencial
 
     @classmethod
-    def draw(cls, cells, seed: int) -> "HiddenParams":
+    def draw(cls, cells, seed: int, radio_base_range: tuple[float, float] = UNBIASED_RADIO_BASE) -> "HiddenParams":
         rng = np.random.default_rng(seed)
         cells = sorted(cells)
         factors = rng.uniform(0.8, 1.2, size=len(cells))
         return cls(
             se_factor={c: float(f) for c, f in zip(cells, factors)},
-            radio_base_ms=float(config.RADIO_BASE_MS * rng.uniform(1.1, 1.5)),
+            radio_base_ms=float(config.RADIO_BASE_MS * rng.uniform(*radio_base_range)),
         )
 
 

@@ -26,6 +26,16 @@ def test_hidden_params_are_drawn_per_cell_and_reproducible():
     assert a.radio_base_ms != config.RADIO_BASE_MS
 
 
+def test_hidden_radio_base_is_centred_on_the_predictor():
+    from slicesel.twin.truth import BIASED_RADIO_BASE
+
+    bases = np.array([HiddenParams.draw(cells=[1], seed=k).radio_base_ms for k in range(400)])
+    assert bases.min() >= 0.8 * config.RADIO_BASE_MS and bases.max() <= 1.2 * config.RADIO_BASE_MS
+    assert bases.mean() == pytest.approx(config.RADIO_BASE_MS, abs=0.02)
+    biased = HiddenParams.draw(cells=[1], seed=0, radio_base_range=BIASED_RADIO_BASE).radio_base_ms
+    assert 1.1 * config.RADIO_BASE_MS <= biased <= 1.5 * config.RADIO_BASE_MS
+
+
 def test_truth_radio_tail_is_heavier_than_exponential(shape):
     hidden = HiddenParams(se_factor={1: 1.0}, radio_base_ms=config.RADIO_BASE_MS,
                           activity_sigma=0.0)

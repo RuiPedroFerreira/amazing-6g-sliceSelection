@@ -45,11 +45,13 @@ class CellConfig(BaseModel):
         return self.dl_capacity_mbps / self.prb
 
 
-ACTIVITY_FACTOR: dict[SliceType, float] = {
-    # pressuposto PoC: fração dos dispositivos ativa em simultâneo
-    SliceType.EMBB: 0.2,
-    SliceType.URLLC: 1.0,  # GBR
-    SliceType.MMTC: 0.001,
+ACTIVITY_FACTOR: dict[SliceType, tuple[float, float]] = {
+    # pressuposto PoC: fração do débito do NEST usada em média, (DL, UL)
+    # eMBB: UL = 0,2 × (100/50) / 9 ≈ 0,044, para a procura média UL ser 1/9 da DL (90:10);
+    # o NEST mantém 100 / 50 Mbps, que é o que o slice tem de conseguir entregar
+    SliceType.EMBB: (0.2, 0.4 / 9),
+    SliceType.URLLC: (1.0, 1.0),  # GBR, simétrico
+    SliceType.MMTC: (0.001, 0.001),
 }
 
 _PDB_NOTE = "TS 23.501 V20.3.0 Tab. 5.7.4-1"
@@ -67,12 +69,16 @@ TRANSPORT_MEDIAN_FRACTION = 0.5
 # base de escalonamento: slot de 0,5 ms (SCS 30 kHz) + HARQ/processamento (pressuposto PoC)
 RADIO_BASE_MS = 1.0
 
-# reserva de um slice logical/dedicated = procura nominal × folga, para a fila não
-# saturar quando o uso chega ao nominal (pressuposto PoC: ρ ≤ 0,8 na reserva)
-RESERVATION_HEADROOM = 1.25
+# reserva de um slice logical/dedicated = procura nominal / ρ_max do tipo, com este
+# mínimo (decisão 9 da etapa 3; ρ_max vem do orçamento de latência, twin/reservation.py)
+MIN_RESERVATION_FACTOR = 1.1
 
-# a célula mais carregada da área chega a 80 % dos PRB no seu pico semanal
+# a célula mais carregada da área chega a 80 % dos PRB DL no seu pico semanal
 BACKGROUND_PEAK = 0.8
+
+# fundo UL em Mbps = fundo DL × 10/90: tráfego móvel ≈ 90:10 DL:UL
+# (Ericsson Mobility Report, nov. 2026; pressuposto PoC)
+BACKGROUND_UL_PER_DL = 10 / 90
 
 _mmtc = load_template(SliceType.MMTC).max_devices
 assert isinstance(_mmtc, DeviceDensity)

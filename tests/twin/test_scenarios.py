@@ -4,6 +4,12 @@ import pytest
 from slicesel.nest.schema import SliceType
 from slicesel.twin import scenarios, zones
 from slicesel.twin.inventory import TwinState
+from slicesel.twin.transport import TransportShape
+
+SHAPE = TransportShape.from_flows(pd.DataFrame(
+    [{"slice_type": t, "delay_p50_s": d, "delay_p90_s": 1.5 * d, "pkts_gen": 1, "pkts_drop": 0}
+     for t in ("eMBB", "URLLC", "mMTC") for d in (1.0, 1.2)]
+))
 
 T0 = pd.Timestamp("2013-11-04T00:00:00Z")
 
@@ -30,6 +36,8 @@ def test_level_instants_are_city_total_percentiles():
 def test_background_peaks_at_80_percent_in_the_busiest_cell():
     bg = scenarios.background(_milan(), T0 + pd.Timedelta(minutes=30))
     assert bg == {1: pytest.approx(0.4), 2: pytest.approx(0.8)}
+    cal = scenarios.calibration(_milan())
+    assert cal.cell == 2 and cal.scale == pytest.approx(0.8 / 8)
 
 
 def test_profile_is_over_the_whole_area_and_has_weekly_mean_one():
@@ -48,21 +56,23 @@ def area_milan():
 
 
 def test_generated_scenario_is_reproducible_and_valid(area_milan):
-    a = scenarios.generate_scenario(area_milan, "medium", seed=7, instant=T0)
-    b = scenarios.generate_scenario(area_milan, "medium", seed=7, instant=T0)
+    a = scenarios.generate_scenario(area_milan, "medium", seed=7, instant=T0, transport=SHAPE)
+    b = scenarios.generate_scenario(area_milan, "medium", seed=7, instant=T0, transport=SHAPE)
     assert a.model_dump_json() == b.model_dump_json()
     assert TwinState.model_validate_json(a.model_dump_json()) == a
     assert 6 <= len(a.slices) <= 12
     assert a.cells == zones.scenario_area()
     assert a.load_level == "medium" and a.seed == 7
-    other = scenarios.generate_scenario(area_milan, "medium", seed=8, instant=T0)
+    assert all(s.sizing.rho_max > 0 for s in a.slices)
+    assert a.calibration is not None and a.calibration.cell in a.cells
+    other = scenarios.generate_scenario(area_milan, "medium", seed=8, instant=T0, transport=SHAPE)
     assert other.model_dump_json() != a.model_dump_json()
 
 
 def test_generated_slices_live_in_named_zones_and_fit_reservations(area_milan):
     from slicesel.twin.inventory import cell_usage
 
-    state = scenarios.generate_scenario(area_milan, "high", seed=3, instant=T0)
+    state = scenarios.generate_scenario(area_milan, "high", seed=3, instant=T0, transport=SHAPE)
     zone_cells = {z.name: z.cells for z in zones.load_zones()}
     for s in state.slices:
         assert s.nest.area == zone_cells[s.zone]
@@ -70,3 +80,24 @@ def test_generated_slices_live_in_named_zones_and_fit_reservations(area_milan):
         usage = cell_usage(state, c)
         assert usage.reserved_dl <= usage.capacity_dl and usage.reserved_ul <= usage.capacity_ul
         assert usage.free_mmtc_devices >= 0
+
+
+def test_every_generated_slice_is_admissible_at_nominal_use(area_milan):
+    from slicesel.twin.inventory import nominal_per_cell, utilizations
+
+    state = scenarios.generate_scenario(area_milan, "high", seed=3, instant=T0, transport=SHAPE)
+    nominal = {s.slice_id: nominal_per_cell(s.nest) for s in state.slices}
+    rho_max = {s.slice_id: s.sizing.rho_max for s in state.slices}
+    for c in state.cells:
+        for k, r in utilizations(state, c, demands=nominal).items():
+            assert r <= rho_max[k] + 1e-9
+
+
+def test_admission_rejects_shared_slice_that_overloads_at_nominal_use():
+    from factories import make_slice, make_state
+
+    cap = 0.9 * 496 / 10 / 0.2  # 10 dispositivos que, com o fundo, passam ρ_max = 0,7
+    state = make_state([make_slice(devices=10, dl=cap, ul=0)], background=0.0)
+    assert not scenarios.admissible(state, state.cells)
+    light = make_state([make_slice(devices=10, dl=cap / 3, ul=0)], background=0.0)
+    assert scenarios.admissible(light, light.cells)

@@ -6,7 +6,7 @@ import pytest
 from slicesel.twin import config
 from slicesel.twin.analytic import AnalyticTwin, mm1_percentile
 from slicesel.twin.transport import TransportShape
-from factories import make_slice, make_state
+from factories import URLLC_FACTOR, make_slice, make_state
 
 CAP_DL = config.CellConfig().dl_capacity_mbps
 
@@ -40,14 +40,14 @@ def test_dedicated_slice_is_isolated_from_background(twin):
     s = make_slice(slice_type="URLLC", devices=10, dl=2, ul=2, latency=10, isolation="dedicated")
     quiet = twin.predict(make_state([s], background=0.0))["s01"]
     busy = twin.predict(make_state([s], background=0.95))["s01"]
-    assert quiet.utilization == busy.utilization == pytest.approx(1 / config.RESERVATION_HEADROOM)
+    assert quiet.utilization == busy.utilization == pytest.approx(1 / URLLC_FACTOR)
 
 
 def test_logical_slice_uses_leftover_but_keeps_its_guarantee(twin):
     s = make_slice(slice_type="URLLC", devices=10, dl=2, ul=2, latency=10, isolation="logical")
     quiet = twin.predict(make_state([s], background=0.0))["s01"]
     busy = twin.predict(make_state([s], background=1.0))["s01"]
-    assert quiet.utilization < busy.utilization == pytest.approx(1 / config.RESERVATION_HEADROOM)
+    assert quiet.utilization < busy.utilization == pytest.approx(1 / URLLC_FACTOR)
 
 
 def test_logical_guarantee_is_taken_from_shared_slices(twin):

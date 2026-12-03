@@ -9,7 +9,7 @@ import pytest
 
 import slicesel
 
-PREDICTORS = ["slicesel.twin.analytic"]
+PREDICTORS = ["slicesel.twin.analytic", "slicesel.twin.reservation"]
 TRUTH = "slicesel.twin.truth"
 SRC = Path(slicesel.__file__).parent
 

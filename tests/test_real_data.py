@@ -59,13 +59,17 @@ def test_milan_post_real():
     reason="sem data/processed (scripts/build_processed.py)",
 )
 def test_real_scenarios_are_reproducible_for_each_level():
+    from slicesel.datasets import data_dir
     from slicesel.twin import scenarios
+    from slicesel.twin.transport import TransportShape
 
     area, city = scenarios.load_processed()
+    shape = TransportShape.load(data_dir() / "processed" / "udg_transport.csv.gz")
     instants = scenarios.level_instants(city)
     assert len(set(instants.values())) == 3
     for level, instant in instants.items():
-        a = scenarios.generate_scenario(area, level, seed=1, instant=instant)
-        b = scenarios.generate_scenario(area, level, seed=1, instant=instant)
+        a = scenarios.generate_scenario(area, level, seed=1, instant=instant, transport=shape)
+        b = scenarios.generate_scenario(area, level, seed=1, instant=instant, transport=shape)
         assert a.model_dump_json() == b.model_dump_json()
         assert max(a.background.values()) <= 0.8
+        assert a.calibration.cell in a.cells

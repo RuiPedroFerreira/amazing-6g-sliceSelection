@@ -32,11 +32,40 @@ def test_healthy_threshold_is_one_percent_loss():
     assert len(shape.healthy) == 1
 
 
-def test_predicted_transport_median_is_half_the_budget():
-    shape = TransportShape.from_flows(_flows())
-    p50, p90 = shape.predict(SliceType.EMBB)
+def test_predicted_transport_is_the_mixture_of_healthy_flows():
+    # fluxos iguais: a mistura é o próprio fluxo, mediana = 0,5 × orçamento
+    rows = pd.DataFrame([_flow(2.0) for _ in range(5)])
+    p50, p90 = TransportShape.from_flows(rows).predict(SliceType.EMBB, 9)
     assert p50 == pytest.approx(0.5 * 5.0)
     assert p90 == pytest.approx(0.5 * 5.0 * 1.2)
+
+
+def test_mixture_p90_sees_the_tail_that_the_median_ratio_ignores():
+    # 1 fluxo em 5 com cauda longa: a razão mediana não o vê, a mistura de 9 células vê
+    rows = [_flow(1.0, ratio=1.2) for _ in range(4)] + [_flow(1.0, ratio=20.0)]
+    shape = TransportShape.from_flows(pd.DataFrame(rows))
+    assert shape.ratios["eMBB"][1] == pytest.approx(1.2)
+    p50, p90 = shape.predict(SliceType.EMBB, 9)
+    assert p90 > 1.15 * 0.5 * 5.0 * 1.2
+    assert shape.predict(SliceType.EMBB, 25)[1] != p90  # tamanhos calculados à parte
+
+
+def test_mixture_quantiles_match_the_exact_mixture():
+    import numpy as np
+
+    from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
+    from slicesel.twin.transport import mixture_quantiles
+
+    p50 = np.array([[1.0, 2.0, 3.0]])
+    p90 = np.array([[1.5, 9.0, 3.3]])
+    exact = mixture_quantile([(1, lognormal_from_percentiles(a, b)) for a, b in zip(p50[0], p90[0])], 0.9)
+    assert mixture_quantiles(p50, p90, 0.9)[0] == pytest.approx(exact, rel=1e-9)
+
+
+def test_predict_uses_nearest_computed_size():
+    shape = TransportShape.from_flows(_flows())
+    assert shape.predict(SliceType.EMBB, 1) == shape.predict(SliceType.EMBB, 9)
+    assert shape.predict(SliceType.EMBB, 131) == shape.predict(SliceType.EMBB, 25)
 
 
 def test_sample_draws_healthy_flows_or_a_total_loss():
@@ -53,10 +82,11 @@ def test_sample_draws_healthy_flows_or_a_total_loss():
 def test_csv_round_trip(tmp_path):
     shape = TransportShape.from_flows(_flows())
     shape.save(tmp_path / "t.csv.gz")
-    assert TransportShape.load(tmp_path / "t.csv.gz").predict(SliceType.EMBB) == shape.predict(SliceType.EMBB)
+    loaded = TransportShape.load(tmp_path / "t.csv.gz")
+    assert loaded.predict(SliceType.EMBB, 9) == pytest.approx(shape.predict(SliceType.EMBB, 9))
 
 
 def test_flows_concatenated_from_several_samples_have_repeated_index():
     flows = pd.concat([_flows(), _flows()])  # índice 0..3 duas vezes
     shape = TransportShape.from_flows(flows)
-    assert len(shape.healthy) == 6 and shape.predict(SliceType.EMBB)[0] == pytest.approx(2.5)
+    assert len(shape.healthy) == 6 and sorted(shape.healthy.p50n.unique()) == pytest.approx([0.5, 1.0, 1.5])

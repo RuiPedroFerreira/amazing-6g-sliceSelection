@@ -42,7 +42,7 @@ class AnalyticTwin:
                 (weights[c], stats.expon(scale=self.radio_base_ms / (1 - r)) if r < 1 else None)
                 for c, r in per_cell.items()
             ]
-            t50, t90 = self.transport.predict(s.nest.slice_type)
+            t50, t90 = self.transport.predict(s.nest.slice_type, len(s.nest.area))
             transport = [(weights[c], lognormal_from_percentiles(t50, t90)) for c in s.nest.area]
             r = {q: mixture_quantile(radio, q / 100) for q in QUANTILES}
             t = {q: mixture_quantile(transport, q / 100) for q in (50, 90)}
