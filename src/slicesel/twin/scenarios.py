@@ -6,7 +6,8 @@ Pressupostos (CLAUDE.md, decisões da etapa 3):
   Mbps; o fator de escala e a célula de calibração ficam no snapshot;
 - reserva dos slices logical/dedicated: nominal / ρ_max do slice
   (twin/reservation.py), registada no snapshot (ActiveSlice.sizing);
-- controlo de admissão (decisão 10a): um slice só entra se, com procura
+- controlo de admissão (decisão 10a, twin/admission.py, partilhado com as
+  restrições da etapa 4): um slice só entra se, com procura
   nominal (perfil 1) de todos os slices e o fundo do instante, o ρ previsto de
   cada slice nas células da sua área ficar ≤ o seu ρ_max (incluindo os shared,
   e os slices já admitidos que partilham essas células);
@@ -23,19 +24,13 @@ import numpy as np
 from slicesel.nest.schema import PartialNEST, SliceType
 from slicesel.nest.templates import complete_nest
 from slicesel.twin import config, reservation, zones
+from slicesel.twin.admission import admissible
 from slicesel.twin.inventory import (
     ActiveSlice,
     BackgroundCalibration,
     TwinState,
-    cell_usage,
-    rho_limit,
-    slice_nominal,
-    utilizations,
 )
 from slicesel.twin.transport import TransportShape
-
-# tolerância numérica: um slice logical com uso nominal fica exatamente em ρ_max
-_RHO_TOL = 1e-9
 
 LEVELS = {"low": 0.10, "medium": 0.50, "high": 0.90}
 ACTIVITY_COLUMN = {SliceType.EMBB: "internet", SliceType.URLLC: "calls", SliceType.MMTC: "sms"}
@@ -83,19 +78,6 @@ def profile(milan: pd.DataFrame, slice_type: SliceType, cells, instant: pd.Times
     total = milan[milan.cell_id.isin(set(cells))].groupby("time")[column].sum()
     mean = total.mean()
     return float(total.get(instant, 0.0) / mean) if mean > 0 else 0.0
-
-
-def admissible(state: TwinState, cells) -> bool:
-    """Reservas e dispositivos mMTC cabem, e com uso nominal todos os ρ ≤ ρ_max (decisão 10a)."""
-    nominal = {s.slice_id: slice_nominal(s) for s in state.slices}
-    for c in cells:
-        u = cell_usage(state, c)
-        if u.reserved_dl > u.capacity_dl or u.reserved_ul > u.capacity_ul or u.free_mmtc_devices < 0:
-            return False
-        limit = {s.slice_id: rho_limit(s, c) for s in state.slices_in(c)}
-        if any(r > limit[k] + _RHO_TOL for k, r in utilizations(state, c, demands=nominal).items()):
-            return False
-    return True
 
 
 def generate_scenario(
