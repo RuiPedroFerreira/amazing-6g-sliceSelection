@@ -63,7 +63,7 @@ def test_generated_scenario_is_reproducible_and_valid(area_milan):
     assert 6 <= len(a.slices) <= 12
     assert a.cells == zones.scenario_area()
     assert a.load_level == "medium" and a.seed == 7
-    assert all(s.sizing.rho_max > 0 for s in a.slices)
+    assert all(min(s.sizing.rho_max) > 0 for s in a.slices)
     assert a.calibration is not None and a.calibration.cell in a.cells
     other = scenarios.generate_scenario(area_milan, "medium", seed=8, instant=T0, transport=SHAPE)
     assert other.model_dump_json() != a.model_dump_json()
@@ -90,7 +90,7 @@ def test_every_generated_slice_is_admissible_at_nominal_use(area_milan):
     rho_max = {s.slice_id: s.sizing.rho_max for s in state.slices}
     for c in state.cells:
         for k, r in utilizations(state, c, demands=nominal).items():
-            assert r <= rho_max[k] + 1e-9
+            assert all(r[i] <= rho_max[k][i] + 1e-9 for i in (0, 1))
 
 
 def test_admission_rejects_shared_slice_that_overloads_at_nominal_use():

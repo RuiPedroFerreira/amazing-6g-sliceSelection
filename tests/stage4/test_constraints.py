@@ -30,7 +30,7 @@ def test_overload_eliminates_with_reasons_and_triggers_counterproposal(twin):
     state = make_state([], cells=(1,), background=0.5)
     a = C.assess_new(_embb(dl=_dl_for_rho(0.6)), state, twin)  # ρ = 1,1
     assert a.feasible == () and "A3" in a.eliminated
-    assert any("pedido" in r and "ρ > ρ_max" in r for r in a.eliminated["A3"])
+    assert any("pedido" in r and "ρ DL > ρ_max" in r for r in a.eliminated["A3"])
     assert a.counterproposal and any(line.startswith("A3: inviável") for line in a.explanation())
 
 
@@ -40,7 +40,7 @@ def test_throughput_counterproposal_is_the_largest_value_that_fits(twin):
     a = C.assess_new(nest, state, twin)
     tp = next(r for r in a.counterproposal if r.dimension.startswith("débito"))
     assert tp.proposed is not None and tp.feasible == ("A3",)
-    rho_max = reservation.sizing(nest, SHAPE).rho_max
+    rho_max = reservation.sizing(nest, SHAPE).rho_max[0]  # só tráfego DL
     assert tp.proposed[0] == pytest.approx(_dl_for_rho(rho_max - 0.5), rel=2e-3)
     over = C.assess_new(C._with(nest, dl_throughput_mbps=tp.proposed[0] * 1.01), state, twin, counterproposal=False)
     assert over.feasible == ()

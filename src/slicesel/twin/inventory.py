@@ -16,6 +16,7 @@ usam. Com ``tenants=()`` tudo fica como na etapa 3.
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -30,11 +31,22 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
-class ReservationSizing(_Model):
-    """Dimensionamento de um slice: ρ_max pelo orçamento de latência; reserva = nominal × factor."""
+Rho = Annotated[float, Field(gt=0, le=1)]
+Factor = Annotated[float, Field(ge=1)]
 
-    rho_max: float = Field(gt=0, le=1, description="Maior ρ com p90 rádio + p90 transporte ≤ latência")
-    factor: float = Field(ge=1)
+
+class ReservationSizing(_Model):
+    """Dimensionamento de um slice por sentido (DL, UL), etapa 3.1.
+
+    ρ_max: maior ρ com p90 rádio + p90 transporte ≤ latência; reserva = nominal × factor.
+    """
+
+    rho_max: tuple[Rho, Rho] = Field(description="(DL, UL)")
+    factor: tuple[Factor, Factor] = Field(description="(DL, UL)")
+
+    @classmethod
+    def symmetric(cls, rho_max: float, factor: float | None = None) -> "ReservationSizing":
+        return cls(rho_max=(rho_max, rho_max), factor=(factor or 1 / rho_max,) * 2)
 
 
 class Tenant(_Model):
@@ -212,12 +224,13 @@ def reservation_per_cell(s: ActiveSlice, cell: int) -> Demand:
     for sv in s.services:
         if sv.reserved and cell in sv.nest.area:
             _add(covered, (cell,), nominal_per_cell(sv.nest))
-    return tuple(x * s.sizing.factor for x in covered.get(cell, (0.0, 0.0)))
+    return tuple(x * f for x, f in zip(covered.get(cell, (0.0, 0.0)), s.sizing.factor))
 
 
-def rho_limit(s: ActiveSlice, cell: int) -> float:
-    """Maior ρ admissível do slice numa célula: o menor ρ_max dos serviços que a usam."""
-    return min(sv.sizing.rho_max for sv in s.services if cell in sv.nest.area)
+def rho_limit(s: ActiveSlice, cell: int) -> tuple[float, float]:
+    """Maior ρ admissível do slice numa célula, por sentido: o menor ρ_max dos serviços que a usam."""
+    services = [sv for sv in s.services if cell in sv.nest.area]
+    return tuple(min(sv.sizing.rho_max[i] for sv in services) for i in (0, 1))
 
 
 def background_mbps(u: float) -> Demand:
@@ -300,8 +313,8 @@ def utilizations(
     cell: int,
     cell_config: CellConfig = NOMINAL_CELL,
     demands: Demands | None = None,
-) -> dict[str, float]:
-    """ρ de cada slice na célula: o pior dos sentidos em que o slice tem tráfego.
+) -> dict[str, tuple[float, float]]:
+    """ρ de cada slice na célula, por sentido (DL, UL); 0 num sentido sem tráfego do slice.
 
     dedicated: partição exclusiva = reserva.
     logical:   max(reserva, sobra do conjunto comum).
@@ -311,7 +324,7 @@ def utilizations(
     slices = state.slices_in(cell)
     d = _demands(state, cell, demands)
     u = state.background[cell]
-    result = {s.slice_id: 0.0 for s in slices}
+    result = {s.slice_id: [0.0, 0.0] for s in slices}
     background = background_mbps(u)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
     for i in (0, 1):
@@ -335,8 +348,8 @@ def utilizations(
                 rho = _ratio(dem[k], max(res[k], common - (common_load - dem[k])))
             else:
                 rho = _ratio(shared_load, shared_cap)
-            result[k] = max(result[k], rho)
-    return result
+            result[k][i] = rho
+    return {k: tuple(v) for k, v in result.items()}
 
 
 @dataclass(frozen=True)
@@ -344,7 +357,7 @@ class SliceKPI:
     """KPIs de um slice: percentis da mistura das suas células, ponderada pelo tráfego."""
 
     slice_id: str
-    utilization: float  # pior célula: é a que limita a capacidade
+    utilization: float  # pior célula e pior sentido: é o que limita a capacidade
     radio_p50_ms: float
     radio_p90_ms: float
     radio_p95_ms: float
@@ -357,7 +370,8 @@ class SliceKPI:
     # preditor (decisão 13): P(p90 transporte da mistura > latência − p90 rádio previsto),
     # fração das réplicas Monte Carlo; None no estado verdadeiro
     p_violation: float | None = None
-    per_cell_utilization: dict[int, float] = field(default_factory=dict)
+    per_cell_utilization: dict[int, float] = field(default_factory=dict)  # pior sentido
+    per_cell_rho: dict[int, tuple[float, float]] = field(default_factory=dict)  # (DL, UL)
 
     @property
     def violation(self) -> bool:

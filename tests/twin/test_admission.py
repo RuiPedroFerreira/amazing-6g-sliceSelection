@@ -15,8 +15,8 @@ def test_generator_uses_the_shared_rule():
 def test_failures_name_the_rule_the_cell_and_the_slice():
     heavy = make_slice(devices=10, dl=0.9 * CAP / 10 / 0.2, ul=0)  # ρ ≈ 0,9 > 0,7
     failures = admission.admission_failures(make_state([heavy]), (1,))
-    assert [(f.cell, f.rule, f.slice_id) for f in failures] == [(1, "ρ > ρ_max", "s01")]
-    assert failures[0].limit == SIZING.rho_max and "s01" in str(failures[0])
+    assert [(f.cell, f.rule, f.slice_id) for f in failures] == [(1, "ρ DL > ρ_max", "s01")]
+    assert failures[0].limit == SIZING.rho_max[0] and "s01" in str(failures[0])
     assert not admission.admissible(make_state([heavy]), (1,))
 
 
@@ -32,7 +32,7 @@ def test_a_tenant_with_a_tighter_rho_max_tightens_its_cells():
     host = make_slice(devices=10, dl=2 * 0.6 * CAP / 10 / 0.2, ul=0, cells=(1, 2))  # ρ ≈ 0,6 ≤ 0,7
     assert admission.admissible(make_state([host], cells=(1, 2)), (1, 2))
     tight = Tenant(tenant_id="t1", nest=make_nest(cells=(2,), devices=1, dl=0.01, ul=0),
-                   sizing=ReservationSizing(rho_max=0.5, factor=2.0))
+                   sizing=ReservationSizing.symmetric(0.5, 2.0))
     state = make_state([host.model_copy(update={"tenants": (tight,)})], cells=(1, 2))
     failures = admission.admission_failures(state, (1, 2))
     assert [(f.cell, f.limit) for f in failures] == [(2, 0.5)]

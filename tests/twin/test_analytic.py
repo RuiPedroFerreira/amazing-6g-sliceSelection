@@ -29,9 +29,11 @@ def test_shared_slice_sees_whole_common_load(twin):
     s = make_slice(devices=10, dl=CAP_DL / 2 / 10 / 0.2 * 0.5, ul=0)
     kpi = twin.predict(make_state([s], background=0.5))["s01"]
     assert kpi.utilization == pytest.approx(0.75)
-    mean = config.RADIO_BASE_MS / (1 - 0.75)
-    assert kpi.radio_p90_ms == pytest.approx(mean * math.log(10))
-    assert kpi.radio_p99_ms == pytest.approx(mean * math.log(100))
+    # só DL: parte fixa do eMBB em DL + fila de média base × ρ/(1 − ρ)
+    fixed = config.RADIO_FIXED_MS[s.nest.slice_type][0]
+    queue = config.RADIO_BASE_MS * 0.75 / (1 - 0.75)
+    assert kpi.radio_p90_ms == pytest.approx(fixed + queue * math.log(10))
+    assert kpi.radio_p99_ms == pytest.approx(fixed + queue * math.log(100))
     assert kpi.transport_p90_ms == pytest.approx(0.5 * 5.0 * 1.5)
     assert kpi.latency_p90_ms == pytest.approx(kpi.radio_p90_ms + kpi.transport_p90_ms)
 
@@ -79,11 +81,12 @@ def test_slice_kpi_is_the_traffic_weighted_mixture_of_its_cells(twin):
     kpi = twin.predict(state)["s01"]
     rho = kpi.per_cell_utilization
     assert rho[2] > 0.6 > rho[1] and kpi.utilization == rho[2]
-    means = [config.RADIO_BASE_MS / (1 - rho[c]) for c in (1, 2)]
+    fixed = config.RADIO_FIXED_MS[s.nest.slice_type][0]
+    means = [config.RADIO_BASE_MS * rho[c] / (1 - rho[c]) for c in (1, 2)]
     # o tráfego divide-se por igual: pesos 1/2
-    mix = sum(0.5 * stats.expon(scale=m).cdf(kpi.radio_p90_ms) for m in means)
+    mix = sum(0.5 * stats.expon(loc=fixed, scale=m).cdf(kpi.radio_p90_ms) for m in means)
     assert mix == pytest.approx(0.9)
-    assert means[0] * math.log(10) < kpi.radio_p90_ms < means[1] * math.log(10)
+    assert fixed + means[0] * math.log(10) < kpi.radio_p90_ms < fixed + means[1] * math.log(10)
 
 
 def test_one_overloaded_cell_out_of_many_does_not_make_p90_infinite(twin):
@@ -118,3 +121,18 @@ def test_truth_does_not_report_p_violation():
     rows = [{"slice_type": "eMBB", "delay_p50_s": 1.0, "delay_p90_s": 1.5, "pkts_gen": 1, "pkts_drop": 0}]
     truth = TruthModel(HiddenParams(se_factor={1: 1.0}, radio_base_ms=1.0), TransportShape.from_flows(pd.DataFrame(rows)))
     assert truth.observe(make_state([make_slice()]), np.random.default_rng(0))["s01"].p_violation is None
+
+
+def test_radio_p90_is_the_worst_direction_with_its_own_fixed_part(twin):
+    # URLLC simétrico com pouca carga: o UL (F = 4 ms) passa o DL (F = 3 ms)
+    s = make_slice(slice_type="URLLC", devices=1, dl=0.1, ul=0.1, latency=10, isolation="logical")
+    kpi = twin.predict(make_state([s], background=0.0))["s01"]
+    f_dl, f_ul = config.RADIO_FIXED_MS[s.nest.slice_type]
+    assert f_ul < kpi.radio_p90_ms < f_ul + 0.1
+    assert set(kpi.per_cell_rho[1]) and kpi.per_cell_rho[1][0] > 0 and kpi.per_cell_rho[1][1] > 0
+
+
+def test_idle_radio_delay_is_only_the_fixed_part(twin):
+    s = make_slice(devices=1, dl=1e-6, ul=0)
+    kpi = twin.predict(make_state([s], background=0.0))["s01"]
+    assert kpi.radio_p50_ms == pytest.approx(config.RADIO_FIXED_MS[s.nest.slice_type][0], abs=1e-6)

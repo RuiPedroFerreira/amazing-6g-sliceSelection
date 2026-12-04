@@ -105,11 +105,10 @@ class AlternativeSet:
 
 
 def resized(k: ActiveSlice, request_sizing: ReservationSizing | None = None) -> ReservationSizing:
-    """Dimensionamento de A2: ρ_max = mínimo do de k (e dos seus inquilinos) e do do pedido."""
-    rho = min(sv.sizing.rho_max for sv in k.services)
-    if request_sizing is not None:
-        rho = min(rho, request_sizing.rho_max)
-    return ReservationSizing(rho_max=rho, factor=max(1 / rho, config.MIN_RESERVATION_FACTOR))
+    """Dimensionamento de A2, por sentido: ρ_max = mínimo do de k (e dos seus inquilinos) e do do pedido."""
+    sizings = [sv.sizing for sv in k.services] + ([request_sizing] if request_sizing is not None else [])
+    rho = tuple(min(z.rho_max[i] for z in sizings) for i in (0, 1))
+    return ReservationSizing(rho_max=rho, factor=tuple(max(1 / r, config.MIN_RESERVATION_FACTOR) for r in rho))
 
 
 def _changed(before: TwinState, after: TwinState) -> tuple[int, ...]:

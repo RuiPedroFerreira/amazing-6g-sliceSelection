@@ -3,8 +3,8 @@ from slicesel.nest.schema import NEST
 from slicesel.twin.inventory import ActiveSlice, ReservationSizing, TwinState
 
 # dimensionamento fixo para os testes (o real sai de twin/reservation.py)
-SIZING = ReservationSizing(rho_max=0.7, factor=1 / 0.7)
-URLLC_FACTOR = SIZING.factor
+SIZING = ReservationSizing.symmetric(0.7)
+URLLC_FACTOR = SIZING.factor[0]
 
 
 def make_nest(slice_type="eMBB", cells=(1,), devices=10, dl=10.0, ul=5.0, latency=20.0,

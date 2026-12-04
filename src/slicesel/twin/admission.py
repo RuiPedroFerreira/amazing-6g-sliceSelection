@@ -5,8 +5,8 @@ procura **nominal** (perfil 1) de todos os serviços e o fundo do instante, em
 cada célula pedida:
 - as reservas cabem na capacidade (DL e UL);
 - os dispositivos mMTC ligados não passam MMTC_DEVICES_PER_CELL;
-- o ρ de cada slice fica ≤ o menor ρ_max dos seus serviços na célula
-  (``inventory.rho_limit``; sem inquilinos, o ρ_max do slice).
+- o ρ de cada slice, em cada sentido, fica ≤ o menor ρ_max desse sentido dos
+  seus serviços na célula (``inventory.rho_limit``; sem inquilinos, o do slice).
 
 Usa só a física partilhada (inventory); não importa o preditor nem o estado verdadeiro.
 """
@@ -23,7 +23,7 @@ RHO_TOL = 1e-9
 @dataclass(frozen=True)
 class AdmissionFailure:
     cell: int
-    rule: str  # "reserva DL", "reserva UL", "dispositivos mMTC", "ρ > ρ_max"
+    rule: str  # "reserva DL", "reserva UL", "dispositivos mMTC", "ρ DL > ρ_max", "ρ UL > ρ_max"
     value: float
     limit: float
     slice_id: str | None = None
@@ -50,11 +50,12 @@ def admission_failures(state: TwinState, cells, first_only: bool = False) -> lis
                 if first_only:
                     return failures
         limit = {s.slice_id: rho_limit(s, c) for s in state.slices_in(c)}
-        for k, r in utilizations(state, c, demands=nominal).items():
-            if r > limit[k] + RHO_TOL:
-                failures.append(AdmissionFailure(c, "ρ > ρ_max", r, limit[k], k))
-                if first_only:
-                    return failures
+        for k, rho in utilizations(state, c, demands=nominal).items():
+            for i, direction in enumerate(("DL", "UL")):
+                if rho[i] > limit[k][i] + RHO_TOL:
+                    failures.append(AdmissionFailure(c, f"ρ {direction} > ρ_max", rho[i], limit[k][i], k))
+                    if first_only:
+                        return failures
     return failures
 
 

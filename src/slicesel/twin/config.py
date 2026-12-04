@@ -67,8 +67,23 @@ TRANSPORT_BUDGET_MS: dict[SliceType, Sourced] = {
 # da mistura de 9 células passar o orçamento: aí escala-se pelo p90 (decisão 15)
 TRANSPORT_MEDIAN_FRACTION = 0.5
 
-# base de escalonamento: slot de 0,5 ms (SCS 30 kHz) + HARQ/processamento (pressuposto PoC)
+# base da fila rádio (etapa 3.1): p90 rádio = F + ln(10) × base × ρ/(1 − ρ) (pressuposto PoC)
 RADIO_BASE_MS = 1.0
+
+# parte fixa F do atraso rádio por tipo e sentido (DL, UL), em ms (decisão 2 da etapa 3.1;
+# pressuposto PoC): espera pelo slot TDD, processamento no UE e no gNB, concessão no UL.
+# URLLC: UL pré-atribuído (configured grant), prioridade do 5QI 82; eMBB: concessão dinâmica,
+# TDD comercial; mMTC: concessão dinâmica em modo ligado (sem DRX, declarado).
+RADIO_FIXED_SOURCE = (
+    "pressuposto PoC: testbed 5G SA 100 MHz/30 kHz, 5–10 ms DL e 8–20 ms UL num sentido "
+    "(Univ. Padova, WCNC 2025); Rischke et al. 2–8 ms e processamento UE 1–3 ms / gNB "
+    "0,5–1,66 ms (ChronoRAN, arXiv 2511.21277)"
+)
+RADIO_FIXED_MS: dict[SliceType, tuple[float, float]] = {
+    SliceType.URLLC: (3.0, 4.0),
+    SliceType.EMBB: (6.0, 10.0),
+    SliceType.MMTC: (10.0, 20.0),
+}
 
 # reserva de um slice logical/dedicated = procura nominal / ρ_max do tipo, com este
 # mínimo (decisão 9 da etapa 3; ρ_max vem do orçamento de latência, twin/reservation.py)

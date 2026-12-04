@@ -35,7 +35,7 @@ def test_stage3_snapshots_are_unchanged_with_no_tenants():
     assert current.keys() == expected.keys()
     for case, now in current.items():
         assert all(s["tenants"] == [] for s in now["state"]["slices"])
-        assert _without_tenants_key(now["state"]) == expected[case]["state"], case
+        assert _without_tenants_key(now["state"]) == _without_tenants_key(expected[case]["state"]), case
         assert now["predicted"] == expected[case]["predicted"], case  # igualdade exata
         assert now["observed"] == expected[case]["observed"], case
 
@@ -74,10 +74,10 @@ def test_only_reserved_tenants_enter_the_reservation():
 
 
 def test_rho_limit_is_the_tightest_service_in_the_cell():
-    tight = ReservationSizing(rho_max=0.5, factor=2.0)
+    tight = ReservationSizing.symmetric(0.5, 2.0)
     s = make_slice(cells=(1, 2)).model_copy(update={"tenants": (_tenant(cells=(2,), sizing=tight),)})
     assert rho_limit(s, 1) == SIZING.rho_max
-    assert rho_limit(s, 2) == 0.5
+    assert rho_limit(s, 2) == (0.5, 0.5)
 
 
 def test_mmtc_tenant_devices_count_in_the_cell():

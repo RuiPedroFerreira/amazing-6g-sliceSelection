@@ -48,7 +48,7 @@ def test_a1_keeps_the_host_reservation_and_a2_resizes_it():
     assert a1.sizing == host.sizing and reservation_per_cell(a1, 1) == reservation_per_cell(host, 1)
     assert not a1.tenants[0].reserved and a2.tenants[0].reserved
     req = reservation.sizing(request, SHAPE)
-    assert a2.sizing.rho_max == min(host.sizing.rho_max, req.rho_max)
+    assert a2.sizing.rho_max == tuple(min(h, r) for h, r in zip(host.sizing.rho_max, req.rho_max))
     assert reservation_per_cell(a2, 1)[0] > reservation_per_cell(host, 1)[0]
     assert alts["A1:u1"].service_id == "u1/req"
 

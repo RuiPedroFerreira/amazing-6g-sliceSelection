@@ -5,7 +5,9 @@ Difere do twin analítico em (CLAUDE.md, decisão 8 da etapa 3):
     eficiência espetral por célula × U(0,8; 1,2) e base de escalonamento
     × U(0,8; 1,2). BIASED_RADIO_BASE = U(1,1; 1,5) torna o preditor otimista
     por construção: fica só para a sensibilidade da etapa 9;
-(b) atraso rádio com cauda mais pesada que a exponencial (gama, forma 0,5);
+(b) atraso rádio: parte fixa F de cada célula = F × U(0,8; 1,2) (etapa 3.1,
+    centrada, sem viés), mais a fila com cauda mais pesada que a exponencial
+    (gama, forma 0,5, de média base × ρ/(1 − ρ)), por sentido;
 (c) atividade sorteada em torno do fator (lognormal de média 1), sem passar o
     máximo do NEST;
 (d) transporte: fluxos saudáveis reais do UdG/UPC reamostrados, um por célula
@@ -25,7 +27,15 @@ from scipy import stats
 from slicesel.twin import config
 from slicesel.twin.config import CellConfig
 from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
-from slicesel.twin.inventory import SliceKPI, TwinState, service_demand, service_weights, slice_demand, utilizations
+from slicesel.twin.inventory import (
+    SliceKPI,
+    TwinState,
+    nominal_per_cell,
+    service_demand,
+    service_weights,
+    slice_demand,
+    utilizations,
+)
 from slicesel.twin.transport import TransportShape
 
 
@@ -40,15 +50,19 @@ class HiddenParams(BaseModel):
     radio_base_ms: float = Field(gt=0)
     activity_sigma: float = Field(default=0.2, ge=0)
     radio_gamma_shape: float = Field(default=0.5, gt=0, lt=1)  # < 1: cauda mais pesada que a exponencial
+    fixed_factor: dict[int, float] = Field(default_factory=dict)  # F da célula = F × fator (1 se faltar)
 
     @classmethod
     def draw(cls, cells, seed: int, radio_base_range: tuple[float, float] = UNBIASED_RADIO_BASE) -> "HiddenParams":
         rng = np.random.default_rng(seed)
         cells = sorted(cells)
         factors = rng.uniform(0.8, 1.2, size=len(cells))
+        base = float(config.RADIO_BASE_MS * rng.uniform(*radio_base_range))
+        fixed = rng.uniform(0.8, 1.2, size=len(cells))
         return cls(
             se_factor={c: float(f) for c, f in zip(cells, factors)},
-            radio_base_ms=float(config.RADIO_BASE_MS * rng.uniform(*radio_base_range)),
+            radio_base_ms=base,
+            fixed_factor={c: float(f) for c, f in zip(cells, fixed)},
         )
 
 
@@ -57,9 +71,13 @@ class TruthModel:
     hidden: HiddenParams
     transport: TransportShape
 
-    def _radio(self, mean: float):
+    def _radio(self, fixed_ms: float, rho: float):
+        """F da célula + fila gama de média base × ρ/(1 − ρ); None se saturada."""
+        if rho >= 1:
+            return None
         a = self.hidden.radio_gamma_shape
-        return stats.gamma(a, scale=mean / a)
+        mean = max(self.hidden.radio_base_ms * rho / (1 - rho), 1e-9)
+        return stats.gamma(a, loc=fixed_ms, scale=mean / a)
 
     def observe(self, state: TwinState, rng: np.random.Generator) -> dict[str, SliceKPI]:
         sigma = self.hidden.activity_sigma
@@ -78,17 +96,22 @@ class TruthModel:
             for sv in s.services:
                 nest = sv.nest
                 weights = service_weights(nest, service_demand(nest, sv.profile, activity[sv.service_id]))
-                per_cell = {c: rho[c][s.slice_id] for c in nest.area}
-                radio = [
-                    (weights[c], self._radio(self.hidden.radio_base_ms / (1 - r)) if r < 1 else None)
-                    for c, r in per_cell.items()
-                ]
+                nominal = nominal_per_cell(nest)
+                dirs = tuple(i for i in (0, 1) if nominal[i] > 0) or (0,)
+                fixed = config.RADIO_FIXED_MS[nest.slice_type]
+                per_cell_rho = {c: rho[c][s.slice_id] for c in nest.area}
+                per_cell = {c: max(r[i] for i in dirs) for c, r in per_cell_rho.items()}
+                radio = {
+                    i: [(weights[c], self._radio(fixed[i] * self.hidden.fixed_factor.get(c, 1.0), r[i]))
+                        for c, r in per_cell_rho.items()]
+                    for i in dirs
+                }
                 transport, lost = [], False
                 for c in nest.area:  # um backhaul por célula
                     t50, t90 = self.transport.sample(nest.slice_type, rng)
                     lost |= math.isinf(t90)
                     transport.append((weights[c], None if math.isinf(t90) else lognormal_from_percentiles(t50, t90)))
-                r = {q: mixture_quantile(radio, q / 100) for q in (50, 90, 95, 99)}
+                r = {q: max(mixture_quantile(radio[i], q / 100) for i in dirs) for q in (50, 90, 95, 99)}
                 t = {q: mixture_quantile(transport, q / 100) for q in (50, 90)}
                 result[sv.service_id] = SliceKPI(
                     slice_id=sv.service_id,
@@ -103,5 +126,6 @@ class TruthModel:
                     target_latency_ms=nest.latency_ms,
                     lost=lost,
                     per_cell_utilization=per_cell,
+                    per_cell_rho=per_cell_rho,
                 )
         return result

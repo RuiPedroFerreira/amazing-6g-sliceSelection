@@ -1,15 +1,16 @@
-"""Reserva dimensionada pelo orçamento de latência (decisão 9 da etapa 3).
+"""Reserva dimensionada pelo orçamento de latência, por sentido (etapa 3 ponto 9, etapa 3.1).
 
-Para cada slice, com a latência do seu NEST, ρ_max é a maior ocupação em que
-o p90 rádio previsto (M/M/1, uso nominal) mais o p90 previsto do transporte
-(mistura das suas células, decisão 10b) cabem na latência:
+Para cada slice e sentido (DL, UL), com a latência do seu NEST, ρ_max é a maior
+ocupação em que o p90 rádio previsto (uso nominal) mais o p90 previsto do
+transporte (mistura das suas células, decisão 10b) cabem na latência:
 
-    ln(10) × base / (1 − ρ_max) + p90 transporte = latência do NEST
+    F(tipo, sentido) + ln(10) × base × ρ/(1 − ρ) + p90 transporte = latência
+    ⇒ ρ_max = q / (q + ln(10) × base),  q = latência − p90 transporte − F
 
-Reserva de logical/dedicated = procura nominal / ρ_max, nunca abaixo de
-MIN_RESERVATION_FACTOR × nominal. O mesmo ρ_max serve ao controlo de admissão
-do gerador (decisão 10a). Usa só parâmetros do preditor: é uma escolha do
-operador, registada no snapshot (ActiveSlice.sizing).
+Reserva de logical/dedicated em cada sentido = procura nominal desse sentido /
+ρ_max desse sentido, nunca abaixo de MIN_RESERVATION_FACTOR × nominal. O mesmo
+ρ_max serve ao controlo de admissão (twin/admission.py). Usa só parâmetros do
+preditor: é uma escolha do operador, registada no snapshot (ActiveSlice.sizing).
 """
 
 from slicesel.nest.schema import NEST
@@ -19,15 +20,21 @@ from slicesel.twin.inventory import ReservationSizing
 from slicesel.twin.transport import TransportShape
 
 
-def rho_max(latency_ms: float, transport_p90_ms: float, radio_base_ms: float = config.RADIO_BASE_MS) -> float:
-    budget = latency_ms - transport_p90_ms
-    p90_idle = mm1_percentile(radio_base_ms, 0.9)
-    if budget <= p90_idle:
-        raise ValueError(f"orçamento rádio {budget:.2f} ms não chega ao p90 sem carga ({p90_idle:.2f} ms)")
-    return 1 - p90_idle / budget
+def rho_max(
+    latency_ms: float,
+    transport_p90_ms: float,
+    fixed_ms: float,
+    radio_base_ms: float = config.RADIO_BASE_MS,
+) -> float:
+    q = latency_ms - transport_p90_ms - fixed_ms
+    if q <= 0:
+        raise ValueError(
+            f"orçamento rádio {latency_ms - transport_p90_ms:.2f} ms não chega à parte fixa ({fixed_ms:.2f} ms)"
+        )
+    return q / (q + mm1_percentile(radio_base_ms, 0.9))
 
 
 def sizing(nest: NEST, transport: TransportShape) -> ReservationSizing:
     t90 = transport.predict(nest.slice_type, len(nest.area))[1]
-    rho = rho_max(nest.latency_ms, t90)
-    return ReservationSizing(rho_max=rho, factor=max(1 / rho, config.MIN_RESERVATION_FACTOR))
+    rho = tuple(rho_max(nest.latency_ms, t90, f) for f in config.RADIO_FIXED_MS[nest.slice_type])
+    return ReservationSizing(rho_max=rho, factor=tuple(max(1 / r, config.MIN_RESERVATION_FACTOR) for r in rho))

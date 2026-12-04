@@ -90,3 +90,19 @@ def test_lost_flow_in_truth_is_a_violation():
     kpi = TruthModel(hidden, lossy).observe(make_state([make_slice(latency=100)]),
                                             np.random.default_rng(0))["s01"]
     assert math.isinf(kpi.latency_p90_ms) and kpi.violation and kpi.lost
+
+
+def test_hidden_fixed_radio_part_is_per_cell_and_centred():
+    a = HiddenParams.draw(cells=range(1, 401), seed=3)
+    f = np.array(list(a.fixed_factor.values()))
+    assert f.min() >= 0.8 and f.max() <= 1.2 and f.mean() == pytest.approx(1.0, abs=0.03)
+    # sorteado depois da eficiência espetral e da base: estes não mudam com a etapa 3.1
+    rng = np.random.default_rng(3)
+    assert list(a.se_factor.values()) == pytest.approx(list(rng.uniform(0.8, 1.2, size=400)))
+
+
+def test_truth_idle_radio_delay_is_the_cell_fixed_part(shape):
+    hidden = HiddenParams(se_factor={1: 1.0}, radio_base_ms=1.0, activity_sigma=0.0, fixed_factor={1: 1.2})
+    s = make_slice(devices=1, dl=1e-6, ul=0)
+    kpi = TruthModel(hidden, shape).observe(make_state([s]), np.random.default_rng(0))["s01"]
+    assert kpi.radio_p50_ms == pytest.approx(1.2 * config.RADIO_FIXED_MS[s.nest.slice_type][0], abs=1e-6)

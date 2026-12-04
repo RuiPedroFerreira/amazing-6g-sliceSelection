@@ -83,13 +83,14 @@ def test_ul_utilization_of_shared_slice_uses_ul_background():
     cap_ul = config.CellConfig().ul_capacity_mbps
     s = make_slice(devices=10, dl=0, ul=cap_ul * 0.1 / 10 / (0.4 / 9))  # 10 % do UL
     rho = utilizations(make_state([s], background=0.6), 1)["s01"]
-    assert rho == pytest.approx((0.6 * CAP_DL / 9 + 0.1 * cap_ul) / cap_ul)
+    assert rho[0] == 0.0  # sem tráfego DL
+    assert rho[1] == pytest.approx((0.6 * CAP_DL / 9 + 0.1 * cap_ul) / cap_ul)
 
 
 def test_reservation_uses_the_factor_of_the_slice():
     from slicesel.twin.inventory import ReservationSizing
 
-    sizing = ReservationSizing(rho_max=0.8, factor=1.25)
+    sizing = ReservationSizing.symmetric(0.8, 1.25)
     embb = make_slice("a", devices=10, dl=10, ul=0, isolation="dedicated", sizing=sizing)  # nominal 20
     usage = cell_usage(make_state([embb]), 1)
     assert usage.reserved_dl == pytest.approx(20 * 1.25)

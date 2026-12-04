@@ -1,7 +1,10 @@
 """Snapshots de referência da etapa 3 (dados sintéticos dos testes, sem dados reais).
 
-Gerados com o código da etapa 3 (tag etapa-3) por ``python tests/twin/golden_etapa3.py``;
-o teste test_tenants compara o código atual com eles. Não regenerar sem motivo.
+Gerados por ``python tests/twin/golden_etapa3.py``; o teste test_tenants compara o
+código atual com eles. Primeira versão: código da tag etapa-3 (antes dos
+inquilinos), igual bit a bit ao código com inquilinos e tenants=(). Regenerados
+na etapa 3.1 (parte fixa do rádio e ρ por sentido mudam o modelo de propósito).
+Não regenerar sem motivo.
 """
 
 import dataclasses
