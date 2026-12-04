@@ -11,6 +11,8 @@ Difere do twin analítico em (CLAUDE.md, decisão 8 da etapa 3):
 (d) transporte: fluxos saudáveis reais do UdG/UPC reamostrados, um por célula
     (cada célula tem o seu backhaul), mais o evento de perda total.
 KPI do slice: percentis da mistura das células, ponderada pelo tráfego.
+Um KPI por serviço, como no preditor (inquilinos da etapa 4); a atividade e o
+transporte sorteiam-se por serviço, pela ordem do estado.
 """
 
 import math
@@ -23,7 +25,7 @@ from scipy import stats
 from slicesel.twin import config
 from slicesel.twin.config import CellConfig
 from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
-from slicesel.twin.inventory import SliceKPI, TwinState, demand_per_cell, traffic_weights, utilizations
+from slicesel.twin.inventory import SliceKPI, TwinState, service_demand, service_weights, slice_demand, utilizations
 from slicesel.twin.transport import TransportShape
 
 
@@ -62,41 +64,44 @@ class TruthModel:
     def observe(self, state: TwinState, rng: np.random.Generator) -> dict[str, SliceKPI]:
         sigma = self.hidden.activity_sigma
         activity = {
-            s.slice_id: float(np.exp(rng.normal(-sigma**2 / 2, sigma))) if sigma > 0 else 1.0
+            sv.service_id: float(np.exp(rng.normal(-sigma**2 / 2, sigma))) if sigma > 0 else 1.0
             for s in state.slices
+            for sv in s.services
         }
-        demands = {s.slice_id: demand_per_cell(s, activity[s.slice_id]) for s in state.slices}
+        demands = {s.slice_id: slice_demand(s, activity) for s in state.slices}
         rho = {
             c: utilizations(state, c, CellConfig(se_factor=self.hidden.se_factor.get(c, 1.0)), demands)
             for c in state.cells
         }
         result = {}
         for s in state.slices:
-            weights = traffic_weights(s, demands)
-            per_cell = {c: rho[c][s.slice_id] for c in s.nest.area}
-            radio = [
-                (weights[c], self._radio(self.hidden.radio_base_ms / (1 - r)) if r < 1 else None)
-                for c, r in per_cell.items()
-            ]
-            transport, lost = [], False
-            for c in s.nest.area:  # um backhaul por célula
-                t50, t90 = self.transport.sample(s.nest.slice_type, rng)
-                lost |= math.isinf(t90)
-                transport.append((weights[c], None if math.isinf(t90) else lognormal_from_percentiles(t50, t90)))
-            r = {q: mixture_quantile(radio, q / 100) for q in (50, 90, 95, 99)}
-            t = {q: mixture_quantile(transport, q / 100) for q in (50, 90)}
-            result[s.slice_id] = SliceKPI(
-                slice_id=s.slice_id,
-                utilization=max(per_cell.values()),
-                radio_p50_ms=r[50],
-                radio_p90_ms=r[90],
-                radio_p95_ms=r[95],
-                radio_p99_ms=r[99],
-                transport_p50_ms=t[50],
-                transport_p90_ms=t[90],
-                latency_p90_ms=r[90] + t[90],
-                target_latency_ms=s.nest.latency_ms,
-                lost=lost,
-                per_cell_utilization=per_cell,
-            )
+            for sv in s.services:
+                nest = sv.nest
+                weights = service_weights(nest, service_demand(nest, sv.profile, activity[sv.service_id]))
+                per_cell = {c: rho[c][s.slice_id] for c in nest.area}
+                radio = [
+                    (weights[c], self._radio(self.hidden.radio_base_ms / (1 - r)) if r < 1 else None)
+                    for c, r in per_cell.items()
+                ]
+                transport, lost = [], False
+                for c in nest.area:  # um backhaul por célula
+                    t50, t90 = self.transport.sample(nest.slice_type, rng)
+                    lost |= math.isinf(t90)
+                    transport.append((weights[c], None if math.isinf(t90) else lognormal_from_percentiles(t50, t90)))
+                r = {q: mixture_quantile(radio, q / 100) for q in (50, 90, 95, 99)}
+                t = {q: mixture_quantile(transport, q / 100) for q in (50, 90)}
+                result[sv.service_id] = SliceKPI(
+                    slice_id=sv.service_id,
+                    utilization=max(per_cell.values()),
+                    radio_p50_ms=r[50],
+                    radio_p90_ms=r[90],
+                    radio_p95_ms=r[95],
+                    radio_p99_ms=r[99],
+                    transport_p50_ms=t[50],
+                    transport_p90_ms=t[90],
+                    latency_p90_ms=r[90] + t[90],
+                    target_latency_ms=nest.latency_ms,
+                    lost=lost,
+                    per_cell_utilization=per_cell,
+                )
         return result

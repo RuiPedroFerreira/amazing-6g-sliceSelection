@@ -83,10 +83,10 @@ def test_generated_slices_live_in_named_zones_and_fit_reservations(area_milan):
 
 
 def test_every_generated_slice_is_admissible_at_nominal_use(area_milan):
-    from slicesel.twin.inventory import nominal_per_cell, utilizations
+    from slicesel.twin.inventory import slice_nominal, utilizations
 
     state = scenarios.generate_scenario(area_milan, "high", seed=3, instant=T0, transport=SHAPE)
-    nominal = {s.slice_id: nominal_per_cell(s.nest) for s in state.slices}
+    nominal = {s.slice_id: slice_nominal(s) for s in state.slices}
     rho_max = {s.slice_id: s.sizing.rho_max for s in state.slices}
     for c in state.cells:
         for k, r in utilizations(state, c, demands=nominal).items():

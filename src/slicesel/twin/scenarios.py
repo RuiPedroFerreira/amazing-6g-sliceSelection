@@ -28,7 +28,8 @@ from slicesel.twin.inventory import (
     BackgroundCalibration,
     TwinState,
     cell_usage,
-    nominal_per_cell,
+    rho_limit,
+    slice_nominal,
     utilizations,
 )
 from slicesel.twin.transport import TransportShape
@@ -86,13 +87,13 @@ def profile(milan: pd.DataFrame, slice_type: SliceType, cells, instant: pd.Times
 
 def admissible(state: TwinState, cells) -> bool:
     """Reservas e dispositivos mMTC cabem, e com uso nominal todos os ρ ≤ ρ_max (decisão 10a)."""
-    nominal = {s.slice_id: nominal_per_cell(s.nest) for s in state.slices}
-    rho_max = {s.slice_id: s.sizing.rho_max for s in state.slices}
+    nominal = {s.slice_id: slice_nominal(s) for s in state.slices}
     for c in cells:
         u = cell_usage(state, c)
         if u.reserved_dl > u.capacity_dl or u.reserved_ul > u.capacity_ul or u.free_mmtc_devices < 0:
             return False
-        if any(r > rho_max[k] + _RHO_TOL for k, r in utilizations(state, c, demands=nominal).items()):
+        limit = {s.slice_id: rho_limit(s, c) for s in state.slices_in(c)}
+        if any(r > limit[k] + _RHO_TOL for k, r in utilizations(state, c, demands=nominal).items()):
             return False
     return True
 

@@ -3,6 +3,14 @@
 A partilha de PRB (shared / logical / dedicated) é física, não um modelo de
 previsão: o twin analítico e o estado verdadeiro usam as mesmas regras, com
 capacidades e procuras diferentes.
+
+Inquilinos (decisão 1 da etapa 4): um slice pode servir, além do seu próprio
+serviço (o seu NEST), serviços de outros pedidos (``Tenant``). A procura do
+slice é a própria mais a dos inquilinos, cada um espalhado pelas **suas**
+células e com o fator de atividade do **seu** tipo. Um inquilino com
+``reserved=False`` (A1) não entra na reserva do slice; com ``reserved=True``
+(A2) entra. O limite de ocupação numa célula é o menor ρ_max dos serviços que a
+usam. Com ``tenants=()`` tudo fica como na etapa 3.
 """
 
 import math
@@ -29,12 +37,55 @@ class ReservationSizing(_Model):
     factor: float = Field(ge=1)
 
 
+class Tenant(_Model):
+    """Serviço de outro pedido servido por um slice existente (A1/A2 da etapa 4)."""
+
+    tenant_id: str = Field(min_length=1, pattern=r"^[^/]+$")
+    nest: NEST
+    sizing: ReservationSizing = Field(description="reservation.sizing do NEST do serviço (o seu ρ_max)")
+    profile: float = Field(default=1.0, ge=0, description="Perfil Milan do tipo do serviço, no instante")
+    reserved: bool = Field(default=False, description="A reserva do slice cobre-o (A2) ou não (A1)")
+
+
+@dataclass(frozen=True)
+class Service:
+    """Um serviço servido por um slice: o próprio (o NEST do slice) ou um inquilino."""
+
+    service_id: str  # slice_id, ou slice_id/tenant_id
+    nest: NEST
+    sizing: ReservationSizing
+    profile: float
+    reserved: bool
+
+
 class ActiveSlice(_Model):
-    slice_id: str = Field(min_length=1)
+    slice_id: str = Field(min_length=1, pattern=r"^[^/]+$")
     nest: NEST
     sizing: ReservationSizing = Field(description="twin.reservation.sizing(nest, transport)")
     profile: float = Field(default=1.0, ge=0, description="Perfil Milan do tipo na área, no instante")
     zone: str | None = None
+    tenants: tuple[Tenant, ...] = ()
+
+    @model_validator(mode="after")
+    def _unique_tenants(self) -> "ActiveSlice":
+        ids = [t.tenant_id for t in self.tenants]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"{self.slice_id}: tenant_id repetido")
+        return self
+
+    @property
+    def services(self) -> tuple[Service, ...]:
+        own = Service(self.slice_id, self.nest, self.sizing, self.profile, True)
+        return (own, *(Service(f"{self.slice_id}/{t.tenant_id}", t.nest, t.sizing, t.profile, t.reserved)
+                       for t in self.tenants))
+
+    @property
+    def footprint(self) -> tuple[int, ...]:
+        """Células onde o slice tem tráfego: a sua área e as dos inquilinos (pela ordem)."""
+        cells = dict.fromkeys(self.nest.area)
+        for t in self.tenants:
+            cells.update(dict.fromkeys(t.nest.area))
+        return tuple(cells)
 
 
 class BackgroundCalibration(_Model):
@@ -68,7 +119,7 @@ class TwinState(_Model):
             raise ValueError(f"slice_id repetido: {', '.join(sorted(dup))}")
         cells = set(self.cells)
         for s in self.slices:
-            if outside := set(s.nest.area) - cells:
+            if outside := set(s.footprint) - cells:
                 raise ValueError(f"{s.slice_id}: células fora do estado: {sorted(outside)}")
         return self
 
@@ -79,11 +130,25 @@ class TwinState(_Model):
         kept = tuple(s for s in self.slices if s.slice_id != slice_id)
         return TwinState.model_validate({**dict(self), "slices": kept})
 
+    def replacing(self, new: ActiveSlice) -> "TwinState":
+        """O mesmo estado com o slice ``new.slice_id`` substituído por ``new`` (na mesma posição)."""
+        if new.slice_id not in {s.slice_id for s in self.slices}:
+            raise KeyError(new.slice_id)
+        slices = tuple(new if s.slice_id == new.slice_id else s for s in self.slices)
+        return TwinState.model_validate({**dict(self), "slices": slices})
+
+    def slice(self, slice_id: str) -> ActiveSlice:
+        for s in self.slices:
+            if s.slice_id == slice_id:
+                return s
+        raise KeyError(slice_id)
+
     def slices_in(self, cell: int) -> tuple[ActiveSlice, ...]:
-        return tuple(s for s in self.slices if cell in s.nest.area)
+        return tuple(s for s in self.slices if cell in s.footprint)
 
 
 Demand = tuple[float, float]  # (DL, UL) em Mbps numa célula
+SliceDemand = dict[int, Demand]  # célula → procura do slice (todos os seus serviços)
 
 
 def nominal_per_cell(nest: NEST) -> Demand:
@@ -99,16 +164,60 @@ def max_per_cell(nest: NEST) -> Demand:
     return nest.dl_throughput_mbps * k, nest.ul_throughput_mbps * k
 
 
+def service_demand(nest: NEST, profile: float, activity: float = 1.0) -> Demand:
+    """Procura de um serviço por célula da sua área: nominal × perfil × atividade, até ao máximo do NEST."""
+    nominal, maximum = nominal_per_cell(nest), max_per_cell(nest)
+    return tuple(min(n * profile * activity, m) for n, m in zip(nominal, maximum))
+
+
 def demand_per_cell(s: ActiveSlice, activity: float = 1.0) -> Demand:
-    nominal, maximum = nominal_per_cell(s.nest), max_per_cell(s.nest)
-    return tuple(min(n * s.profile * activity, m) for n, m in zip(nominal, maximum))
+    """Procura do serviço próprio do slice (sem inquilinos) por célula da sua área."""
+    return service_demand(s.nest, s.profile, activity)
 
 
-def reservation_per_cell(s: ActiveSlice) -> Demand:
-    """Reserva (nunca modulada pelo perfil) de um slice logical/dedicated: nominal × fator do slice."""
+def _add(total: SliceDemand, cells, d: Demand) -> None:
+    for c in cells:
+        prev = total.get(c)
+        total[c] = d if prev is None else (prev[0] + d[0], prev[1] + d[1])
+
+
+def slice_demand(s: ActiveSlice, activity: Mapping[str, float] | None = None) -> SliceDemand:
+    """Procura do slice por célula: a própria mais a dos inquilinos, cada um nas suas células.
+
+    ``activity``: atividade sorteada por serviço (``Service.service_id``); 1 se faltar.
+    """
+    total: SliceDemand = {}
+    for sv in s.services:
+        _add(total, sv.nest.area, service_demand(sv.nest, sv.profile, (activity or {}).get(sv.service_id, 1.0)))
+    return total
+
+
+def slice_nominal(s: ActiveSlice) -> SliceDemand:
+    """Procura nominal (perfil 1, sem atividade) do slice por célula, com os inquilinos."""
+    total: SliceDemand = {}
+    for sv in s.services:
+        _add(total, sv.nest.area, nominal_per_cell(sv.nest))
+    return total
+
+
+def reservation_per_cell(s: ActiveSlice, cell: int) -> Demand:
+    """Reserva (nunca modulada pelo perfil) de um slice logical/dedicated numa célula.
+
+    Fator do slice × procura nominal dos serviços que a reserva cobre (o próprio e
+    os inquilinos com ``reserved``).
+    """
     if s.nest.isolation is IsolationLevel.SHARED:
         return 0.0, 0.0
-    return tuple(x * s.sizing.factor for x in nominal_per_cell(s.nest))
+    covered: SliceDemand = {}
+    for sv in s.services:
+        if sv.reserved and cell in sv.nest.area:
+            _add(covered, (cell,), nominal_per_cell(sv.nest))
+    return tuple(x * s.sizing.factor for x in covered.get(cell, (0.0, 0.0)))
+
+
+def rho_limit(s: ActiveSlice, cell: int) -> float:
+    """Maior ρ admissível do slice numa célula: o menor ρ_max dos serviços que a usam."""
+    return min(sv.sizing.rho_max for sv in s.services if cell in sv.nest.area)
 
 
 def background_mbps(u: float) -> Demand:
@@ -135,25 +244,33 @@ class CellUsage:
     free_mmtc_devices: float
 
 
-def _demands(state: TwinState, cell: int, demands: Mapping[str, Demand] | None) -> dict[str, Demand]:
-    return {s.slice_id: (demands or {}).get(s.slice_id) or demand_per_cell(s) for s in state.slices_in(cell)}
+Demands = Mapping[str, SliceDemand]  # slice_id → procura por célula
+
+
+def _demands(state: TwinState, cell: int, demands: Demands | None) -> dict[str, Demand]:
+    return {s.slice_id: ((demands or {}).get(s.slice_id) or slice_demand(s))[cell] for s in state.slices_in(cell)}
 
 
 def cell_usage(
     state: TwinState,
     cell: int,
     cell_config: CellConfig = NOMINAL_CELL,
-    demands: Mapping[str, Demand] | None = None,
+    demands: Demands | None = None,
 ) -> CellUsage:
     slices = state.slices_in(cell)
     d = _demands(state, cell, demands)
     u = state.background[cell]
     bg = background_mbps(u)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
-    res = {s.slice_id: reservation_per_cell(s) for s in slices}
+    res = {s.slice_id: reservation_per_cell(s, cell) for s in slices}
     reserved = [sum(r[i] for r in res.values()) for i in (0, 1)]
     used = [sum(max(res[s.slice_id][i], d[s.slice_id][i]) for s in slices) for i in (0, 1)]
-    mmtc = sum(s.nest.max_devices / len(s.nest.area) for s in slices if s.nest.slice_type is SliceType.MMTC)
+    mmtc = sum(
+        sv.nest.max_devices / len(sv.nest.area)
+        for s in slices
+        for sv in s.services
+        if sv.nest.slice_type is SliceType.MMTC and cell in sv.nest.area
+    )
     return CellUsage(
         cell=cell,
         capacity_dl=caps[0],
@@ -182,7 +299,7 @@ def utilizations(
     state: TwinState,
     cell: int,
     cell_config: CellConfig = NOMINAL_CELL,
-    demands: Mapping[str, Demand] | None = None,
+    demands: Demands | None = None,
 ) -> dict[str, float]:
     """ρ de cada slice na célula: o pior dos sentidos em que o slice tem tráfego.
 
@@ -198,7 +315,7 @@ def utilizations(
     background = background_mbps(u)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
     for i in (0, 1):
-        res = {s.slice_id: reservation_per_cell(s)[i] for s in slices}
+        res = {s.slice_id: reservation_per_cell(s, cell)[i] for s in slices}
         iso = {s.slice_id: s.nest.isolation for s in slices}
         dem = {k: v[i] for k, v in d.items()}
         common = caps[i] - sum(res[k] for k in res if iso[k] is IsolationLevel.DEDICATED)
@@ -210,7 +327,7 @@ def utilizations(
         shared_cap = common - sum(min(dem[k], res[k]) for k in logical)
         for s in slices:
             k = s.slice_id
-            if nominal_per_cell(s.nest)[i] <= 0:
+            if slice_nominal(s)[cell][i] <= 0:
                 continue
             if iso[k] is IsolationLevel.DEDICATED:
                 rho = _ratio(dem[k], res[k])
@@ -247,8 +364,8 @@ class SliceKPI:
         return self.lost or not self.latency_p90_ms <= self.target_latency_ms
 
 
-def traffic_weights(s: ActiveSlice, demands: Mapping[str, Demand] | None = None) -> dict[int, float]:
-    """Peso de cada célula na mistura: tráfego do slice (DL + UL) na célula."""
-    dl, ul = (demands or {}).get(s.slice_id) or demand_per_cell(s)
+def service_weights(nest: NEST, demand: Demand) -> dict[int, float]:
+    """Peso de cada célula na mistura de um serviço: o seu tráfego (DL + UL) na célula."""
+    dl, ul = demand
     weight = dl + ul if dl + ul > 0 else 1.0
-    return {c: weight for c in s.nest.area}
+    return {c: weight for c in nest.area}

@@ -35,3 +35,36 @@ def test_no_module_except_truth_imports_truth_by_name():
             if any(n == TRUTH or n.startswith(TRUTH + ".") for n in names):
                 offenders.append(str(path.relative_to(SRC)))
     assert offenders == []
+
+
+# o estado verdadeiro só pode usar a física partilhada e a forma dos dados, nunca o preditor
+TRUTH_MAY_IMPORT = {
+    "slicesel.twin.config",
+    "slicesel.twin.config.CellConfig",
+    "slicesel.twin.delay",
+    "slicesel.twin.inventory",
+    "slicesel.twin.transport",
+}
+PREDICTOR_MODULES = [
+    "slicesel.twin.analytic",
+    "slicesel.twin.reservation",
+    "slicesel.twin.admission",
+    "slicesel.twin.scenarios",
+    "slicesel.matching",
+    "slicesel.alternatives",
+    "slicesel.constraints",
+]
+
+
+def test_truth_imports_nothing_from_the_predictor():
+    tree = ast.parse((SRC / "twin" / "truth.py").read_text(encoding="utf-8"))
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("slicesel"):
+            imported.add(node.module)
+        elif isinstance(node, ast.Import):
+            imported |= {a.name for a in node.names if a.name.startswith("slicesel")}
+    assert imported <= TRUTH_MAY_IMPORT | {"slicesel.twin"}
+    code = f"import sys, {TRUTH}; print([m for m in {PREDICTOR_MODULES!r} if m in sys.modules])"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"
