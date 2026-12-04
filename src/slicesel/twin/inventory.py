@@ -237,6 +237,9 @@ class SliceKPI:
     latency_p90_ms: float  # rádio p90 + transporte p90 (majorante)
     target_latency_ms: float
     lost: bool = False  # perda total no transporte de alguma célula
+    # preditor (decisão 13): P(p90 transporte da mistura > latência − p90 rádio previsto),
+    # fração das réplicas Monte Carlo; None no estado verdadeiro
+    p_violation: float | None = None
     per_cell_utilization: dict[int, float] = field(default_factory=dict)
 
     @property

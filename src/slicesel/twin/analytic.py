@@ -4,7 +4,9 @@ Atraso rádio por slice e célula: exponencial de média base / (1 − ρ)
 (p90 ≈ 2,3×, p95 ≈ 3,0×, p99 ≈ 4,6× a média; p95/p99 são pressuposto não
 validado, o UdG/UPC só mede até p90). Transporte: medianas da forma UdG/UPC,
 com uma lognormal entre p50 e p90. KPI do slice: percentis da mistura das suas
-células, ponderada pelo tráfego.
+células, ponderada pelo tráfego. p_violation: risco de o transporte passar o que
+sobra da latência depois do p90 rádio previsto (decisão 13; usa-se na etapa 4).
+O rádio não tem incerteza: limitação declarada (decisão 14).
 """
 
 import math
@@ -57,6 +59,9 @@ class AnalyticTwin:
                 transport_p90_ms=t[90],
                 latency_p90_ms=r[90] + t[90],
                 target_latency_ms=s.nest.latency_ms,
+                p_violation=self.transport.p_exceed(
+                    s.nest.slice_type, len(s.nest.area), s.nest.latency_ms - r[90]
+                ),
                 per_cell_utilization=per_cell,
             )
         return result

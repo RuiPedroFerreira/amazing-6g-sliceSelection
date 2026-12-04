@@ -63,7 +63,8 @@ TRANSPORT_BUDGET_MS: dict[SliceType, Sourced] = {
     SliceType.MMTC: Sourced(value=20.0, source=f"{_PDB_NOTE} NOTE 13: CN PDB 20 ms (5QI não críticos)"),
 }
 
-# mediana do transporte à carga típica = 0,5 × orçamento (pressuposto PoC)
+# mediana do transporte = 0,5 × orçamento (pressuposto PoC), salvo se o p90 previsto
+# da mistura de 9 células passar o orçamento: aí escala-se pelo p90 (decisão 15)
 TRANSPORT_MEDIAN_FRACTION = 0.5
 
 # base de escalonamento: slot de 0,5 ms (SCS 30 kHz) + HARQ/processamento (pressuposto PoC)

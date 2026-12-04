@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from slicesel.nest.schema import SliceType
 from slicesel.twin import config
 from slicesel.twin.analytic import AnalyticTwin
 from slicesel.twin.transport import TransportShape
@@ -64,7 +65,8 @@ def test_truth_transport_resamples_real_flows(shape):
     p50s = {round(model.observe(state, np.random.default_rng(i))["s01"].transport_p50_ms, 6)
             for i in range(60)}
     m = 2.0  # mediana dos p50
-    assert p50s == {round(0.5 * 5 * d / m, 6) for d in (1.0, 2.0, 4.0)}
+    scale, _ = shape.scale_rule(SliceType.EMBB)  # a mesma escala do preditor (decisão 15)
+    assert p50s == {round(scale * d / m, 6) for d in (1.0, 2.0, 4.0)}
 
 
 def test_truth_transport_is_drawn_per_cell_and_mixed(shape):
@@ -73,7 +75,8 @@ def test_truth_transport_is_drawn_per_cell_and_mixed(shape):
     model = TruthModel(hidden, shape)
     values = {round(model.observe(state, np.random.default_rng(i))["s01"].transport_p50_ms, 6)
               for i in range(80)}
-    single = {round(0.5 * 5 * d / 2.0, 6) for d in (1.0, 2.0, 4.0)}
+    scale, _ = shape.scale_rule(SliceType.EMBB)
+    single = {round(scale * d / 2.0, 6) for d in (1.0, 2.0, 4.0)}
     assert values - single  # há misturas de duas células diferentes
 
 

@@ -90,3 +90,44 @@ def test_flows_concatenated_from_several_samples_have_repeated_index():
     flows = pd.concat([_flows(), _flows()])  # índice 0..3 duas vezes
     shape = TransportShape.from_flows(flows)
     assert len(shape.healthy) == 6 and sorted(shape.healthy.p50n.unique()) == pytest.approx([0.5, 1.0, 1.5])
+
+
+def test_p_exceed_is_the_fraction_of_replicates_above_the_threshold():
+    import numpy as np
+
+    rows = [_flow(1.0, ratio=1.2) for _ in range(4)] + [_flow(1.0, ratio=20.0)]
+    shape = TransportShape.from_flows(pd.DataFrame(rows))
+    replicates = np.array(shape.mixture["eMBB"][9][2]) * 0.5 * 5.0
+    p50, p90 = shape.predict(SliceType.EMBB, 9)
+    assert p90 == pytest.approx(np.median(replicates))  # estimativa pontual continua a mediana
+    assert 0 < shape.p_exceed(SliceType.EMBB, 9, p90) <= 0.5  # estritamente acima da mediana
+    threshold = float(np.quantile(replicates, 0.8))
+    assert shape.p_exceed(SliceType.EMBB, 9, threshold) == pytest.approx(np.mean(replicates > threshold))
+    assert shape.p_exceed(SliceType.EMBB, 9, 1e9) == 0.0
+    assert shape.p_exceed(SliceType.EMBB, 9, 0.0) == 1.0  # o rádio já gastou a latência toda
+
+
+def test_scale_keeps_the_median_rule_when_the_p90_fits_the_budget():
+    # razão 1,2: com mediana = 0,5 × 5 ms, o p90 da mistura (3 ms) cabe nos 5 ms
+    shape = TransportShape.from_flows(pd.DataFrame([_flow(2.0) for _ in range(5)]))
+    assert shape.scale_rule(SliceType.EMBB) == (pytest.approx(0.5 * 5.0), "mediana")
+
+
+def test_scale_caps_the_mixture_p90_at_the_budget():
+    # cauda longa: pela mediana o p90 de 9 células passaria os 5 ms; a escala põe-no nos 5 ms
+    rows = [_flow(1.0, ratio=1.2) for _ in range(3)] + [_flow(1.0, ratio=20.0) for _ in range(2)]
+    shape = TransportShape.from_flows(pd.DataFrame(rows))
+    scale, rule = shape.scale_rule(SliceType.EMBB)
+    assert rule == "p90" and scale < 0.5 * 5.0
+    assert shape.predict(SliceType.EMBB, 9)[1] == pytest.approx(5.0)
+    assert shape.predict(SliceType.EMBB, 9)[0] < 0.5 * 5.0  # a mediana fica abaixo de metade do orçamento
+
+
+def test_generator_and_predictor_share_the_scale():
+    import numpy as np
+
+    rows = [_flow(1.0, ratio=1.2) for _ in range(4)] + [_flow(1.0, ratio=20.0)]
+    shape = TransportShape.from_flows(pd.DataFrame(rows))
+    scale, _ = shape.scale_rule(SliceType.EMBB)
+    drawn = {round(shape.sample(SliceType.EMBB, np.random.default_rng(i))[1], 9) for i in range(30)}
+    assert drawn == {round(scale * 1.2, 9), round(scale * 20.0, 9)}

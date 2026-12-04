@@ -92,3 +92,29 @@ def test_one_overloaded_cell_out_of_many_does_not_make_p90_infinite(twin):
     background = {c: 0.1 for c in cells} | {20: 1.0}  # 1 célula em 20 (5 %) saturada
     kpi = twin.predict(make_state([s], cells=cells).model_copy(update={"background": background}))["s01"]
     assert math.isfinite(kpi.radio_p90_ms) and math.isinf(kpi.radio_p99_ms)
+
+
+def test_p_violation_uses_latency_minus_predicted_radio_p90():
+    rows = [{"slice_type": "eMBB", "delay_p50_s": 1.0, "delay_p90_s": r, "pkts_gen": 1, "pkts_drop": 0}
+            for r in (1.2, 1.3, 1.5, 4.0, 9.0)]
+    shape = TransportShape.from_flows(pd.DataFrame(rows))
+    twin = AnalyticTwin(transport=shape)
+    s = make_slice(devices=9, dl=1, ul=0, cells=tuple(range(1, 10)), latency=12.0)
+    kpi = twin.predict(make_state([s], cells=range(1, 10), background=0.3))["s01"]
+    expected = shape.p_exceed(s.nest.slice_type, 9, 12.0 - kpi.radio_p90_ms)
+    assert kpi.p_violation == pytest.approx(expected) and 0 < kpi.p_violation < 1
+    assert not kpi.violation  # o p90 (mediana) cabe, mas há risco
+    loose = twin.predict(make_state([make_slice(latency=200)]))["s01"]
+    assert loose.p_violation == 0.0
+    saturated = twin.predict(make_state([make_slice(devices=10, dl=CAP_DL, ul=0)], background=0.9))["s01"]
+    assert saturated.p_violation == 1.0
+
+
+def test_truth_does_not_report_p_violation():
+    import numpy as np
+
+    from slicesel.twin.truth import HiddenParams, TruthModel
+
+    rows = [{"slice_type": "eMBB", "delay_p50_s": 1.0, "delay_p90_s": 1.5, "pkts_gen": 1, "pkts_drop": 0}]
+    truth = TruthModel(HiddenParams(se_factor={1: 1.0}, radio_base_ms=1.0), TransportShape.from_flows(pd.DataFrame(rows)))
+    assert truth.observe(make_state([make_slice()]), np.random.default_rng(0))["s01"].p_violation is None

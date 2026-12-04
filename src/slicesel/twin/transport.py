@@ -9,7 +9,10 @@ Decisões da etapa 3:
   probabilidade empírica por tipo, e dão atraso infinito (violação).
 
 Forma: p50 e p90 de cada fluxo saudável divididos pela mediana do p50 do seu
-tipo; a mediana corresponde a TRANSPORT_MEDIAN_FRACTION × orçamento do tipo.
+tipo. Escala (decisão 15): por tipo, min(TRANSPORT_MEDIAN_FRACTION × orçamento /
+mediana; orçamento / p90 previsto da mistura de SCALE_REFERENCE_CELLS células),
+para que o transporte previsto caiba no seu orçamento. É a mesma no gerador
+(``sample``) e no preditor (``predict``), por isso não cria viés.
 
 Preditor (decisão 10b): o p50 e o p90 da **mistura** de fluxos saudáveis de um
 slice com n células (um fluxo por célula, pesos iguais, lognormal entre p50 e
@@ -17,6 +20,10 @@ p90 de cada fluxo), calculados antecipadamente por Monte Carlo para
 MIXTURE_SIZES células; a previsão é a mediana das réplicas. A mediana das razões
 de um só fluxo ignorava a cauda, que domina o p90 de um slice com várias células.
 É uma estatística dos dados, não o código do gerador (twin/truth.py).
+
+Decisão 13: guarda-se também o p90 de cada réplica, para o risco
+``p_exceed`` (fração das réplicas acima de um limiar). Nunca se usa um
+percentil mais alto das réplicas como estimativa pontual.
 """
 
 import json
@@ -36,9 +43,11 @@ HEALTHY_MAX_LOSS = 0.01
 MIXTURE_SIZES = (9, 25)  # células das zonas com nome (3×3 e 5×5)
 MIXTURE_REPLICATES = 4000
 MIXTURE_SEED = 0
+SCALE_REFERENCE_CELLS = 9  # zona 3×3 (decisão 15)
 _Z90 = float(stats.norm.ppf(0.9))
 
-Mixture = dict[str, dict[int, tuple[float, float]]]  # tipo → n.º de células → (p50n, p90n)
+# tipo → n.º de células → (p50n, p90n, p90n de cada réplica, ordenados)
+Mixture = dict[str, dict[int, tuple[float, float, tuple[float, ...]]]]
 
 
 def mixture_quantiles(p50: np.ndarray, p90: np.ndarray, q: float) -> np.ndarray:
@@ -68,8 +77,8 @@ def _mixture_table(pairs: dict[str, np.ndarray], sizes, replicates: int, seed: i
         for n in sizes:
             draw = rows[rng.integers(len(rows), size=(replicates, n))]
             p50 = np.median(mixture_quantiles(draw[..., 0], draw[..., 1], 0.5))
-            p90 = np.median(mixture_quantiles(draw[..., 0], draw[..., 1], 0.9))
-            table[t][int(n)] = (float(p50), float(p90))
+            p90s = np.sort(mixture_quantiles(draw[..., 0], draw[..., 1], 0.9))
+            table[t][int(n)] = (float(p50), float(np.median(p90s)), tuple(float(x) for x in p90s))
     return table
 
 
@@ -125,21 +134,41 @@ class TransportShape:
         return replace(self, p_lost={**self.p_lost, **p_lost})
 
     def _scale(self, slice_type: SliceType) -> float:
-        return config.TRANSPORT_MEDIAN_FRACTION * config.TRANSPORT_BUDGET_MS[slice_type].value
+        return self.scale_rule(slice_type)[0]
+
+    def scale_rule(self, slice_type: SliceType) -> tuple[float, str]:
+        """(escala em ms por unidade da forma, regra ativa: "mediana" ou "p90"), decisão 15.
+
+        Na forma, a mediana do p50 do tipo vale 1; o p90 é o da mistura de
+        SCALE_REFERENCE_CELLS células (mediana das réplicas).
+        """
+        budget = config.TRANSPORT_BUDGET_MS[slice_type].value
+        by_median = config.TRANSPORT_MEDIAN_FRACTION * budget
+        by_p90 = budget / self._mixture_entry(slice_type, SCALE_REFERENCE_CELLS)[1]
+        return (by_median, "mediana") if by_median <= by_p90 else (by_p90, "p90")
 
     def predict(self, slice_type: SliceType, n_cells: int) -> tuple[float, float]:
         """(p50, p90) em ms da mistura de ``n_cells`` fluxos saudáveis, escalados.
 
         Usa o tamanho calculado mais próximo de ``n_cells`` (MIXTURE_SIZES).
         """
+        r50, r90, _ = self._mixture_entry(slice_type, n_cells)
+        return r50 * self._scale(slice_type), r90 * self._scale(slice_type)
+
+    def p_exceed(self, slice_type: SliceType, n_cells: int, threshold_ms: float) -> float:
+        """Fração das réplicas Monte Carlo cujo p90 da mistura passa ``threshold_ms`` (decisão 13)."""
+        replicates = np.asarray(self._mixture_entry(slice_type, n_cells)[2]) * self._scale(slice_type)
+        if not threshold_ms > 0:
+            return 1.0
+        return float(np.mean(replicates > threshold_ms))
+
+    def _mixture_entry(self, slice_type: SliceType, n_cells: int):
         if self.mixture is None:
             raise ValueError("sem tabela de mistura: usar with_mixture()")
         sizes = self.mixture.get(str(slice_type))
         if not sizes:
             raise KeyError(f"sem forma de transporte para {slice_type}")
-        n = min(sizes, key=lambda k: (abs(k - n_cells), k))
-        r50, r90 = sizes[n]
-        return r50 * self._scale(slice_type), r90 * self._scale(slice_type)
+        return sizes[min(sizes, key=lambda k: (abs(k - n_cells), k))]
 
     def sample(self, slice_type: SliceType, rng: np.random.Generator) -> tuple[float, float]:
         """(p50, p90) em ms de um fluxo saudável sorteado; infinito se houver perda total."""
@@ -161,6 +190,9 @@ class TransportShape:
         meta = json.loads(Path(f"{path}.json").read_text(encoding="utf-8"))
         shape = cls(pd.read_csv(path, dtype={"slice_type": str}), meta["p_lost"], meta["healthy_fraction"])
         mixture = meta.get("mixture")
-        if mixture is None:  # ficheiro anterior à decisão 10b
-            return shape.with_mixture()
-        return replace(shape, mixture={t: {int(n): tuple(v) for n, v in d.items()} for t, d in mixture.items()})
+        if mixture is None or any(len(v) != 3 for d in mixture.values() for v in d.values()):
+            return shape.with_mixture()  # ficheiro anterior às decisões 10b/13
+        return replace(
+            shape,
+            mixture={t: {int(n): (v[0], v[1], tuple(v[2])) for n, v in d.items()} for t, d in mixture.items()},
+        )
