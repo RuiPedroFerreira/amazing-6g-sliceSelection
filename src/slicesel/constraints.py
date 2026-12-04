@@ -1,0 +1,337 @@
+"""Restrições rígidas, critérios e contraproposta (etapa 4, decisões 3–7).
+
+Só usa o preditor (``AnalyticTwin``); o estado verdadeiro serve apenas para avaliar.
+
+Restrições rígidas, todas com procura **nominal** (perfil 1), pela regra de
+admissão partilhada (twin/admission.py), nas células que a alternativa muda:
+- pedido: ρ do slice onde o serviço fica ≤ ρ_max nas células do pedido (o ρ_max
+  do pedido entra pelo seu dimensionamento: ``inventory.rho_limit``). Não há
+  limiar em ``p_violation`` (decisão 3);
+- slices ativos: a regra de admissão do gerador (ρ ≤ ρ_max, reservas ≤
+  capacidade, dispositivos mMTC ≤ 5 500 por célula);
+- isolamento, disponibilidade e janela do slice onde o serviço fica ≥ os pedidos;
+- só em modificações: tempo de implementação ≤ prazo (PT30M por omissão, assumido).
+
+Critérios (com o perfil do instante do snapshot), decisão 5:
+qos_fit (benefício), resource_cost, isolation (benefício), sla_risk,
+deployment_time, energy (custos). QoS, custo, risco e energia dependem todos de
+ρ e estão correlacionados (ver a sensibilidade da etapa 9).
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import timedelta
+
+import pandas as pd
+
+from slicesel import alternatives as alt_mod
+from slicesel.alternatives import Alternative, AlternativeSet, Settings, SETTINGS
+from slicesel.intent.request import ChangeType, Criterion, IntentKind, IntentRequest
+from slicesel.matching import requirement_gaps
+from slicesel.nest.schema import NEST, Assumption
+from slicesel.twin.admission import admission_failures
+from slicesel.twin.analytic import AnalyticTwin
+from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage
+
+BENEFIT = {Criterion.QOS_FIT: True, Criterion.RESOURCE_COST: False, Criterion.ISOLATION: True,
+           Criterion.SLA_RISK: False, Criterion.DEPLOYMENT_TIME: False, Criterion.ENERGY: False}
+DEADLINE_SOURCE = "pressuposto PoC: prazo por omissão do operador (PT30M, etapa 4)"
+LATENCY_RELAX_MAX = 10.0  # a contraproposta de latência procura até 10 × a pedida
+
+
+# --- restrições ---------------------------------------------------------------------------
+
+def violations(alt: Alternative, deadline: timedelta | None = None, first_only: bool = False) -> tuple[str, ...]:
+    """Motivos por que a alternativa é inviável (vazio = viável)."""
+    found: list[str] = []
+    gaps = requirement_gaps(alt.host.nest, alt.service_nest)
+    found += [f"slice {alt.host_id}: {g}" for g in gaps]
+    if deadline is not None and alt.deployment_min > deadline.total_seconds() / 60:
+        found.append(f"prazo: {alt.deployment_min:g} min > {deadline.total_seconds() / 60:g} min")
+    if found and first_only:
+        return tuple(found)
+    request_cells = set(alt.service_nest.area)
+    for f in admission_failures(alt.after, alt.changed_cells, first_only=first_only):
+        if f.slice_id is None:
+            who = "célula"
+        elif f.slice_id == alt.host_id and f.cell in request_cells:
+            who = "pedido"
+        else:
+            who = "slice ativo"
+        found.append(f"{who}: {f}")
+    return tuple(found)
+
+
+def failing_cells(alt: Alternative) -> set[int]:
+    return {f.cell for f in admission_failures(alt.after, alt.changed_cells)}
+
+
+# --- critérios ----------------------------------------------------------------------------
+
+def occupied_prb(state: TwinState, cells) -> float:
+    """PRB ocupados ou reservados (capacidade − livre), DL + UL, somados pelas células."""
+    total = 0.0
+    dl_prb = NOMINAL_CELL.dl_capacity_mbps / NOMINAL_CELL.prb
+    ul_prb = NOMINAL_CELL.ul_capacity_mbps / NOMINAL_CELL.prb
+    for c in cells:
+        u = cell_usage(state, c)
+        total += (u.capacity_dl - u.free_dl) / dl_prb + (u.capacity_ul - u.free_ul) / ul_prb
+    return total
+
+
+def _service_areas(state: TwinState) -> dict[str, tuple[int, ...]]:
+    return {sv.service_id: sv.nest.area for s in state.slices for sv in s.services}
+
+
+def criteria(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Settings = SETTINGS
+             ) -> dict[Criterion, float]:
+    after_kpi = twin.predict(alt.after)
+    kpi = after_kpi[alt.service_id]
+    lat = alt.service_nest.latency_ms
+    old_areas = _service_areas(alt.before)
+    touched = set(alt.changed_cells) | {c for sid in alt.replaced for c in old_areas.get(sid, ())}
+    delta_prb = occupied_prb(alt.after, touched) - occupied_prb(alt.before, touched)
+    changed = set(alt.changed_cells)
+    risks = [
+        after_kpi[sid].p_violation - before_kpi[sid].p_violation
+        for sid, area in old_areas.items()
+        if sid not in alt.replaced and sid in after_kpi and changed & set(area)
+    ]
+    instances = len(alt.after.slices) - len(alt.before.slices)
+    return {
+        Criterion.QOS_FIT: (lat - kpi.latency_p90_ms) / lat,
+        Criterion.RESOURCE_COST: delta_prb,
+        Criterion.ISOLATION: settings.isolation_score[alt.isolation] + (settings.own_slice_bonus if alt.own_slice else 0.0),
+        Criterion.SLA_RISK: max(risks, default=0.0),
+        Criterion.DEPLOYMENT_TIME: alt.deployment_min,
+        Criterion.ENERGY: delta_prb * settings.energy_w_per_prb + instances * settings.slice_instance_w,
+    }
+
+
+# --- avaliação ----------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Relaxation:
+    """Contraproposta numa dimensão: o valor mínimo de relaxamento que torna alguma alternativa viável."""
+
+    dimension: str
+    requested: object
+    proposed: object | None  # None: relaxar esta dimensão sozinha não chega
+    feasible: tuple[str, ...] = ()  # alternativas viáveis com o valor proposto
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class Assessment:
+    kind: IntentKind
+    alternatives: AlternativeSet
+    eliminated: dict[str, tuple[str, ...]]  # alternativa gerada e inviável → motivos
+    criteria: dict[str, dict[Criterion, float]]  # só as viáveis
+    deadline: timedelta | None = None
+    assumed: tuple[Assumption, ...] = ()
+    choice: str | None = None  # só quando há uma única viável (decisão 6)
+    choice_reason: str = ""
+    counterproposal: tuple[Relaxation, ...] = ()
+
+    @property
+    def feasible(self) -> tuple[str, ...]:
+        return tuple(self.criteria)
+
+    def matrix(self) -> pd.DataFrame:
+        """Alternativas viáveis × 6 critérios, para a etapa 5."""
+        return pd.DataFrame.from_dict(self.criteria, orient="index", columns=list(Criterion))
+
+    def explanation(self) -> list[str]:
+        lines = [f"{a}: inviável: {'; '.join(r)}" for a, r in self.eliminated.items()]
+        lines += [f"{n.alt_id}: não gerada: {n.reason}" for n in self.alternatives.not_generated]
+        if self.alternatives.error:
+            lines.append(self.alternatives.error)
+        if self.choice:
+            lines.append(f"escolha sem MCDM: {self.choice} ({self.choice_reason})")
+        lines += [f"assumido: {a.field} ({a.source})" for a in self.assumed]
+        return lines
+
+
+def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> tuple[dict, dict]:
+    eliminated, crit = {}, {}
+    before_kpi = None
+    for a in alts.alternatives:
+        v = violations(a, deadline)
+        if v:
+            eliminated[a.alt_id] = v
+            continue
+        if before_kpi is None:
+            before_kpi = twin.predict(a.before)
+        crit[a.alt_id] = criteria(a, twin, before_kpi, settings)
+    return eliminated, crit
+
+
+def _feasible_ids(alts: AlternativeSet, deadline) -> tuple[str, ...]:
+    return tuple(a.alt_id for a in alts.alternatives if not violations(a, deadline, first_only=True))
+
+
+def _finish(kind, alts, twin, deadline, assumed, settings, relax: Callable[[], tuple[Relaxation, ...]]):
+    eliminated, crit = _evaluate(alts, twin, deadline, settings)
+    choice, reason, counter = None, "", ()
+    if len(crit) == 1:
+        choice = next(iter(crit))
+        reason = "única alternativa viável"
+    elif not crit:
+        counter = relax()
+    return Assessment(kind, alts, eliminated, crit, deadline, tuple(assumed), choice, reason, counter)
+
+
+def assess_new(
+    nest: NEST,
+    state: TwinState,
+    twin: AnalyticTwin,
+    request_id: str = "req",
+    profile: float = 1.0,
+    settings: Settings = SETTINGS,
+    counterproposal: bool = True,
+) -> Assessment:
+    def build(n: NEST) -> AlternativeSet:
+        return alt_mod.for_new_service(n, state, twin.transport, request_id, profile, settings)
+
+    alts = build(nest)
+    relax = (lambda: relax_new(nest, build, alts)) if counterproposal else (lambda: ())
+    return _finish(IntentKind.NEW, alts, twin, None, (), settings, relax)
+
+
+def assess_modification(
+    request: IntentRequest,
+    state: TwinState,
+    twin: AnalyticTwin,
+    settings: Settings = SETTINGS,
+    counterproposal: bool = True,
+) -> Assessment:
+    assumed = []
+    if request.deadline is None:
+        assumed.append(Assumption(field="deadline", source=DEADLINE_SOURCE))
+    deadline = request.deadline or settings.default_deadline
+    alts = alt_mod.for_modification(request, state, twin.transport, settings)
+    relax = (lambda: relax_modification(request, state, twin, deadline, settings)) if counterproposal else (lambda: ())
+    return _finish(IntentKind.MODIFY, alts, twin, deadline, assumed, settings, relax)
+
+
+def assess(request: IntentRequest, state: TwinState, twin: AnalyticTwin, **kw) -> Assessment:
+    if request.kind is IntentKind.NEW:
+        return assess_new(request.nest, state, twin, **kw)
+    return assess_modification(request, state, twin, **kw)
+
+
+# --- contraproposta (decisão 7) ---------------------------------------------------------
+
+def _bisect_max(ok: Callable[[float], bool], lo: float, hi: float, tol: float) -> float | None:
+    """Maior x em [lo, hi] com ok(x), supondo ok monótona decrescente; None se nem lo serve."""
+    if not ok(lo):
+        return None
+    if ok(hi):
+        return hi
+    while hi - lo > tol:
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if ok(mid) else (lo, mid)
+    return lo
+
+
+def _bisect_min(ok: Callable[[float], bool], lo: float, hi: float, tol: float) -> float | None:
+    """Menor x em [lo, hi] com ok(x), supondo ok monótona crescente; None se nem hi serve."""
+    if not ok(hi):
+        return None
+    while hi - lo > tol:
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if ok(mid) else (mid, hi)
+    return hi
+
+
+def _with(nest: NEST, **fields) -> NEST:
+    return NEST.model_validate({**dict(nest), **fields})
+
+
+def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: AlternativeSet) -> tuple[Relaxation, ...]:
+    """Relaxa uma dimensão de cada vez: débito, dispositivos, latência, área."""
+
+    def feasible(n: NEST) -> tuple[str, ...]:
+        return _feasible_ids(build(n), None)
+
+    out = []
+    # débito por dispositivo (DL e UL na mesma proporção)
+    f = _bisect_max(lambda x: bool(feasible(_with(nest, dl_throughput_mbps=nest.dl_throughput_mbps * x,
+                                                  ul_throughput_mbps=nest.ul_throughput_mbps * x))),
+                    1e-3, 1.0, 1e-3)
+    tp = None if f is None else (nest.dl_throughput_mbps * f, nest.ul_throughput_mbps * f)
+    out.append(Relaxation("débito por dispositivo (DL, UL) Mbps",
+                          (nest.dl_throughput_mbps, nest.ul_throughput_mbps), tp,
+                          () if tp is None else feasible(_with(nest, dl_throughput_mbps=tp[0], ul_throughput_mbps=tp[1]))))
+    # n.º de dispositivos (inteiro)
+    d = _bisect_max(lambda x: bool(feasible(_with(nest, max_devices=max(1, int(x))))), 1, nest.max_devices, 1.0)
+    dev = None if d is None else max(1, int(d))
+    out.append(Relaxation("n.º de dispositivos", nest.max_devices, dev,
+                          () if dev is None else feasible(_with(nest, max_devices=dev))))
+    # latência (sobe)
+    lat = _bisect_min(lambda x: bool(feasible(_with(nest, latency_ms=x))),
+                      nest.latency_ms, nest.latency_ms * LATENCY_RELAX_MAX, max(0.1, nest.latency_ms * 0.01))
+    out.append(Relaxation("latência ms", nest.latency_ms, lat,
+                          () if lat is None else feasible(_with(nest, latency_ms=lat)),
+                          f"procura até {LATENCY_RELAX_MAX:g} × a pedida"))
+    out.append(_relax_area(nest, build, alts))
+    return tuple(out)
+
+
+def _relax_area(nest: NEST, build, alts: AlternativeSet) -> Relaxation:
+    """Retira as células que falham, mantendo os dispositivos por célula, até haver alguma viável."""
+    area = list(nest.area)
+    current, current_alts = nest, alts
+    while True:
+        bad = set()
+        for a in current_alts.alternatives:
+            bad |= failing_cells(a) & set(area)
+        kept = [c for c in area if c not in bad]
+        if not bad or not kept:
+            return Relaxation("área (células)", nest.area, None, (),
+                              "nenhuma célula do pedido falha sozinha" if not bad else "todas as células falham")
+        devices = max(1, round(nest.max_devices * len(kept) / len(nest.area)))
+        current = _with(nest, area=tuple(kept), max_devices=devices)
+        current_alts = build(current)
+        ids = _feasible_ids(current_alts, None)
+        if ids:
+            return Relaxation("área (células)", nest.area, current.area, ids,
+                              f"sem {sorted(set(nest.area) - set(kept))}; {devices} dispositivos (mesma densidade)")
+        area = kept
+
+
+def _change_value(request: IntentRequest, current: float, t: float) -> float:
+    """Valor da alteração a uma fração t do pedido (t = 1: o pedido; t = 0: sem alteração)."""
+    if request.change_type is ChangeType.SET_ABSOLUTE:
+        return current + t * (request.value - current)
+    return request.value * t
+
+
+def relax_modification(request: IntentRequest, state: TwinState, twin: AnalyticTwin, deadline: timedelta,
+                       settings: Settings) -> tuple[Relaxation, ...]:
+    """O maior valor da alteração que cabe, e o prazo mínimo."""
+    target = state.slice(request.target_slice_id)
+    current = getattr(target.nest, request.metric.value)
+
+    def feasible_at(t: float, dl=deadline) -> tuple[str, ...]:
+        value = _change_value(request, current, t)
+        if value <= 0:
+            return ()
+        try:
+            r = request.model_copy(update={"value": value})
+            alts = alt_mod.for_modification(r, state, twin.transport, settings)
+        except ValueError:
+            return ()
+        return _feasible_ids(alts, dl)
+
+    out = []
+    t = _bisect_max(lambda x: bool(feasible_at(x)), 1e-3, 1.0, 1e-3)
+    value = None if t is None else _change_value(request, current, t)
+    out.append(Relaxation(f"valor da alteração ({request.change_type.value} {request.metric.value})",
+                          request.value, value, () if t is None else feasible_at(t)))
+    no_deadline = alt_mod.for_modification(request, state, twin.transport, settings)
+    times = {a.alt_id: a.deployment_min for a in no_deadline.alternatives if not violations(a, None, first_only=True)}
+    best = min(times.values(), default=None)
+    out.append(Relaxation("prazo (min)", deadline.total_seconds() / 60, best,
+                          tuple(a for a, m in times.items() if m == best)))
+    return tuple(out)

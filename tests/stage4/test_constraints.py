@@ -1,0 +1,141 @@
+from datetime import timedelta
+
+import pytest
+from conftest import SHAPE
+from factories import make_nest, make_slice, make_state
+
+from slicesel import alternatives as A
+from slicesel import constraints as C
+from slicesel.intent.request import Criterion, IntentRequest
+from slicesel.twin import config, reservation
+
+CAP = config.CellConfig().dl_capacity_mbps
+
+
+def _sized(slice_id, **nest):
+    s = make_slice(slice_id, **nest)
+    return s.model_copy(update={"sizing": reservation.sizing(s.nest, SHAPE)})
+
+
+def _embb(cells=(1,), devices=10, dl=10.0, **kw):
+    return make_nest(slice_type="eMBB", cells=cells, devices=devices, dl=dl, ul=0, latency=20, **kw)
+
+
+def _dl_for_rho(rho, cells=1, devices=10):
+    """Débito por dispositivo eMBB que ocupa ``rho`` da célula (fator de atividade 0,2)."""
+    return rho * CAP * cells / devices / 0.2
+
+
+def test_overload_eliminates_with_reasons_and_triggers_counterproposal(twin):
+    state = make_state([], cells=(1,), background=0.5)
+    a = C.assess_new(_embb(dl=_dl_for_rho(0.6)), state, twin)  # ρ = 1,1
+    assert a.feasible == () and "A3" in a.eliminated
+    assert any("pedido" in r and "ρ > ρ_max" in r for r in a.eliminated["A3"])
+    assert a.counterproposal and any(line.startswith("A3: inviável") for line in a.explanation())
+
+
+def test_throughput_counterproposal_is_the_largest_value_that_fits(twin):
+    state = make_state([], cells=(1,), background=0.5)
+    nest = _embb(dl=_dl_for_rho(0.6))
+    a = C.assess_new(nest, state, twin)
+    tp = next(r for r in a.counterproposal if r.dimension.startswith("débito"))
+    assert tp.proposed is not None and tp.feasible == ("A3",)
+    rho_max = reservation.sizing(nest, SHAPE).rho_max
+    assert tp.proposed[0] == pytest.approx(_dl_for_rho(rho_max - 0.5), rel=2e-3)
+    over = C.assess_new(C._with(nest, dl_throughput_mbps=tp.proposed[0] * 1.01), state, twin, counterproposal=False)
+    assert over.feasible == ()
+
+
+def test_devices_and_latency_counterproposals(twin):
+    state = make_state([], cells=(1,), background=0.5)
+    nest = _embb(dl=_dl_for_rho(0.6))
+    by = {r.dimension: r for r in C.assess_new(nest, state, twin).counterproposal}
+    assert by["n.º de dispositivos"].proposed < 10
+    assert by["latência ms"].proposed is None  # a latência não resolve falta de capacidade
+    impossible = make_nest(slice_type="URLLC", cells=(1,), devices=1, dl=1, ul=1, latency=0.5, isolation="logical")
+    lat = {r.dimension: r for r in C.assess_new(impossible, make_state([], cells=(1,)), twin).counterproposal}
+    assert lat["latência ms"].proposed is not None and lat["latência ms"].proposed > 0.5
+
+
+def test_area_counterproposal_drops_the_failing_cells(twin):
+    state = make_state([], cells=(1, 2), background=0.0)
+    state = state.model_copy(update={"background": {1: 0.95, 2: 0.0}})
+    nest = _embb(cells=(1, 2), dl=_dl_for_rho(0.2, cells=2))
+    area = next(r for r in C.assess_new(nest, state, twin).counterproposal if r.dimension.startswith("área"))
+    assert area.proposed == (2,) and "5 dispositivos" in area.note
+
+
+def test_single_feasible_alternative_is_chosen_without_mcdm(twin):
+    a = C.assess_new(_embb(dl=1.0), make_state([], cells=(1,)), twin)
+    assert a.feasible == ("A3",) and a.choice == "A3" and "única" in a.choice_reason
+
+
+def test_criteria_matrix_and_definitions(twin):
+    host = _sized("u1", slice_type="URLLC", cells=(1,), devices=10, dl=2, ul=2, latency=10, isolation="logical")
+    state = make_state([host], cells=(1,), background=0.2)
+    request = _embb(devices=2, dl=1.0)
+    a = C.assess_new(request, state, twin)
+    m = a.matrix()
+    assert list(m.columns) == list(Criterion) and set(m.index) == {"A1:u1", "A2:u1", "A3"}
+    after = twin.predict(next(x for x in a.alternatives.alternatives if x.alt_id == "A3").after)["req"]
+    assert m.loc["A3", Criterion.QOS_FIT] == pytest.approx((20 - after.latency_p90_ms) / 20)
+    assert m.loc["A1:u1", Criterion.RESOURCE_COST] == pytest.approx(0.0)  # cabe na reserva ociosa
+    assert m.loc["A2:u1", Criterion.RESOURCE_COST] > 0
+    s = A.SETTINGS
+    assert m.loc["A3", Criterion.ISOLATION] == 1 + 1  # shared + slice próprio
+    assert m.loc["A1:u1", Criterion.ISOLATION] == 2  # logical
+    assert m.loc["A3", Criterion.ENERGY] == pytest.approx(
+        m.loc["A3", Criterion.RESOURCE_COST] * s.energy_w_per_prb + s.slice_instance_w)
+    assert list(m[Criterion.DEPLOYMENT_TIME]) == [0, 5, 15]
+
+
+def test_sla_risk_counts_only_slices_sharing_cells(twin):
+    near = _sized("e1", cells=(1,), devices=10, dl=_dl_for_rho(0.3), ul=0, latency=20)
+    far = _sized("e2", cells=(2,), devices=10, dl=_dl_for_rho(0.3), ul=0, latency=20)
+    state = make_state([near, far], cells=(1, 2), background=0.3)
+    request = make_nest(slice_type="mMTC", cells=(1,), devices=10, dl=0.5, ul=0.5, latency=120)
+    alt = next(x for x in A.for_new_service(request, state, SHAPE).alternatives if x.alt_id == "A3")
+    before = twin.predict(state)
+    after = twin.predict(alt.after)
+    crit = C.criteria(alt, twin, before)
+    assert crit[Criterion.SLA_RISK] == pytest.approx(after["e1"].p_violation - before["e1"].p_violation)
+    assert after["e2"].p_violation == before["e2"].p_violation
+
+
+def _modify(**kw):
+    base = dict(kind="modify", target_slice_id="e1", metric="dl_throughput_mbps",
+                change_type="increase_percent", value=5)
+    return IntentRequest(**{**base, **kw})
+
+
+def _mod_state():
+    return make_state([_sized("e1", cells=(1,), devices=10, dl=_dl_for_rho(0.3), ul=0, latency=20)],
+                      cells=(1,), background=0.2)
+
+
+def test_modification_default_deadline_is_assumed(twin):
+    a = C.assess_modification(_modify(), _mod_state(), twin)
+    assert a.deadline == timedelta(minutes=30)
+    assert [x.field for x in a.assumed] == ["deadline"]
+    assert set(a.feasible) == {"ajustar:e1", "criar"}
+
+
+def test_deadline_eliminates_slow_alternatives(twin):
+    a = C.assess_modification(_modify(deadline=timedelta(minutes=10)), _mod_state(), twin)
+    assert a.feasible == ("ajustar:e1",) and a.choice == "ajustar:e1"
+    assert any("prazo" in r for r in a.eliminated["criar"])
+
+
+def test_modification_counterproposal_gives_largest_change_and_minimum_deadline(twin):
+    # prazo de 1 min: nada cabe; relaxar só o valor não chega, o prazo mínimo é o de ajustar
+    a = C.assess_modification(_modify(deadline=timedelta(minutes=1)), _mod_state(), twin)
+    assert a.feasible == ()
+    by = {r.dimension.split(" (")[0]: r for r in a.counterproposal}
+    assert by["valor da alteração"].proposed is None
+    assert by["prazo"].proposed == 5.0 and by["prazo"].feasible == ("ajustar:e1",)
+    # +200 % passa ρ_max em todas: o maior valor que cabe fica entre 0 e 200
+    b = C.assess_modification(_modify(value=200), _mod_state(), twin)
+    v = next(r for r in b.counterproposal if r.dimension.startswith("valor"))
+    assert 0 < v.proposed < 200
+    ok = C.assess_modification(_modify(value=v.proposed), _mod_state(), twin, counterproposal=False)
+    assert ok.feasible
