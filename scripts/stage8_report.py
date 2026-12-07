@@ -35,7 +35,7 @@ def split_at(time):
     raise ValueError(f"Outside the evaluation period: {time}")
 
 
-def telemetry(seed):
+def telemetry(seed, *, start=None, end=END):
     milan, city = scenarios.load_processed()
     warm = milan[milan.time.between(START, TRAIN, inclusive="left")]
     warm_city = city[(city.index >= START) & (city.index < TRAIN)]
@@ -63,8 +63,10 @@ def telemetry(seed):
                                        "background": background.loc[demand_time].to_dict(), "load_level": level})
 
     rows = []
-    for step, time in enumerate(pd.date_range(TRAIN, END, freq="h", inclusive="left")):
-        if seed not in SEEDS and time < TEST:
+    if start is None:
+        start = TRAIN if seed in SEEDS else TEST
+    for step, time in enumerate(pd.date_range(TRAIN, end, freq="h", inclusive="left")):
+        if time < start:
             continue
         previous = time - LAG
         level = ("low", "medium", "high")[np.searchsorted(cutoffs, city.at[previous])]
