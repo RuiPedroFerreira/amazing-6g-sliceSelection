@@ -50,9 +50,10 @@ def features(state: TwinState) -> pd.DataFrame:
 class LearnedTwin:
     delay: GradientBoostingRegressor
     outcome: GradientBoostingClassifier | DummyClassifier
+    risk: GradientBoostingClassifier | DummyClassifier
 
     @classmethod
-    def fit(cls, history: pd.DataFrame, depth: int):
+    def fit(cls, history: pd.DataFrame, depth: int, risk_depth: int | None = None):
         x = history.loc[:, FEATURES]
         healthy = history.outcome.eq("finite")
         if not healthy.any():
@@ -60,10 +61,20 @@ class LearnedTwin:
         delay = GradientBoostingRegressor(loss="absolute_error", max_depth=depth, n_estimators=80, random_state=8)
         delay.fit(x[healthy], history.loc[healthy, "true_p90"])
         # A rare event may be absent from an entire training block.
-        outcome = (GradientBoostingClassifier(max_depth=depth, n_estimators=80, random_state=8)
-                   if history.outcome.nunique() > 1 else DummyClassifier(strategy="prior"))
-        outcome.fit(x, history.outcome)
-        return cls(delay, outcome)
+        def classifier(inputs, labels, tree_depth):
+            estimator = (GradientBoostingClassifier(max_depth=tree_depth, n_estimators=80, random_state=8)
+                         if labels.nunique() > 1 else DummyClassifier(strategy="prior"))
+            return estimator.fit(inputs, labels)
+
+        outcome = classifier(x, history.outcome, depth)
+        risk = classifier(x.assign(target_ms=history.target_ms), history.true_violation, risk_depth or depth)
+        return cls(delay, outcome, risk)
+
+    def violation_probability(self, rows, targets):
+        x = rows.loc[:, FEATURES].assign(target_ms=np.asarray(targets))
+        if len(self.risk.classes_) == 1:
+            return np.full(len(x), float(self.risk.classes_[0]))
+        return self.risk.predict_proba(x)[:, list(self.risk.classes_).index(True)]
 
     def predict_rows(self, rows, targets):
         x = rows.loc[:, FEATURES]
@@ -76,6 +87,7 @@ class LearnedTwin:
         violations = [label == "loss" or exceeds(value, target)
                       for label, value, target in zip(outcome, delay, targets, strict=True)]
         return pd.DataFrame({"learned_p90": delay, "learned_outcome": outcome,
+                             "learned_risk": self.violation_probability(rows, targets),
                              "learned_violation": violations},
                             index=rows.index)
 
@@ -83,5 +95,5 @@ class LearnedTwin:
         x = features(state)
         targets = {s.service_id: s.nest.latency_ms for h in state.slices for s in h.services}
         if x.empty:
-            return pd.DataFrame(columns=["learned_p90", "learned_outcome", "learned_violation"], index=x.index)
+            return pd.DataFrame(columns=["learned_p90", "learned_outcome", "learned_risk", "learned_violation"], index=x.index)
         return self.predict_rows(x, [targets[s] for s in x.index])
