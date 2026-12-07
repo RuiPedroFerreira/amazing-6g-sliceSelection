@@ -9,7 +9,7 @@ import pytest
 
 import slicesel
 
-PREDICTORS = ["slicesel.twin.analytic", "slicesel.twin.reservation"]
+PREDICTORS = ["slicesel.twin.learned", "slicesel.twin.analytic", "slicesel.twin.reservation"]
 TRUTH = "slicesel.twin.truth"
 SRC = Path(slicesel.__file__).parent
 
@@ -46,6 +46,7 @@ TRUTH_MAY_IMPORT = {
     "slicesel.twin.transport",
 }
 PREDICTOR_MODULES = [
+    "slicesel.twin.learned",
     "slicesel.twin.analytic",
     "slicesel.twin.reservation",
     "slicesel.twin.admission",
