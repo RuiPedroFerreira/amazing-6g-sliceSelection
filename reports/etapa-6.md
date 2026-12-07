@@ -62,7 +62,7 @@ The 12/12 routing result extends to this new family. The 4/12 complete automatic
 
 Commit `1c2dd93` made two changes prompted by the admission briefs:
 
-- **Cell lists:** a number after a cell list that is followed by a word other than a connective (for example "devices", "Mbps" or "%") is a quantity, not a cell. "cells 601 and 602, 125 devices" now gives [601, 602]. The parser is shared by both engines.
+- **Cell lists:** the list ends at the first quantity (a decimal, or a number followed by a unit or a device noun) and after the item introduced by "and". "cells 601 and 602, 125 devices" now gives [601, 602]. The parser is shared by both engines. A first version of this fix (`1c2dd93`) dropped the last cell when an unforeseen word followed it ("cells 601 and 602 during the event" gave [601]); `da94a2a` corrects it, with regression tests for those cases and for "cells 601 and 602, 12.5 Mbps per device", which gave a third cell 12 even before the fix. The rules results on the 59 development requests, the 12 briefs and the public census are unchanged by `da94a2a`.
 - **Automatic mode:** on a disagreement between the classified type and the extraction, it runs the same scoped re-extraction as the standalone model, instead of accepting the rules translation. The rules remain the fallback when the model fails.
 
 All 59 development requests and the 12 briefs were rerun live in the three modes with the same model digest (`7cdf5a0187d5`).
@@ -75,13 +75,13 @@ All 59 development requests and the 12 briefs were rerun live in the three modes
 | Generated modification | 15 | 15 | 15 | 15 | 15 |
 | Admission briefs | 12 | 5 | 5 | 5 | 4 |
 
-- **Automatic mode is now the standalone model with a fallback.** It used Ollama in all 71 requests, so its results equal the standalone column. Its development total falls from 57/59 to 48/59, because the earlier 9/9 on the placement family came from the rules. The standalone model gets the routing of those nine requests right but none of their complete NESTs: the downlink rate is wrong in seven and the assumption metadata in all nine.
+- **Automatic mode is now the standalone model with a fallback.** Automatic and standalone mode produced the same results in every evaluated field: automatic mode used Ollama in all 71 requests. Its development total falls from 57/59 to 48/59, because the earlier 9/9 on the placement family came from the rules. The standalone model gets the routing of those nine requests right but none of their complete NESTs: the downlink rate is wrong in seven and the assumption metadata in all nine. In stage 7 the reason for automatic mode is availability when the model fails; a valid NEST with a wrong rate reaches admission in both modes.
 - **Admission briefs:** brief-09 is now correct in all three modes. Rules reach 5/12. In automatic mode brief-01 now keeps the model's 16 devices, but the model recorded incorrect assumption metadata in this run.
-- **Run-to-run variation.** With temperature 0 and a fixed seed, the standalone model still changed between live runs: brief-01 was exact in the run of `83fdaad` and not in this one, and the development placement family went from 1/9 to 0/9. Differences of one request between runs or modes are within this variation.
+- **Run-to-run variation.** The result varied by one request between runs. To separate code from model, the standalone mode was rerun on the 12 briefs: three runs at the current commit gave identical outputs, and a rerun at `83fdaad` (before the fixes) no longer matched brief-01, which was exact in the run committed at `83fdaad`. With temperature 0 and a fixed seed, outputs repeat within a session of the Ollama server but not across sessions. In brief-01 the model now returns the default NEST priority as an explicit value. Differences of one request between runs are within this variation.
 - **Rules and model fail on different requests.** Rules are correct on briefs 05, 07, 08, 09 and 12; the model on 04, 05, 07, 09 and 12. The model misses explicit device counts for nouns such as controllers and sensors (02, 06), invents or misses priorities (03, 08, 10) and reports explicit values equal to the default as assumed (08, 10). Rules miss device counts for any noun outside their list and the rates in brief-04.
 - **The briefs are no longer held out.** They guided these two fixes. Choosing between models or engines now needs a new family written and labelled before inspecting any output.
 
-Results: [admission briefs](etapa6-admission-v2/) · [development field counts](etapa6-fields-v2.csv). The earlier files (`etapa6-admission/`, `etapa6-fields.csv`) are kept for the comparison. All 392 tests pass with local Ollama inference enabled.
+Results: [admission briefs](etapa6-admission-v2/) · [development field counts](etapa6-fields-v2.csv). The earlier files (`etapa6-admission/`, `etapa6-fields.csv`) are kept for the comparison. All 398 tests pass with local Ollama inference enabled.
 
 ## Reproduction
 
