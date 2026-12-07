@@ -22,7 +22,7 @@ Princípio: **o LLM interpreta, o digital twin prevê, o MCDM decide.** O LLM nu
 ## Arquitetura (8 etapas em ciclo)
 
 1. **Intent** — linguagem natural ou pedido no formato CAMARA Network Slice Booking; de um de dois tipos, **novo serviço** ou **modificação** de um slice existente (ver abaixo).
-2. **Tradução** — LLM (Ollama local) + RAG → NEST (subconjunto GSMA NG.116 v10) **+ prioridades do intent** (ex.: "crítico para a segurança" → mais peso ao isolamento).
+2. **Tradução** — LLM (Ollama local ou API da Anthropic) + RAG → NEST (subconjunto GSMA NG.116 v10) **+ prioridades do intent** (ex.: "crítico para a segurança" → mais peso ao isolamento).
 3. **Digital twin leve** — estado sintético dos slices ativos: NEST de cada slice, carga temporal, KPIs, capacidade livre.
 4. **Matching** — NEST pedido vs slices ativos: gap de QoS e capacidade → gera as alternativas candidatas: A1 e A2 para cada slice compatível *k*, mais A3. Logo, há 2K+1 alternativas. Numa modificação: ajustar o slice alvo, migrar para outro slice ou criar um novo.
 5. **What-if + restrições rígidas** — o digital twin prevê os KPIs de cada alternativa; isolamento exigido, capacidade, área e janela eliminam as inviáveis. **Se nenhuma sobrar → contraproposta ao utilizador** (volta à etapa 1).
@@ -38,7 +38,7 @@ Cada etapa deve ser um módulo com interface clara, para poder correr mais tarde
 | --- | --- |
 | Onde corre | Na máquina do Rui (terminal/VS Code), não no Mac nem na cloud |
 | Ambiente | Python 3.11 gerido com **uv** (`uv run pytest`) |
-| LLM (etapa 2) | **Ollama local, modelo `qwen2.5:14b`**, via `http://localhost:11434`, temperatura 0. Interface plugável; um tradutor por regras serve de fallback e de baseline |
+| LLM (etapa 2) | Interface plugável com dois motores: **Ollama local** (`qwen2.5:14b`, via `http://localhost:11434`, temperatura 0) e **API da Anthropic** (modelo fixado por ID, temperatura 0, saída com esquema JSON). O tradutor por regras serve de fallback e de baseline. O motor de referência escolhe-se na comparação sobre uma **terceira família de pedidos, escrita e rotulada antes de correr os modelos** (não pela sessão do Claude Code). Pressuposto declarado: com a API, os intents saem da infraestrutura do operador. A chave da API fica fora do repositório, em `~/.config/slicesel/anthropic_api_key` (permissões 600) ou na variável `SLICESEL_ANTHROPIC_API_KEY`; nunca em `ANTHROPIC_API_KEY`, que o Claude Code também lê. As respostas do modelo guardam-se com o resultado da avaliação |
 | Dados | Se os domínios não forem acessíveis daqui, o Rui descarrega noutro ambiente e copia para `data/raw/`. `scripts/download_data.sh` tem modo manual: se o ficheiro já existir, só verifica o SHA-256 contra `data/MANIFEST.csv` (fonte, URL, data, checksum, licença) |
 | Digital twin | **Dois modelos, comparados**: analítico (capacidade por célula + fila para atraso, com percentis) e aprendido (regressor gradient boosting treinado no dataset UdG/UPC) |
 | Repositório | Este (`RuiPedroFerreira/amazing-6g-sliceSelection`) |
@@ -141,7 +141,7 @@ tests/
 3. Digital twin analítico + gerador de cenários, incluindo zonas com nome (conjuntos de células) para a área descrita em texto.
 4. Matching, alternativas e restrições (incluindo a contraproposta).
 5. MCDM com testes. Referência MAVT, pesos AHP ajustados pelo intent, comparação com TOPSIS e VIKOR e sensibilidade à entropia.
-6. Tradução: parser por regras, depois Ollama (`qwen2.5:14b`), para os dois tipos de intent; avaliar exatidão com ORION, CAIF e os intents gerados (conjunto de teste separado).
+6. Tradução: parser por regras, depois Ollama (`qwen2.5:14b`) e API da Anthropic, para os dois tipos de intent; avaliar exatidão com ORION, CAIF e os intents gerados (conjunto de teste separado).
 7. Caso de estudo de ponta a ponta (notebook): um intent por alternativa, um de modificação e um sem alternativa viável.
 8. Digital twin aprendido (UdG/UPC) e comparação com o analítico (erro de previsão contra o estado "verdadeiro").
 9. Validação: simulação sequencial contra as baselines (criar sempre, reutilizar sempre, regras, só-LLM), conjunto rotulado por especialistas, sensibilidade dos pesos, TOPSIS vs VIKOR (Spearman).
