@@ -16,7 +16,7 @@ import anthropic
 
 from slicesel.intent import ollama_translator
 
-MODEL = "claude-opus-5-5"
+MODEL = "claude-sonnet-5-5"
 EFFORT = "medium"
 MAX_TOKENS = 16000
 KEY_ENV = "SLICESEL_ANTHROPIC_API_KEY"

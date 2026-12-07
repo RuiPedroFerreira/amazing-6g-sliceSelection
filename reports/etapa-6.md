@@ -118,6 +118,10 @@ On the 71 development requests, the rules gained that one case (50/71). On the c
 
 The shared extraction prompt in `45b14b2` distinguishes decision preferences from numeric service priority and the requested isolation level. On a live run of the nine generated placement requests, Qwen recovered all six expressed preferences. Deployment time was high in 3/3 cases (also 3/3 in the archived run), and isolation was critical in 3/3 (previously 0/3). In those three cases Qwen also produced a dedicated isolation requirement that the user had not requested. The complete request score remained 0/9. These requests were used during prompt development. The independent family stays with its reviewers until the translator is fixed for engine selection.
 
+## Reference engine decision
+
+Stage 7 uses `claude-sonnet-5-5` with medium effort and the existing rules fallback. The operator opted to select a reference from the available development evidence. Sonnet and Opus both matched all labelled fields on 59/71 requests. Sonnet matched 26/36 fully labelled requests, Opus 25/36 and local Qwen 20/36. Rules led that subset at 29/36 and remain a baseline. Standalone median latencies were 3.2 s for Sonnet and 3.8 s for Opus. The comparison predates the latest prompt changes. Independent engine validation remains future work; the third family can be used to revisit this operational choice.
+
 ## Reproduction
 
 ```sh

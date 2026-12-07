@@ -14,7 +14,7 @@ Service requests, structured responses and user-facing translation errors are in
 echo 'Increase uplink throughput by 8% on slice s07 in cell 501 within 12 minutes.' | uv run python -m slicesel.intent
 ```
 
-The response identifies the translator that supplied the result. Use `--engine rules` for the deterministic baseline or `--engine ollama` for the local model. [Stage 6 evaluation](reports/etapa-6.md)
+Stage 7 uses Sonnet 5.5 with rules fallback. Select it with `--engine api-auto` to send the request to the Anthropic API. Configure `SLICESEL_ANTHROPIC_API_KEY` or the project key file. The CLI defaults to local translation. The response identifies the translator that supplied the result. Use `--engine rules` for the deterministic baseline or `--engine ollama` for the local model. [Stage 6 evaluation](reports/etapa-6.md)
 
 ## Dados
 

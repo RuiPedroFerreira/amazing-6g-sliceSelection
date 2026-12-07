@@ -3,15 +3,14 @@ import argparse
 from datetime import datetime, timezone
 import json
 import sys
-from urllib.error import URLError
 
-from slicesel.intent import ollama_translator, rules_parser
+from slicesel.intent import anthropic_translator, ollama_translator, rules_parser
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", choices=("rules", "ollama", "auto"), default="auto",
-                        help="auto can use rules on model failure; a request for clarification is returned to the user")
+    parser.add_argument("--engine", choices=("rules", "ollama", "auto", "api", "api-auto"), default="auto",
+                        help="auto runs locally; api and api-auto send the request to the reference API model")
     parser.add_argument("--at", help="request time as an ISO 8601 timestamp with a time zone")
     args = parser.parse_args()
     text = sys.stdin.read()
@@ -22,11 +21,16 @@ def main():
         engine = args.engine
         if engine == "auto":
             request, engine = ollama_translator.translate_with_fallback(text, now=now)
+        elif engine == "api-auto":
+            request, engine = anthropic_translator.translate_with_fallback(text, now=now)
+        elif engine == "api":
+            request = anthropic_translator.translate(text, now=now)
+            engine = anthropic_translator.MODEL
         elif engine == "rules":
             request = rules_parser.translate(text, now=now)
         else:
             request = ollama_translator.translate(text, now=now)
-    except (ValueError, KeyError, URLError, TimeoutError) as exc:
+    except (ValueError, KeyError, OSError, RuntimeError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 1
     print(json.dumps({"engine": engine, "request": request.model_dump(mode="json", exclude_none=True)}, indent=2))

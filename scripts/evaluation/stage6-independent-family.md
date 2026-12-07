@@ -24,7 +24,9 @@ uv run python scripts/stage6_freeze.py /path/to/labelled-requests.json
 
 The implementation team can correct identifiers and tune prompts on the 71 development requests while the author and reviewer prepare this family independently. The custodian keeps the new texts and labels private until the translator and its settings are fixed. Before scoring, share the fingerprint and counts and use that exact file for every engine.
 
-## Engine selection
+## Future independent comparison
+
+Stage 7 uses Sonnet under the operational decision in the [stage 6 report](../../reports/etapa-6.md). This protocol can revisit the reference on fresh requests.
 
 Before opening the corpus, record the translator commit, model IDs or digests, inference settings and costing basis for API and local execution. Evaluate rules, standalone Qwen, Sonnet and Opus on the same turns in the same order, with one primary run per engine. Keep automatic fallback runs and repeatability checks as separate observations.
 
