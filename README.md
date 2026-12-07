@@ -20,6 +20,10 @@ Stage 7 uses Sonnet 5.5 with rules fallback. Select it with `--engine api-auto` 
 
 Open the [executed notebook](notebooks/stage7-slice-decisions.ipynb) to inspect five English requests, their translations, admission and ranking results, and simulated actuation. From the project root, run `uv run --group notebook jupyter execute notebooks/stage7-slice-decisions.ipynb` to recompute the decisions using the processed Milan and UdG data. The default execution reads the [recorded Sonnet translations](notebooks/stage7-translations.json). Set `LIVE = True` in the notebook to repeat the five API translations.
 
+## Stage 8 learned twin
+
+Run `uv run python scripts/stage8_report.py` with the processed Milan and UdG data to train the learned twin and compare it with the analytic predictor on held-out hours. The command saves the fitted model and paired predictions under `data/processed/stage8/`. [Evaluation and results](reports/etapa-8.md)
+
 ## Dados
 
 Os datasets ficam em `data/`, fora do Git. A origem, a data, o SHA-256 e a licença de cada ficheiro descarregado são registados em `data/MANIFEST.csv`.
