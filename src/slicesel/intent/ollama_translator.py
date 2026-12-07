@@ -1,16 +1,29 @@
 """Tradutor local com contexto recuperado do catálogo da PoC, saída JSON e validação."""
 import json
 import re
+from typing import Literal
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from slicesel.intent.translation import DRAFT, conversation, finish
+from pydantic import BaseModel, ConfigDict
+
+from slicesel.intent import rules_parser
+from slicesel.intent.translation import DRAFT, Modify, New, conversation, finish
 from slicesel.nest.schema import PartialNEST, SliceType
 from slicesel.nest.templates import load_template
 from slicesel.twin.zones import resolve_area
 
 MODEL = "qwen2.5:14b"
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
+ROUTING = """Classify the service owner's request from all English user turns.
+new: deliver a service for a workload or tenant with stated requirements. Asking if existing
+coverage, capacity or even a named host could serve it is a placement question.
+modify: change a setting of a particular existing service. The user must identify that
+service and request a change, possibly across turns. An absolute SLA for a new workload
+alone is not a change. A request to change a named service to accommodate new users is modify.
+clarify: an intended change lacks its target, metric or desired value, the turns conflict, or the
+requested outcome is unclear. Never infer a change merely from the word 'existing'."""
+
 INSTRUCTIONS = """Extract ONE network service request from the English user turns. Use English for all output.
 Respond with a sparse JSON object. Never propose a host or action A1/A2/A3.
 New service, including a request to reuse coverage: {"kind":"new","nest":{"slice_type":"eMBB"}}.
@@ -41,6 +54,11 @@ def response_schema():
     return schema
 
 
+class Route(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["new", "modify", "clarify"]
+
+
 def retrieved_context(text):
     """Recuperação lexical de zona e das unidades de atributos do catálogo local."""
     area = resolve_area(text)
@@ -62,25 +80,79 @@ def retrieved_context(text):
     return "\n".join(contexts)
 
 
-def translate(text, *, now, endpoint=ENDPOINT, timeout=120):
-    text = conversation(text)
-    payload = {"model": MODEL, "stream": False, "format": response_schema(),
+def _chat(text, instructions, schema, endpoint, timeout):
+    payload = {"model": MODEL, "stream": False, "format": schema,
                "options": {"temperature": 0, "seed": 606},
-               "messages": [{"role": "system", "content": INSTRUCTIONS + "\n" + retrieved_context(text)},
+               "messages": [{"role": "system", "content": instructions},
                             {"role": "user", "content": text}]}
     request = Request(endpoint, data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json"}, method="POST")
     with urlopen(request, timeout=timeout) as response:
-        message = json.load(response)["message"]["content"]
-    draft = DRAFT.validate_json(message)
-    return finish(draft, text, now)
+        return json.load(response)["message"]["content"]
+
+
+def _route(text, endpoint, timeout):
+    content = _chat(text, ROUTING, Route.model_json_schema(), endpoint, timeout)
+    return Route.model_validate_json(content).kind
+
+
+def _extract(kind, text, now, endpoint, timeout, fallback):
+    expected = New if kind == "new" else Modify
+    instructions = INSTRUCTIONS + "\n" + retrieved_context(text)
+    content = _chat(text, instructions, response_schema(), endpoint, timeout)
+    if json.loads(content) == {"error": "clarify"}:
+        raise ValueError("Clarify the requirements for this service request.")
+    draft = DRAFT.validate_json(content)
+    if not isinstance(draft, expected):
+        try:
+            literal = rules_parser.translate(text, now=now)
+        except ValueError:
+            literal = None
+        if isinstance(draft, Modify) and literal is not None and literal.kind == "modify":
+            # A named target and matching metric, operation and quantity corroborate a concrete change.
+            candidate = finish(draft, text, now)
+            change = ("target_slice_id", "target_cell_id", "metric", "change_type", "value")
+            if all(getattr(candidate, field) == getattr(literal, field) for field in change):
+                return candidate, "ollama"
+            raise ValueError("Clarify the target, metric and value of the requested modification.")
+        if fallback and literal is not None and literal.kind == kind:
+            return literal, "rules"
+        # Re-extract the original turns. Values from the opposite branch describe a different operation.
+        instructions += (
+            f"\nThe service owner's requested outcome has been classified as {kind}. "
+            "Extract only the explicit fields for that outcome. Use the exact property names below.\n"
+        )
+        schema = expected.model_json_schema()
+        instructions += json.dumps(schema["properties"])
+        if kind == "new":
+            instructions += "\nNEST fields: " + ", ".join(PartialNEST.model_fields)
+        content = _chat(text, instructions, schema, endpoint, timeout)
+        draft = expected.model_validate_json(content)
+    return finish(draft, text, now), "ollama"
+
+
+def _translate(text, now, endpoint, timeout, fallback):
+    text = conversation(text)
+    kind = None
+    try:
+        kind = _route(text, endpoint, timeout)
+        if kind != "clarify":
+            return _extract(kind, text, now, endpoint, timeout, fallback)
+    except (URLError, TimeoutError, ValueError, KeyError):
+        if not fallback:
+            raise
+        request = rules_parser.translate(text, now=now)
+        if kind is not None and request.kind != kind:
+            raise ValueError("The translators disagree about the request. Clarify the intended service or change.")
+        return request, "rules"
+    raise ValueError("Clarify the requested service or the target and desired change.")
+
+
+def translate(text, *, now, endpoint=ENDPOINT, timeout=120):
+    request, _ = _translate(text, now, endpoint, timeout, fallback=False)
+    return request
 
 
 def translate_with_fallback(text, *, now, endpoint=ENDPOINT):
-    """Devolve o pedido e o nome do tradutor efetivamente utilizado."""
-    from slicesel.intent import rules_parser
-
-    try:
-        return translate(text, now=now, endpoint=endpoint), "ollama"
-    except (URLError, TimeoutError, ValueError, KeyError):
-        return rules_parser.translate(text, now=now), "rules"
+    """Use rules on transport or extraction failure, preserving any established request kind."""
+    return _translate(text, now, endpoint, 120, fallback=True)

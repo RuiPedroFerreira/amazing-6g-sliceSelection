@@ -11,7 +11,7 @@ from slicesel.intent import ollama_translator, rules_parser
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", choices=("rules", "ollama", "auto"), default="auto",
-                        help="auto uses the rule parser if Ollama is unavailable or rejects the request")
+                        help="auto can use rules on model failure; a request for clarification is returned to the user")
     parser.add_argument("--at", help="request time as an ISO 8601 timestamp with a time zone")
     args = parser.parse_args()
     text = sys.stdin.read()

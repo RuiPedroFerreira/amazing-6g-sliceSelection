@@ -84,6 +84,9 @@ def test_model_response_is_validated_and_defaults_are_shared(monkeypatch):
     def post(request, timeout):
         data = json.loads(request.data)
         assert data["options"]["temperature"] == 0 and data["model"] == "qwen2.5:14b"
+        assert data["messages"][1]["content"] == "Need mMTC at the stadium"
+        if data["format"].get("title") == "Route":
+            return BytesIO(json.dumps({"message": {"content": '{"kind":"new"}'}}).encode())
         assert "stadium" in data["messages"][0]["content"]
         return BytesIO(json.dumps({"message": {"content": json.dumps(draft)}}).encode())
 
@@ -155,3 +158,130 @@ def test_command_outputs_english_provenance(capsys, monkeypatch):
     assert sources["time_window"] == "PoC assumption: default time window from context"
     assert sources["dl_throughput_mbps"].startswith("PoC assumption:")
     assert payload["request"]["nest"]["area"] == [40]
+
+
+@pytest.mark.parametrize("kind,text,result", [
+    ("new", "Can slice s17 host a new eMBB service for 25 devices?", {
+        "kind": "new", "nest": {"slice_type": "eMBB", "max_devices": 25}}),
+    ("modify", ("Slice s17 already covers the new tenant.", "Set its device count to 25 devices."), {
+        "kind": "modify", "target_slice_id": "s17", "metric": "max_devices", "change_type": "set_absolute",
+        "value": 25}),
+])
+def test_route_and_extraction_use_all_turns(monkeypatch, kind, text, result):
+    calls = []
+
+    def chat(turns, instructions, schema, endpoint, timeout):
+        calls.append((turns, schema))
+        return json.dumps({"kind": kind} if len(calls) == 1 else result)
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    translated, engine = ollama_translator.translate_with_fallback(text, now=NOW)
+    assert engine == "ollama" and translated.kind == kind
+    assert len(calls) == 2 and calls[0][0] == calls[1][0]
+    if isinstance(text, tuple):
+        assert calls[0][0] == "\n".join(text)
+    assert "anyOf" in calls[1][1]
+
+
+def test_wrong_extraction_branch_cannot_override_route(monkeypatch):
+    def chat(text, instructions, schema, endpoint, timeout):
+        return json.dumps({"kind": "new"} if schema.get("title") == "Route" else {
+            "kind": "modify", "target_slice_id": "fake", "metric": "max_devices",
+            "change_type": "set_absolute", "value": 42})
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    text = "Could the existing coverage host 42 eMBB devices?"
+    with pytest.raises(ValueError):
+        ollama_translator.translate(text, now=NOW)
+    req, engine = ollama_translator.translate_with_fallback(text, now=NOW)
+    assert engine == "rules" and req.kind == "new" and req.nest.max_devices == 42
+
+
+def test_routing_conflict_reextracts_original_turns(monkeypatch):
+    text = "Can an existing slice host our URLLC service for 25 devices?"
+    calls = []
+
+    def chat(turns, instructions, schema, endpoint, timeout):
+        assert turns == text
+        calls.append(schema)
+        if len(calls) == 1:
+            return '{"kind":"new"}'
+        if len(calls) == 2:
+            return '{"kind":"modify","target_slice_id":"support","metric":"max_devices","change_type":"set_absolute","value":25}'
+        assert schema["properties"]["kind"]["const"] == "new"
+        return '{"kind":"new","nest":{"slice_type":"URLLC","max_devices":25}}'
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    request = ollama_translator.translate(text, now=NOW)
+    assert len(calls) == 3
+    assert request.kind == "new" and request.nest.max_devices == 25
+    assert request.target_slice_id is None
+
+
+def test_fallback_cannot_silently_switch_kind(monkeypatch):
+    def chat(text, instructions, schema, endpoint, timeout):
+        if schema.get("title") == "Route":
+            return '{"kind":"modify"}'
+        raise URLError("unavailable")
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    with pytest.raises(ValueError, match="disagree"):
+        ollama_translator.translate_with_fallback("Can existing coverage host 42 eMBB devices?", now=NOW)
+
+
+@pytest.mark.parametrize("translate", [ollama_translator.translate, ollama_translator.translate_with_fallback])
+def test_clarify_route_stops_before_extraction(monkeypatch, translate):
+    def chat(text, instructions, schema, endpoint, timeout):
+        assert schema["title"] == "Route"
+        return '{"kind":"clarify"}'
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    with pytest.raises(ValueError, match="Clarify"):
+        translate("Please change the existing service.", now=NOW)
+
+
+@pytest.mark.parametrize("invented", ["s99", "existing coverage", "", "8"])
+def test_modification_requires_a_grounded_service(invented):
+    draft = DRAFT.validate_python(dict(kind="modify", target_slice_id=invented, metric="ul_throughput_mbps",
+                                       change_type="increase_percent", value=8))
+    with pytest.raises(ValueError, match="Clarify"):
+        finish(draft, "Raise the uplink by 8% within the existing coverage.", NOW)
+
+
+def test_service_can_be_identified_by_its_bare_tenant_key():
+    draft = DRAFT.validate_python(dict(kind="modify", target_slice_id="West/T-42", metric="latency_ms",
+                                       change_type="set_absolute", value=6))
+    assert finish(draft, "Set latency to 6 ms for WEST/T-42.", NOW).target_slice_id == "WEST/T-42"
+
+
+def test_placement_verb_is_not_a_service_identifier():
+    from slicesel.intent.translation import explicit_scope
+
+    assert explicit_scope("Could an existing slice support these devices?") == (None, None)
+    assert explicit_scope("Change slice ID support in cell identifier 5.") == ("support", 5)
+    assert explicit_scope("The slice is ID 1. Its cell identifier is 3.") == ("1", 3)
+
+
+def test_grounded_modification_survives_incorrect_placement_classification(monkeypatch):
+    text = ("Slice ABC in cell 9 is the focus.", "Deliver a 12 percent uplift in uplink throughput.")
+    draft = {"kind": "modify", "target_slice_id": "ABC", "target_cell_id": 9,
+             "metric": "ul_throughput_mbps", "change_type": "increase_percent", "value": 12}
+
+    def chat(turns, instructions, schema, endpoint, timeout):
+        return json.dumps({"kind": "new"} if schema.get("title") == "Route" else draft)
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    assert ollama_translator.translate(text, now=NOW).kind == "modify"
+
+
+def test_conflicting_quantity_cannot_corroborate_a_modification(monkeypatch):
+    draft = {"kind": "modify", "target_slice_id": "ABC", "metric": "latency_ms",
+             "change_type": "set_absolute", "value": 40}
+    replies = iter([{"kind": "new"}, draft])
+
+    def chat(text, instructions, schema, endpoint, timeout):
+        return json.dumps(next(replies))
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    with pytest.raises(ValueError, match="Clarify"):
+        ollama_translator.translate("Set latency on slice ABC to 6 ms.", now=NOW)

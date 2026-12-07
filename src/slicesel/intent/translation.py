@@ -36,16 +36,20 @@ DRAFT = TypeAdapter(Annotated[New | Modify, Field(discriminator="kind")])
 
 
 # Token boundaries also preserve tenant keys such as Host/Sv-09.
-SERVICE_ID = re.compile(r"\b(?:slice|service)(?:[ _-]+id)?(?:[ _:#=]+)([\w]+(?:[-/][\w]+)*)", re.I)
-CELL_ID = re.compile(r"\bcell(?:[ _-]+id)?(?:[ _:#=]+)(\d+)\b", re.I)
+ID_MARKER = r"(?:[ _-]+(?:is\s+)?id(?:entifier)?(?:\s+is)?)?"
+SERVICE_ID = re.compile(rf"\b(?:slice|service)({ID_MARKER})[ _:#=]+([\w]+(?:[-/][\w]+)*)", re.I)
+CELL_ID = re.compile(rf"\bcell{ID_MARKER}[ _:#=]+(\d+)\b", re.I)
 AREA_IDS = re.compile(r"\bcells?\s+(?:ids?\s*)?(\d+(?:\s*(?:,|and )\s*\d+)*)", re.I)
 NON_IDS = {"is", "in", "within", "has", "located", "at", "of", "to", "for", "needs",
-           "should", "must", "requires", "with", "and", "that", "on", "involves"}
+           "should", "must", "requires", "with", "and", "that", "on", "involves", "by", "can", "could", "would",
+           "support", "accommodate", "handle", "serve", "host", "carry",
+           "coverage", "existing coverage", "existing", "current", "unknown", "none", "n/a",
+           "existing slice", "current slice", "existing service", "the slice", "it", "slice", "service", "id", "identifier"}
 
 
 def explicit_scope(text):
     """Resolve literal identifiers before using inferred ones. Multiple targets need clarification."""
-    services = {token for token in SERVICE_ID.findall(text) if token.lower() not in NON_IDS}
+    services = {token for marker, token in SERVICE_ID.findall(text) if marker or token.lower() not in NON_IDS}
     cells = {int(token) for token in CELL_ID.findall(text)}
     if len(services) > 1 or len(cells) > 1:
         raise ValueError("The request specifies more than one target service or cell")
@@ -65,7 +69,14 @@ def finish(draft: New | Modify, text: str, now: datetime) -> IntentRequest:
             raise ValueError("Specify a percentage change or a final rate in Mbps")
         fields = draft.model_dump()
         service, cell = explicit_scope(text)
-        if service is not None:
+        if service is None:
+            # A bare tenant key can occur without the words "slice" or "service".
+            target = draft.target_slice_id.strip()
+            literal = re.search(rf"(?<![\w/-]){re.escape(target)}(?![\w/-])", text, re.I)
+            if not target or target.isdecimal() or target.lower() in NON_IDS or literal is None:
+                raise ValueError("Clarify which existing service should be modified.")
+            fields["target_slice_id"] = literal.group()
+        else:
             fields["target_slice_id"] = service
         if cell is not None:
             fields["target_cell_id"] = cell
