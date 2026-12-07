@@ -55,7 +55,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", choices=("rules", "ollama", "auto", "table"))
     parser.add_argument("--full", action="store_true")
-    parser.add_argument("--split", choices=("test", "dev"), default="test")
+    parser.add_argument("--split", choices=("test", "dev", "admission"), default="test")
     parser.add_argument("files", nargs="*", help="table inputs: paired rules, paired Ollama, census rules and optional paired auto JSONL")
     args = parser.parse_args()
     if args.engine == "table":

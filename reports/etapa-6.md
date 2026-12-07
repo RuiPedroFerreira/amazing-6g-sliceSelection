@@ -19,27 +19,44 @@ A new tenant can ask to use a named host. An instruction to change that host's t
 
 - The paired evaluation has 15 ORION intents (five per labelled type), 20 CAIF conversations (four at each length from one to five turns), nine generated new-service requests and 15 generated modifications. Both engines saw the same 59 inputs with a fixed request clock. The standalone Ollama column includes field extraction by the model. The auto column counts results from the engine actually selected. The rule parser also ran on all 100 ORION and all 500 CAIF records.
 - The paired public sample uses seed 607 after excluding the seed-606 pilot texts within each stratum and collapsing identical inputs within the stratum. The pilot informed the use of schema-constrained generation. The literal-scope handling was refined during integration. These figures describe a development-stage comparison. The small public sample limits precision.
-- Generated requests come from separately worded development and test families. The 24 test cases cover all three service classes, existing coverage, all five modification metrics, percentage increases and decreases, absolute targets and missing or explicit deadlines. The new-service examples include both explicit requirements and operator defaults. The small number of phrasing families limits what the generated results establish about unrestricted English.
+- The 24 generated cases in the original comparison include nine requests from a single placement template and 15 modification requests. During development the nine placement cases guided changes to the routing prompt and identifier recognition. Their scores measure the repaired behaviour on a known family. The CLI keeps the historical split name `test` for reproducibility.
 - ORION labels service class only, so a correct result means that the translator returned a new service of that class. CAIF compares all seven annotated fields, including the deadline and both target IDs. It exercises paraphrases and multi-turn assembly of two distinct expected modifications. Generated cases compare the complete structured request, including priorities, missing fields and provenance. Rejections count as incorrect in every labelled field. The evaluation ends at translation.
 
-## Results
+## Development results on the original 59 requests
 
-The baseline in commit `0c42c2d` routed all nine generated placement requests to modification. The same 59 inputs were rerun after the routing change, with the original sampling seed, labels and fixed request time. The nine placement cases comprise one family that informed the repair. The separate live contrast checks exercise three additional placement requests, three changes to named services and two incomplete changes.
+The baseline in commit `0c42c2d` routed all nine generated placement requests to modification. The same 59 inputs were rerun after the routing change, with the original sampling seed, labels and fixed request time. The nine placement cases comprise one family that informed the repair. The separate live contrast checks assert the request kind for three additional placement prompts, the target and change for three named modifications, and clarification for two incomplete changes.
 
 | Labelled outcome | Requests | Rules exact | Previous Ollama exact | Current Ollama exact | Auto exact |
 |---|---:|---:|---:|---:|---:|
 | ORION new service and class | 15 | 6 | 14 | 14 | 14 |
 | CAIF annotated change | 20 | 14 | 18 | 19 | 19 |
-| Generated new service, complete request | 9 | 9 | 0 | 1 | 9 |
+| Generated placement, development family | 9 | 9 | 0 | 1 | 9 |
 | Generated modification, complete request | 15 | 15 | 15 | 15 | 15 |
 
-Both the standalone model and automatic mode routed all 59 requests to the labelled kind, including all 35 modifications. On the nine placement requests, automatic mode used the rules parser nine times and matched the full reference requests, including defaults and their provenance. The standalone model matched the entire NEST once. It missed the downlink rate in six cases and recorded incorrect assumption metadata in seven. These counts overlap.
+Both the standalone model and automatic mode routed all 59 requests to the labelled kind, including all 35 modifications. **The 9/9 complete placement requests are a development result from the rules parser.** Rules already matched all nine before the repair. On these inputs the model classified the outcome as `new` and initially extracted a modification. Automatic mode detected that conflict and accepted the matching rules translation in all nine cases. On its own, Ollama recovered the complete request once. Six outputs had an incorrect downlink rate and seven had incorrect assumption metadata. These counts overlap.
 
-Automatic mode matched every labelled field on 57/59 requests. The two remaining errors were a service class in ORION and the service and cell identifiers in a CAIF conversation. Both used Ollama. For comparability, automatic mode and final field validation were evaluated by replaying the same local model responses for identical turns, prompts and schemas. The rule parser ran normally during replay. The per-request auto output records which engine supplied the accepted translation.
+Automatic mode matched every labelled field on 57/59 requests. The two errors came from Ollama: the service class for ORION 78 and the slice and cell identifiers for CAIF `5shot/sla_slice_72`. A separate live run of all three modes reproduced the reported counts with model digest `7cdf5a0187d5`. The reproduction commands below invoke Ollama directly for both model-based modes. Each automatic result records the engine that supplied it.
 
 Across the full public collections, rules returned the labelled kind and class in 48/100 ORION cases (50 rejections) and all annotated fields in 296/500 CAIF cases (142 rejections). On the paired CAIF sample, rules recovered the deadline in 15/20 cases. In `2shot/sla_slice_94`, for example, the rule parser left the deadline absent when the user expressed it as half an hour. Admission would fill the same 30 minutes from the operator default, giving the deadline incorrect provenance. The rules now recognize change expressions such as “uplift” and explicit identifier phrases such as “slice is ID 1” across turns. See [field counts](etapa6-fields.csv) for every scored field.
 
-All 386 tests passed with local Ollama inference enabled, including the eight English contrast checks. In the three modification checks the assertions cover the target, metric, operation and value as well as the request kind.
+All 387 tests passed with local Ollama inference enabled, including the eight English contrast checks. In the three modification checks the assertions cover the target, metric, operation and value as well as the request kind.
+
+## Held-out evaluation on admission briefs
+
+The 12 English briefs and their expected explicit requirements were committed in `3b947c2` before inspecting the translator for this evaluation. They use separately written messages from a prospective tenant seeking admission, with four requests per service class. Five requests span two turns. They cover named zones and literal cells, a proposed host, inferred service classes, an explicit booking window, priorities and an omitted location. The translations were produced by the version at `c7c357f`. The evaluation uses the frozen references without subsequent tuning of either translator.
+
+For each brief the evaluator expands the fixed labels with the standard NEST defaults and catalogue zone cells at the same clock used in the original evaluation. It checks the entire request, including the list of assumed fields and their sources. A rejection counts as an error. Each mode received the same 12 inputs in the same order. Standalone Ollama and automatic mode ran separately against the local model. Each column reports its own live outputs. Individual field differences can therefore arise even when both runs use Ollama.
+
+| Held-out outcome | Rules | Standalone Ollama | Automatic |
+|---|---:|---:|---:|
+| Routed to new service | 12/12 | 12/12 | 12/12 |
+| Exact default-field provenance (`nest.assumed`) | 5/12 | 6/12 | 5/12 |
+| Exact complete request | 4/12 | 5/12 | 4/12 |
+| Rejections | 0/12 | 0/12 | 0/12 |
+
+Automatic mode accepted ten Ollama extractions (four exact) and two rules extractions (neither exact). In `brief-01` and `brief-02` the rules supplied the default device count of 100 despite explicit counts of 16 cameras and eight controllers. In `brief-09` all three modes scored the area incorrectly: the shared cell-list parser read the subsequent device count of 125 as a third cell after 601 and 602.
+
+The 12/12 routing result extends to this new family. The 4/12 complete automatic requests show why the stage 7 case study should display the extracted requirements and assumptions alongside the English input before interpreting a ranking. These twelve authored admission cases cover new services only. The results describe this family and do not estimate accuracy across operator traffic. [Frozen prompts and labels](../scripts/evaluation/stage6_admission_briefs.json) · [Rules scores](etapa6-admission/rules.jsonl) · [Standalone scores](etapa6-admission/ollama.jsonl) · [Automatic scores and engine attribution](etapa6-admission/auto.jsonl)
 
 ## Reproduction
 
@@ -50,6 +67,14 @@ uv run python scripts/stage6_report.py ollama > /tmp/stage6-ollama.jsonl
 uv run python scripts/stage6_report.py auto > /tmp/stage6-auto.jsonl
 uv run python scripts/stage6_report.py rules --full > /tmp/stage6-census.jsonl
 uv run python scripts/stage6_report.py table /tmp/stage6-rules.jsonl /tmp/stage6-ollama.jsonl /tmp/stage6-census.jsonl /tmp/stage6-auto.jsonl
+```
+
+To reproduce the held-out experiment, run the three engines separately. The output files can be compared with the checked-in per-request results.
+
+```sh
+for engine in rules ollama auto; do
+  uv run python scripts/stage6_report.py "$engine" --split admission > "/tmp/admission-$engine.jsonl"
+done
 ```
 
 The public corpora are read from local data. Each JSONL row contains the source ID, stratum or family, field-level correctness, rejection status and exact match. Public request text stays in the source files. The Ollama model used for the run has digest prefix `7cdf5a0187d5` (Q4_K_M).

@@ -1,6 +1,8 @@
 """English translation examples and reference fields. ORION text stays on local disk."""
+import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from random import Random
 
 from slicesel.datasets.caif import load_caif
@@ -8,7 +10,7 @@ from slicesel.datasets.orion import load_orion
 from slicesel.intent.request import IntentRequest
 from slicesel.nest.schema import PartialNEST, TimeWindow
 from slicesel.nest.templates import complete_nest
-from slicesel.twin.zones import load_zones
+from slicesel.twin.zones import load_zones, scenario_area
 
 NOW = datetime(2013, 12, 4, 12, tzinfo=timezone.utc)
 WINDOW = TimeWindow(start=NOW)
@@ -88,8 +90,25 @@ def generated(split):
             yield Case("generated-modify", f"{split}-{i}-{j}", (text,), labelled(req), split+"-modify")
 
 
+def admission_briefs():
+    """Expand the frozen human-readable labels independently of the request text."""
+    path = Path(__file__).with_name("evaluation") / "stage6_admission_briefs.json"
+    corpus = json.loads(path.read_text(encoding="utf-8"))
+    areas = {zone.name: zone.cells for zone in load_zones()}
+    for record in corpus["cases"]:
+        fields = dict(record["nest"])
+        if "zone" in fields:
+            fields["area"] = areas[fields.pop("zone")]
+        nest = complete_nest(PartialNEST(**fields), default_area=scenario_area(), default_time_window=WINDOW)
+        request = IntentRequest(kind="new", nest=nest, priorities=record.get("priorities", {}))
+        yield Case("admission-briefs", record["id"], tuple(record["turns"]), labelled(request), corpus["family"])
+
+
 def cases(split="test", full=False):
     """Amostra estratificada fixa e emparelhada. full=True inclui o censo das duas fontes."""
+    if split == "admission":
+        yield from admission_briefs()
+        return
     if split == "dev":
         yield from generated(split)
         return
