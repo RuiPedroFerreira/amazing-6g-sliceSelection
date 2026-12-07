@@ -26,7 +26,7 @@ import pandas as pd
 
 from slicesel import alternatives as alt_mod
 from slicesel.alternatives import Alternative, AlternativeSet, Settings, SETTINGS
-from slicesel.intent.request import ChangeType, Criterion, IntentKind, IntentRequest
+from slicesel.intent.request import ChangeType, Criterion, IntentKind, IntentRequest, Metric
 from slicesel.matching import requirement_gaps
 from slicesel.nest.schema import NEST, Assumption
 from slicesel.twin.admission import admission_failures
@@ -279,31 +279,59 @@ def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: Alterna
 
 
 def _relax_area(nest: NEST, build, alts: AlternativeSet) -> Relaxation:
-    """Retira as células que falham, mantendo os dispositivos por célula, até haver alguma viável."""
-    area = list(nest.area)
-    current, current_alts = nest, alts
-    while True:
-        bad = set()
-        for a in current_alts.alternatives:
-            bad |= failing_cells(a) & set(area)
-        kept = [c for c in area if c not in bad]
-        if not bad or not kept:
-            return Relaxation("área (células)", nest.area, None, (),
-                              "nenhuma célula do pedido falha sozinha" if not bad else "todas as células falham")
-        devices = max(1, round(nest.max_devices * len(kept) / len(nest.area)))
-        current = _with(nest, area=tuple(kept), max_devices=devices)
-        current_alts = build(current)
-        ids = _feasible_ids(current_alts, None)
-        if ids:
-            return Relaxation("área (células)", nest.area, current.area, ids,
-                              f"sem {sorted(set(nest.area) - set(kept))}; {devices} dispositivos (mesma densidade)")
-        area = kept
+    """Área: para cada alternativa, retira as células do pedido em que **ela** falha, até ficar viável.
+
+    Revisão externa, ponto 1: antes juntavam-se as células que falhavam em
+    qualquer alternativa, o que podia retirar células de que outra alternativa
+    não precisava de abdicar. Os dispositivos reduzem-se na proporção da área
+    (mesma densidade) e ficam inteiros. Devolve a maior área que torna alguma
+    alternativa viável (empate: a primeira alternativa, pela ordem gerada).
+    """
+    cache: dict[tuple[int, ...], AlternativeSet] = {}
+
+    def shrunk(kept: list[int]) -> NEST:
+        return _with(nest, area=tuple(kept), max_devices=max(1, round(nest.max_devices * len(kept) / len(nest.area))))
+
+    def built(kept: list[int]) -> AlternativeSet:
+        key = tuple(kept)
+        if key not in cache:
+            cache[key] = build(shrunk(kept))
+        return cache[key]
+
+    best: tuple[int, list[int], tuple[str, ...]] | None = None
+    for start in alts.alternatives:
+        area, current = list(nest.area), start
+        while True:
+            bad = failing_cells(current) & set(area)
+            kept = [c for c in area if c not in bad]
+            if not bad or not kept or (best is not None and len(kept) <= best[0]):
+                break
+            trial = built(kept)
+            ids = _feasible_ids(trial, None)
+            if start.alt_id in ids:
+                best = (len(kept), kept, ids)
+                break
+            current = next((a for a in trial.alternatives if a.alt_id == start.alt_id), None)
+            if current is None:
+                break
+            area = kept
+    if best is None:
+        return Relaxation("área (células)", nest.area, None, (),
+                          "retirar as células em que cada alternativa falha não chega")
+    proposed = shrunk(best[1])
+    return Relaxation("área (células)", nest.area, proposed.area, best[2],
+                      f"sem {sorted(set(nest.area) - set(best[1]))}; {proposed.max_devices} dispositivos (mesma densidade)")
 
 
 def _change_value(request: IntentRequest, current: float, t: float) -> float:
-    """Valor da alteração a uma fração t do pedido (t = 1: o pedido; t = 0: sem alteração)."""
+    """Valor da alteração a uma fração t do pedido (t = 1: o pedido; t = 0: sem alteração).
+
+    Num valor absoluto de um campo inteiro (dispositivos), arredonda como
+    ``alternatives.modified_nest``: o valor devolvido é o que foi avaliado.
+    """
     if request.change_type is ChangeType.SET_ABSOLUTE:
-        return current + t * (request.value - current)
+        value = current + t * (request.value - current)
+        return max(1, round(value)) if request.metric is Metric.MAX_DEVICES else value
     return request.value * t
 
 
@@ -327,8 +355,12 @@ def relax_modification(request: IntentRequest, state: TwinState, twin: AnalyticT
     out = []
     t = _bisect_max(lambda x: bool(feasible_at(x)), 1e-3, 1.0, 1e-3)
     value = None if t is None else _change_value(request, current, t)
+    note = ""
+    if value is not None and request.metric is Metric.MAX_DEVICES and request.change_type is not ChangeType.SET_ABSOLUTE:
+        devices = alt_mod.modified_nest(target.nest, request.metric, request.change_type, value).max_devices
+        note = f"{devices} dispositivos"
     out.append(Relaxation(f"valor da alteração ({request.change_type.value} {request.metric.value})",
-                          request.value, value, () if t is None else feasible_at(t)))
+                          request.value, value, () if t is None else feasible_at(t), note))
     no_deadline = alt_mod.for_modification(request, state, twin.transport, settings)
     times = {a.alt_id: a.deployment_min for a in no_deadline.alternatives if not violations(a, None, first_only=True)}
     best = min(times.values(), default=None)

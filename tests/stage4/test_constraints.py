@@ -162,3 +162,34 @@ def test_tenant_id_cannot_repeat_a_slice_id():
     guest = Tenant(tenant_id="s02", nest=make_nest(), sizing=host.sizing)
     with pytest.raises(ValidationError, match="repetido"):
         make_state([host.model_copy(update={"tenants": (guest,)}), other])
+
+
+def test_area_counterproposal_is_searched_per_alternative(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    fails = {"X": {1}, "Y": {2}}  # cada alternativa falha numa célula diferente
+
+    def failing(a):
+        return fails[a.alt_id] & set(a.area)
+
+    monkeypatch.setattr(C, "failing_cells", failing)
+    monkeypatch.setattr(C, "_feasible_ids", lambda alts, dl: tuple(a.alt_id for a in alts.alternatives if not failing(a)))
+
+    def build(n):
+        return NS(alternatives=tuple(NS(alt_id=i, area=n.area) for i in ("X", "Y")))
+
+    nest = _embb(cells=(1, 2, 3), devices=9)
+    r = C._relax_area(nest, build, build(nest))
+    # juntar as células que falham em alguma alternativa retirava 1 e 2; basta retirar a 1 (X)
+    assert r.proposed == (2, 3) and r.feasible == ("X",) and "6 dispositivos" in r.note
+
+
+def test_absolute_device_counterproposal_is_an_integer(twin):
+    state = make_state([_sized("m1", slice_type="mMTC", cells=(1,), devices=100, dl=0.5, ul=0.5, latency=120)],
+                       cells=(1,))
+    request = IntentRequest(kind="modify", target_slice_id="m1", metric="max_devices",
+                            change_type="set_absolute", value=10_000, deadline=timedelta(minutes=30))
+    a = C.assess(request, state, twin)
+    assert a.feasible == ()
+    value = next(r for r in a.counterproposal if r.dimension.startswith("valor")).proposed
+    assert isinstance(value, int) and value <= config.MMTC_DEVICES_PER_CELL
