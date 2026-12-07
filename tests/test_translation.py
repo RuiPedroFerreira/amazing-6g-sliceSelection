@@ -31,6 +31,39 @@ def test_multiturn_preserves_case_and_tenant_key():
     assert r.with_default_deadline(timedelta(minutes=30)).assumed[0].field == "deadline"
 
 
+@pytest.mark.parametrize("draft_target", ["1", "one", "slice one"])
+def test_spoken_slice_and_cell_survive_model_grounding(draft_target):
+    turns = ("Scope: slice one.", "Location: cell one.", "Improve downlink capacity.",
+             "Target increase is five percent.", "Time limit: 30 minutes.")
+    draft = dict(kind="modify", target_slice_id=draft_target, metric="dl_throughput_mbps",
+                 change_type="increase_percent", value=5, deadline="PT30M")
+
+    def chat(text, instructions, schema, endpoint, timeout):
+        return json.dumps({"kind": "modify"} if schema.get("title") == "Route" else draft)
+
+    request = ollama_translator.translate(turns, now=NOW, chat=chat)
+    assert (request.target_slice_id, request.target_cell_id) == ("1", 1)
+    assert request == rules(*turns)
+
+
+@pytest.mark.parametrize("scope,expected", [
+    ("slice ninety-nine in cell forty two", ("99", 42)),
+    ("slice one in cell one, again slice 1 in cell 1", ("1", 1)),
+    ("slice One/Sv-09 in cell 4", ("One/Sv-09", 4)),
+    ("slice Host/service_one", ("Host/service_one", None)),
+    ("slice 007", ("007", None)),
+])
+def test_normalisation_is_confined_to_spoken_identifiers(scope, expected):
+    request = rules(f"Raise downlink on {scope} by five percent.")
+    assert (request.target_slice_id, request.target_cell_id) == expected
+
+
+@pytest.mark.parametrize("scope", ["slice one and slice 2", "slice two hundred"])
+def test_spoken_target_is_never_partially_applied(scope):
+    with pytest.raises(ValueError):
+        rules(f"Raise downlink on {scope} by five percent.")
+
+
 @pytest.mark.parametrize("text,metric,value", [
     ("Set uplink on slice ABC to 0.02 Gbps.", "ul_throughput_mbps", 20),
     ("Increase availability to 99.95% on slice 1.", "availability_pct", 99.95),
@@ -63,6 +96,14 @@ def test_service_fields_grounded_context_and_provenance():
     assert n.area == resolve_area("downtown").cells
     assert n.time_window.start == NOW and r.priorities.isolation == "high"
     assert {a.field for a in n.assumed} == {"priority", "time_window"}
+
+
+def test_extraction_context_distinguishes_decision_and_service_priorities():
+    turns = "We need logical isolation. Isolation is critical. Deployment time is high priority."
+    context = ollama_translator.retrieved_context(turns)
+    assert '"isolation": "critical"' in context and '"deployment_time": "high"' in context
+    numeric_priority = ollama_translator.retrieved_context("Use logical isolation with service priority 4.")
+    assert "Decision preferences" not in numeric_priority
 
 
 def test_per_device_rates_in_both_word_orders():

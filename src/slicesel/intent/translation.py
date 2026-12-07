@@ -39,6 +39,17 @@ DRAFT = TypeAdapter(Annotated[New | Modify, Field(discriminator="kind")])
 ID_MARKER = r"(?:[ _-]+(?:is\s+)?id(?:entifier)?(?:\s+is)?)?"
 SERVICE_ID = re.compile(rf"\b(?:slice|service)({ID_MARKER})[ _:#=]+([\w]+(?:[-/][\w]+)*)", re.I)
 CELL_ID = re.compile(rf"\bcell{ID_MARKER}[ _:#=]+(\d+)\b", re.I)
+# Normalise spoken numbers only in the identifier position. Composite tenant keys and
+# numeric IDs with leading zeroes retain their spelling.
+SMALL_NUMBERS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                 "fourteen fifteen sixteen seventeen eighteen nineteen").split()
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+NUMBER_WORDS = {word: i for i, word in enumerate(SMALL_NUMBERS)}
+NUMBER_WORDS.update({word: 10 * i for i, word in enumerate(TENS, 2)})
+SPOKEN_ID = re.compile(
+    rf"(?<![\w/-])(?P<head>(?:slice|service|cell){ID_MARKER}[ _:#=]+)"
+    rf"(?P<number>(?:{'|'.join(TENS)})(?:[ -](?:{'|'.join(SMALL_NUMBERS[1:10])}))?"
+    rf"|{'|'.join(SMALL_NUMBERS)})(?![\w/-])", re.I)
 # Cell lists. The number after "cell(s)" is always a cell. A later number is a quantity, and ends
 # the list, when it is a decimal or is followed by a unit or by a device noun, possibly after one
 # modifier ("20 mobile devices"). Items joined by "and" continue the list ("601 and 602 and 603");
@@ -68,6 +79,13 @@ NON_IDS = {"is", "in", "within", "has", "located", "at", "of", "to", "for", "nee
 
 def explicit_scope(text):
     """Resolve literal identifiers before using inferred ones. Multiple targets need clarification."""
+    def numeric_id(match):
+        if re.match(r"[ -](?:hundred|thousand|million|billion)\b", text[match.end():], re.I):
+            raise ValueError("Please give the target identifier in digits.")
+        words = re.split("[ -]", match["number"].lower())
+        return match["head"] + str(sum(NUMBER_WORDS[word] for word in words))
+
+    text = SPOKEN_ID.sub(numeric_id, text)
     services = {token for marker, token in SERVICE_ID.findall(text) if marker or token.lower() not in NON_IDS}
     cells = {int(token) for token in CELL_ID.findall(text)}
     if len(services) > 1 or len(cells) > 1:

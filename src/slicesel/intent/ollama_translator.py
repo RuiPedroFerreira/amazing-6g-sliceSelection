@@ -36,9 +36,15 @@ optional target_cell_id (integer), metric (dl_throughput_mbps, ul_throughput_mbp
 availability_pct, max_devices), change_type (increase_percent, decrease_percent, set_absolute),
 value (5 for 5%), deadline only if stated (ISO duration). 'By 5%' is relative,
 'to 99.95% availability' is absolute. Relative changes in Mbps are unsupported; return an error.
-Optional top-level priorities: qos_fit, resource_cost, sla_risk, isolation, deployment_time.
-Only include expressed priorities (normal/high/critical); safety-critical security means critical
-isolation. If required information is absent or contradictory return {"error":"clarify"}.
+For both new and modify, put each expressed decision preference in the top-level "priorities"
+object beside "kind". Use keys qos_fit, resource_cost, sla_risk, isolation or deployment_time,
+and values normal, high or critical. Omit unexpressed preferences.
+"Deployment time is high priority" gives "priorities":{"deployment_time":"high"}.
+"Isolation is critical" gives "priorities":{"isolation":"critical"}.
+Safety-critical security expresses critical isolation preference. Include nest.isolation only for
+an explicitly requested level (shared, logical or dedicated). Include nest.priority only for an
+explicit numeric service priority. If required information is absent or contradictory return
+{"error":"clarify"}.
 Use all turns. Do not copy reference defaults or invent times, deadlines or IDs."""
 
 
@@ -76,6 +82,13 @@ def retrieved_context(text):
     for field, pattern in terms.items():
         if re.search(pattern, text, re.I):
             contexts.append(f"{field}: {PartialNEST.model_fields[field].description}")
+    preferences = rules_parser.priorities(text.lower())
+    if preferences:
+        contexts.append("Decision preferences expressed in this request: " + json.dumps(preferences)
+                        + ". Include these under top-level priorities.")
+        if "isolation" in preferences:
+            contexts.append("Extract the isolation level from a separate requirement. If the only "
+                            "isolation statement gives its importance, omit isolation from nest.")
     return "\n".join(contexts)
 
 
