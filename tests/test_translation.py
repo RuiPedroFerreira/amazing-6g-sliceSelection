@@ -292,6 +292,12 @@ def test_conflicting_quantity_cannot_corroborate_a_modification(monkeypatch):
     ("eMBB service in cells 601, 602 and 603 at the stadium for 20 devices.", [601, 602, 603]),
     ("URLLC service in cell 507, 30 devices.", [507]),
     ("mMTC in cells 10, 11, 40 sensors each.", [10, 11]),
+    ("Provide eMBB in cells 601 and 602 during the event.", [601, 602]),
+    ("Cells 601 and 602 need eMBB coverage.", [601, 602]),
+    ("Provide eMBB in cells 601 and 602, 12.5 Mbps per device.", [601, 602]),
+    ("Provide eMBB in cells 601, 602 and 603 now.", [601, 602, 603]),
+    ("URLLC in cells 601 and 602, 8 controllers.", [601, 602]),
+    ("eMBB in cell 40", [40]),
 ])
 def test_cell_list_stops_before_a_quantity(text, cells):
     from slicesel.intent.translation import area_ids

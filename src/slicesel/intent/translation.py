@@ -39,11 +39,14 @@ DRAFT = TypeAdapter(Annotated[New | Modify, Field(discriminator="kind")])
 ID_MARKER = r"(?:[ _-]+(?:is\s+)?id(?:entifier)?(?:\s+is)?)?"
 SERVICE_ID = re.compile(rf"\b(?:slice|service)({ID_MARKER})[ _:#=]+([\w]+(?:[-/][\w]+)*)", re.I)
 CELL_ID = re.compile(rf"\bcell{ID_MARKER}[ _:#=]+(\d+)\b", re.I)
-AREA_IDS = re.compile(r"\bcells?\s+(?:ids?\s*)?(\d+(?:\s*(?:,|and )\s*\d+)*)", re.I)
-# Words that may follow a cell identifier. Any other word after a later item, such as
-# "devices" or "Mbps", marks a quantity: "cells 601 and 602, 125 devices" covers two cells.
-LIST_FOLLOWERS = {"and", "or", "at", "in", "of", "for", "to", "with", "within", "from", "on", "near",
-                  "around", "only", "as", "are", "is", "the"}
+# A cell list ends at the first number that is a quantity: a decimal, or a number followed by a
+# unit or a device noun ("cells 10, 11, 40 sensors"). In English the item after "and" closes the
+# list, so "cells 601 and 602, 125 devices" covers two cells whatever the noun after 125.
+CELL_LIST_ITEM = re.compile(r"\s*(,|\band\b)?\s*(\d+(?:\.\d+)?)", re.I)
+QUANTITY_AFTER = re.compile(
+    r"\s*(?:%|(?:[kmg]bps|[kmg]bit/s|ms|milliseconds?|seconds?|minutes?|hours?|devices?|sensors?|endpoints?"
+    r"|users?|cameras?|meters?|controllers?|terminals?|ues?)\b)", re.I)
+
 NON_IDS = {"is", "in", "within", "has", "located", "at", "of", "to", "for", "needs",
            "should", "must", "requires", "with", "and", "that", "on", "involves", "by", "can", "could", "would",
            "support", "accommodate", "handle", "serve", "host", "carry",
@@ -62,15 +65,19 @@ def explicit_scope(text):
 
 def area_ids(text):
     """Literal cell list, stopping before a number that is a quantity rather than a cell."""
-    if (explicit := AREA_IDS.search(text)) is None:
+    if (head := re.search(r"\bcells?\s+(?:ids?\s*)?(?=\d)", text, re.I)) is None:
         return None
-    cells = []
-    for i, item in enumerate(re.finditer(r"\d+", explicit[1])):
-        word = re.match(r"\s*([A-Za-z%]+)", text[explicit.start(1) + item.end():])
-        if i and word and word[1].lower() not in LIST_FOLLOWERS:
+    cells, pos, closed = [], head.end(), False
+    while (item := CELL_LIST_ITEM.match(text, pos)) and not closed:
+        separator, number = item.group(1), item.group(2)
+        if cells and separator is None:
             break
-        cells.append(int(item[0]))
-    return cells
+        if "." in number or QUANTITY_AFTER.match(text, item.end()):
+            break
+        cells.append(int(number))
+        closed = bool(separator) and separator.lower() == "and"
+        pos = item.end()
+    return cells or None
 
 
 def conversation(text: str | Sequence[str]) -> str:
