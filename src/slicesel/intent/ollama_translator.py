@@ -115,8 +115,8 @@ def _extract(kind, text, now, endpoint, timeout, fallback):
             if all(getattr(candidate, field) == getattr(literal, field) for field in change):
                 return candidate, "ollama"
             raise ValueError("Clarify the target, metric and value of the requested modification.")
-        if fallback and literal is not None and literal.kind == kind:
-            return literal, "rules"
+        # The model's own scoped re-extraction comes first, also in automatic mode: the rules are
+        # weaker at reading requirements. Rules remain the fallback if the re-extraction fails.
         # Re-extract the original turns. Values from the opposite branch describe a different operation.
         instructions += (
             f"\nThe service owner's requested outcome has been classified as {kind}. "
@@ -154,5 +154,5 @@ def translate(text, *, now, endpoint=ENDPOINT, timeout=120):
 
 
 def translate_with_fallback(text, *, now, endpoint=ENDPOINT):
-    """Use rules on transport or extraction failure, preserving any established request kind."""
+    """Use rules only on transport or extraction failure, preserving any established request kind."""
     return _translate(text, now, endpoint, 120, fallback=True)

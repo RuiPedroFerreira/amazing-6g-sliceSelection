@@ -285,3 +285,34 @@ def test_conflicting_quantity_cannot_corroborate_a_modification(monkeypatch):
     monkeypatch.setattr(ollama_translator, "_chat", chat)
     with pytest.raises(ValueError, match="Clarify"):
         ollama_translator.translate("Set latency on slice ABC to 6 ms.", now=NOW)
+
+
+@pytest.mark.parametrize("text,cells", [
+    ("mMTC admission request: cells 601 and 602, 125 devices in total.", [601, 602]),
+    ("eMBB service in cells 601, 602 and 603 at the stadium for 20 devices.", [601, 602, 603]),
+    ("URLLC service in cell 507, 30 devices.", [507]),
+    ("mMTC in cells 10, 11, 40 sensors each.", [10, 11]),
+])
+def test_cell_list_stops_before_a_quantity(text, cells):
+    from slicesel.intent.translation import area_ids
+
+    assert area_ids(text) == cells
+    assert list(rules_parser.translate(text, now=NOW).nest.area) == cells
+
+
+def test_auto_prefers_model_reextraction_over_rules(monkeypatch):
+    text = "Put 16 eMBB cameras at the stadium on capacity we already pay for. Each uploads at 12 Mbps."
+    calls = []
+
+    def chat(turns, instructions, schema, endpoint, timeout):
+        calls.append(schema)
+        if len(calls) == 1:
+            return '{"kind":"new"}'
+        if len(calls) == 2:
+            return '{"kind":"modify","target_slice_id":"x","metric":"max_devices","change_type":"set_absolute","value":16}'
+        return '{"kind":"new","nest":{"slice_type":"eMBB","max_devices":16,"ul_throughput_mbps":12}}'
+
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+    request, engine = ollama_translator.translate_with_fallback(text, now=NOW)
+    assert engine == "ollama" and len(calls) == 3
+    assert request.nest.max_devices == 16 and request.nest.ul_throughput_mbps == 12

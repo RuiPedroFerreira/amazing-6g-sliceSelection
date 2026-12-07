@@ -40,6 +40,10 @@ ID_MARKER = r"(?:[ _-]+(?:is\s+)?id(?:entifier)?(?:\s+is)?)?"
 SERVICE_ID = re.compile(rf"\b(?:slice|service)({ID_MARKER})[ _:#=]+([\w]+(?:[-/][\w]+)*)", re.I)
 CELL_ID = re.compile(rf"\bcell{ID_MARKER}[ _:#=]+(\d+)\b", re.I)
 AREA_IDS = re.compile(r"\bcells?\s+(?:ids?\s*)?(\d+(?:\s*(?:,|and )\s*\d+)*)", re.I)
+# Words that may follow a cell identifier. Any other word after a later item, such as
+# "devices" or "Mbps", marks a quantity: "cells 601 and 602, 125 devices" covers two cells.
+LIST_FOLLOWERS = {"and", "or", "at", "in", "of", "for", "to", "with", "within", "from", "on", "near",
+                  "around", "only", "as", "are", "is", "the"}
 NON_IDS = {"is", "in", "within", "has", "located", "at", "of", "to", "for", "needs",
            "should", "must", "requires", "with", "and", "that", "on", "involves", "by", "can", "could", "would",
            "support", "accommodate", "handle", "serve", "host", "carry",
@@ -54,6 +58,19 @@ def explicit_scope(text):
     if len(services) > 1 or len(cells) > 1:
         raise ValueError("The request specifies more than one target service or cell")
     return next(iter(services), None), next(iter(cells), None)
+
+
+def area_ids(text):
+    """Literal cell list, stopping before a number that is a quantity rather than a cell."""
+    if (explicit := AREA_IDS.search(text)) is None:
+        return None
+    cells = []
+    for i, item in enumerate(re.finditer(r"\d+", explicit[1])):
+        word = re.match(r"\s*([A-Za-z%]+)", text[explicit.start(1) + item.end():])
+        if i and word and word[1].lower() not in LIST_FOLLOWERS:
+            break
+        cells.append(int(item[0]))
+    return cells
 
 
 def conversation(text: str | Sequence[str]) -> str:
@@ -84,8 +101,8 @@ def finish(draft: New | Modify, text: str, now: datetime) -> IntentRequest:
     fields = draft.nest.model_dump(exclude_none=True)
     area = resolve_area(text)
     fields.pop("area", None)
-    if explicit := AREA_IDS.search(text):
-        fields["area"] = [int(c) for c in re.findall(r"\d+", explicit[1])]
+    if explicit := area_ids(text):
+        fields["area"] = explicit
     elif not area.assumed:
         fields["area"] = area.cells
     partial = PartialNEST.model_validate(fields)
