@@ -34,14 +34,14 @@ Cada seta mostra o resultado da tag e o da implementação atual, pelos mesmos n
 
 ## Alternativas admitidas
 
-Cada linha agrega 99 pedidos de criação, resultantes de três tipos de serviço, onze zonas e três inventários. A coluna nominal coloca **todos** os serviços, incluindo os inquilinos, em perfil 1 e mantém o fundo do instante. O Δ de `qos_fit` é o valor pela convolução menos o valor aditivo com o perfil do instante, aplicando o mesmo piso de −1.
+Cada linha agrega 99 pedidos de criação, resultantes de três tipos de serviço, onze zonas e três inventários. Os números são do código com o ponto 8 completo (`7198fed`): A2 só quando a área do pedido interseta a cobertura do anfitrião, e alternativas com o mesmo estado físico fundidas. Os denominadores são, por isso, menores do que na versão anterior deste relatório (790, 770 e 761 alternativas), que incluía A2 em anfitriões de zonas disjuntas e alternativas com o mesmo estado físico. A coluna nominal coloca **todos** os serviços, incluindo os inquilinos, em perfil 1 e mantém o fundo do instante. O Δ de `qos_fit` é o valor pela convolução menos o valor aditivo com o perfil do instante, aplicando o mesmo piso de −1.
 
 | Carga | Alternativas viáveis | Acima do SLA em nominal | Acima do SLA no instante | Δ mínimo | Δ mediano | Δ máximo |
 |---|---:|---:|---:|---:|---:|---:|
-| Baixa | 790 | 0 (0,0 %) | 0 (0,0 %) | 0,00000 | 0,00047 | 0,01850 |
-| Média | 770 | 0 (0,0 %) | 9 (1,2 %) | 0,00000 | 0,00702 | 0,08344 |
-| Alta | 761 | 0 (0,0 %) | 119 (15,6 %) | 0,00000 | 0,00384 | 0,08841 |
+| Baixa | 173 | 0 (0,0 %) | 0 (0,0 %) | 0,00000 | 0,00050 | 0,01850 |
+| Média | 169 | 0 (0,0 %) | 2 (1,2 %) | 0,00000 | 0,01467 | 0,08344 |
+| Alta | 166 | 0 (0,0 %) | 22 (13,3 %) | 0,00000 | 0,00973 | 0,08841 |
 
-Na carga alta, 119 das 761 alternativas viáveis excederam o SLA previsto com o perfil do instante. O filtro de admissão testa cada célula em nominal. Avaliar o SLA no instante responde a uma pergunta diferente sobre o serviço admitido.
+Na carga alta, 22 das 166 alternativas viáveis excederam o SLA previsto com o perfil do instante. O filtro de admissão testa cada célula em nominal. Avaliar o SLA no instante responde a uma pergunta diferente sobre o serviço admitido.
 
 A reprodução usa `python scripts/review_scenarios.py atual low 1 saida.json`, repetindo para os três níveis e seeds. Para obter a referência histórica, usar o modo `etapa3` com `PYTHONPATH` apontado para o diretório `src` extraído da tag e `SLICESEL_DATA_DIR` apontado para os mesmos dados. Executar com o Python do projeto. Os resultados descrevem os cenários simulados. A comparação de políticas por ranking pertence à etapa 5.
