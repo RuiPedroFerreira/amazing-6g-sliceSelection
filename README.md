@@ -6,6 +6,16 @@ Prova de conceito que recebe um intent e decide, com MCDM, se reutiliza, ajusta 
 uv run pytest
 ```
 
+## Intent translation
+
+Service requests, structured responses and user-facing translation errors are in English. To translate a request locally:
+
+```bash
+echo 'Increase uplink throughput by 8% on slice s07 in cell 501 within 12 minutes.' | uv run python -m slicesel.intent
+```
+
+The response identifies the translator that supplied the result. Use `--engine rules` for the deterministic baseline or `--engine ollama` for the local model. [Stage 6 evaluation](reports/etapa-6.md)
+
 ## Dados
 
 Os datasets ficam em `data/`, fora do Git. A origem, a data, o SHA-256 e a licença de cada ficheiro descarregado são registados em `data/MANIFEST.csv`.
