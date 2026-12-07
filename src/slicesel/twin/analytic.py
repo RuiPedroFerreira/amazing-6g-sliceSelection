@@ -29,21 +29,15 @@ from slicesel.twin.inventory import (
     Service,
     SliceKPI,
     TwinState,
-    nominal_per_cell,
     service_demand,
     service_weights,
+    traffic_directions,
     utilizations,
 )
 from slicesel.twin.transport import TransportShape
 
 QUANTILES = (50, 90, 95, 99)
 _MIN_SCALE = 1e-9  # fila nula (ρ = 0): só a parte fixa
-
-
-def traffic_directions(nest) -> tuple[int, ...]:
-    """Sentidos (0 = DL, 1 = UL) em que o serviço tem tráfego; DL se não tiver nenhum."""
-    nominal = nominal_per_cell(nest)
-    return tuple(i for i in (0, 1) if nominal[i] > 0) or (0,)
 
 
 def mm1_percentile(mean: float, q: float) -> float:

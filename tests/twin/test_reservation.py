@@ -59,3 +59,20 @@ def test_dedicated_slice_at_nominal_use_meets_exactly_its_latency(shape):
     assert kpi.per_cell_rho[1] == pytest.approx(sizing.rho_max)
     assert kpi.latency_p90_ms == pytest.approx(10.0)  # os dois sentidos chegam à latência
     assert not kpi.violation
+
+
+def test_direction_without_traffic_is_not_sized(shape):
+    # eMBB só DL com 12 ms: o UL (F = 10 ms) não cabe, mas não há tráfego UL
+    t90 = shape.predict("eMBB", 1)[1]
+    assert 12.0 - t90 - config.RADIO_FIXED_MS["eMBB"][1] <= 0 < 12.0 - t90 - config.RADIO_FIXED_MS["eMBB"][0]
+    nest = make_nest("eMBB", latency=12.0, ul=0.0, isolation="logical")
+    z = reservation.sizing(nest, shape)
+    assert z.rho_max[1] == 1.0 and z.factor[1] == config.MIN_RESERVATION_FACTOR
+    assert z.rho_max[0] == pytest.approx(reservation.rho_max(12.0, t90, config.RADIO_FIXED_MS["eMBB"][0]))
+    with pytest.raises(ValueError, match="parte fixa"):  # com tráfego UL continua impossível
+        reservation.sizing(make_nest("eMBB", latency=12.0, isolation="logical"), shape)
+    state = make_state([make_slice(sizing=z, slice_type="eMBB", latency=12.0, ul=0.0, isolation="logical")])
+    from slicesel.twin.admission import admissible
+    assert admissible(state, (1,))
+    kpi = AnalyticTwin(transport=shape).predict(state)["s01"]
+    assert not kpi.violation and kpi.per_cell_rho[1][1] == 0.0

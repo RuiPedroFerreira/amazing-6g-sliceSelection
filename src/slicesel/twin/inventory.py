@@ -170,6 +170,16 @@ def nominal_per_cell(nest: NEST) -> Demand:
     return nest.dl_throughput_mbps * k * a_dl, nest.ul_throughput_mbps * k * a_ul
 
 
+def traffic_directions(nest: NEST) -> tuple[int, ...]:
+    """Sentidos (0 = DL, 1 = UL) em que o serviço tem tráfego nominal; DL se não tiver nenhum.
+
+    Só estes sentidos entram no dimensionamento, na admissão e no atraso (revisão
+    externa, ponto 1): um serviço só DL não é rejeitado pelo F do UL.
+    """
+    nominal = nominal_per_cell(nest)
+    return tuple(i for i in (0, 1) if nominal[i] > 0) or (0,)
+
+
 def max_per_cell(nest: NEST) -> Demand:
     """Máximo do NEST: todos os dispositivos ao débito pedido."""
     k = nest.max_devices / len(nest.area)

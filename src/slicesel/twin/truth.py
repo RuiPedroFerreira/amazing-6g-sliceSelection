@@ -30,10 +30,10 @@ from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
 from slicesel.twin.inventory import (
     SliceKPI,
     TwinState,
-    nominal_per_cell,
     service_demand,
     service_weights,
     slice_demand,
+    traffic_directions,
     utilizations,
 )
 from slicesel.twin.transport import TransportShape
@@ -96,8 +96,7 @@ class TruthModel:
             for sv in s.services:
                 nest = sv.nest
                 weights = service_weights(nest, service_demand(nest, sv.profile, activity[sv.service_id]))
-                nominal = nominal_per_cell(nest)
-                dirs = tuple(i for i in (0, 1) if nominal[i] > 0) or (0,)
+                dirs = traffic_directions(nest)
                 fixed = config.RADIO_FIXED_MS[nest.slice_type]
                 per_cell_rho = {c: rho[c][s.slice_id] for c in nest.area}
                 per_cell = {c: max(r[i] for i in dirs) for c, r in per_cell_rho.items()}

@@ -11,12 +11,15 @@ Reserva de logical/dedicated em cada sentido = procura nominal desse sentido /
 ρ_max desse sentido, nunca abaixo de MIN_RESERVATION_FACTOR × nominal. O mesmo
 ρ_max serve ao controlo de admissão (twin/admission.py). Usa só parâmetros do
 preditor: é uma escolha do operador, registada no snapshot (ActiveSlice.sizing).
+
+Só os sentidos com tráfego se dimensionam (revisão externa, ponto 1): num
+sentido sem tráfego, ρ_max = 1 e o fator é o mínimo (a reserva é 0 na mesma).
 """
 
 from slicesel.nest.schema import NEST
 from slicesel.twin import config
 from slicesel.twin.analytic import mm1_percentile
-from slicesel.twin.inventory import ReservationSizing
+from slicesel.twin.inventory import ReservationSizing, traffic_directions
 from slicesel.twin.transport import TransportShape
 
 
@@ -36,5 +39,7 @@ def rho_max(
 
 def sizing(nest: NEST, transport: TransportShape) -> ReservationSizing:
     t90 = transport.predict(nest.slice_type, len(nest.area))[1]
-    rho = tuple(rho_max(nest.latency_ms, t90, f) for f in config.RADIO_FIXED_MS[nest.slice_type])
+    dirs = traffic_directions(nest)
+    rho = tuple(rho_max(nest.latency_ms, t90, f) if i in dirs else 1.0
+                for i, f in enumerate(config.RADIO_FIXED_MS[nest.slice_type]))
     return ReservationSizing(rho_max=rho, factor=tuple(max(1 / r, config.MIN_RESERVATION_FACTOR) for r in rho))
