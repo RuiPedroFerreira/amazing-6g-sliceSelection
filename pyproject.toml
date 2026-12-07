@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "PoC AMAZING-6G: do intent à seleção de network slice com MCDM"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "anthropic>=2.17.0",
     "numpy",
     "pandas",
     "pydantic>=2",

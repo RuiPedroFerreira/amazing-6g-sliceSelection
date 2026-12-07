@@ -2,7 +2,6 @@
 import json
 import re
 from typing import Literal
-from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from pydantic import BaseModel, ConfigDict
@@ -91,15 +90,26 @@ def _chat(text, instructions, schema, endpoint, timeout):
         return json.load(response)["message"]["content"]
 
 
-def _route(text, endpoint, timeout):
-    content = _chat(text, ROUTING, Route.model_json_schema(), endpoint, timeout)
+# Evaluation hook: when a list, every model call appends its schema title and raw response.
+TRANSCRIPT = None
+
+
+def _call(chat, text, instructions, schema, endpoint, timeout):
+    content = chat(text, instructions, schema, endpoint, timeout)
+    if TRANSCRIPT is not None:
+        TRANSCRIPT.append({"schema": schema.get("title", "draft"), "content": content})
+    return content
+
+
+def _route(text, endpoint, timeout, chat):
+    content = _call(chat, text, ROUTING, Route.model_json_schema(), endpoint, timeout)
     return Route.model_validate_json(content).kind
 
 
-def _extract(kind, text, now, endpoint, timeout, fallback):
+def _extract(kind, text, now, endpoint, timeout, fallback, chat):
     expected = New if kind == "new" else Modify
     instructions = INSTRUCTIONS + "\n" + retrieved_context(text)
-    content = _chat(text, instructions, response_schema(), endpoint, timeout)
+    content = _call(chat, text, instructions, response_schema(), endpoint, timeout)
     if json.loads(content) == {"error": "clarify"}:
         raise ValueError("Clarify the requirements for this service request.")
     draft = DRAFT.validate_json(content)
@@ -126,19 +136,22 @@ def _extract(kind, text, now, endpoint, timeout, fallback):
         instructions += json.dumps(schema["properties"])
         if kind == "new":
             instructions += "\nNEST fields: " + ", ".join(PartialNEST.model_fields)
-        content = _chat(text, instructions, schema, endpoint, timeout)
+        content = _call(chat, text, instructions, schema, endpoint, timeout)
         draft = expected.model_validate_json(content)
     return finish(draft, text, now), "ollama"
 
 
-def _translate(text, now, endpoint, timeout, fallback):
+def _translate(text, now, endpoint, timeout, fallback, chat=None, engine="ollama"):
+    """Shared routing and extraction. ``chat`` sends one prompt to a model; Ollama by default."""
+    chat = chat or _chat
     text = conversation(text)
     kind = None
     try:
-        kind = _route(text, endpoint, timeout)
+        kind = _route(text, endpoint, timeout, chat)
         if kind != "clarify":
-            return _extract(kind, text, now, endpoint, timeout, fallback)
-    except (URLError, TimeoutError, ValueError, KeyError):
+            request, used = _extract(kind, text, now, endpoint, timeout, fallback, chat)
+            return request, engine if used == "ollama" else used
+    except (OSError, ValueError, KeyError):  # OSError covers URLError, timeouts and an unavailable API
         if not fallback:
             raise
         request = rules_parser.translate(text, now=now)
@@ -148,11 +161,11 @@ def _translate(text, now, endpoint, timeout, fallback):
     raise ValueError("Clarify the requested service or the target and desired change.")
 
 
-def translate(text, *, now, endpoint=ENDPOINT, timeout=120):
-    request, _ = _translate(text, now, endpoint, timeout, fallback=False)
+def translate(text, *, now, endpoint=ENDPOINT, timeout=120, chat=None, engine="ollama"):
+    request, _ = _translate(text, now, endpoint, timeout, fallback=False, chat=chat, engine=engine)
     return request
 
 
-def translate_with_fallback(text, *, now, endpoint=ENDPOINT):
+def translate_with_fallback(text, *, now, endpoint=ENDPOINT, chat=None, engine="ollama"):
     """Use rules only on transport or extraction failure, preserving any established request kind."""
-    return _translate(text, now, endpoint, 120, fallback=True)
+    return _translate(text, now, endpoint, 120, fallback=True, chat=chat, engine=engine)

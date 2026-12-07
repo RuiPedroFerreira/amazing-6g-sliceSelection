@@ -4,6 +4,7 @@ from collections import Counter
 import csv
 import json
 import sys
+import time
 
 from slicesel.intent import ollama_translator
 from stage6_cases import NOW, cases, labelled
@@ -13,6 +14,8 @@ def evaluate(translate, examples):
     for case in examples:
         error = None
         metadata = {}
+        ollama_translator.TRANSCRIPT = []
+        start = time.monotonic()
         try:
             request = translate(case.turns, now=NOW)
             if isinstance(request, tuple):
@@ -21,8 +24,10 @@ def evaluate(translate, examples):
         except (ValueError, KeyError) as exc:
             actual, error = {}, type(exc).__name__
         hits = {key: key in actual and actual[key] == expected for key, expected in case.expected.items()}
+        # Returned values and raw model responses, so that runs can be compared beyond correctness.
         yield dict(source=case.source, uid=case.uid, family=case.family, exact=all(hits.values()),
-                   error=error, fields=hits, **metadata)
+                   error=error, fields=hits, actual={k: actual.get(k) for k in case.expected},
+                   responses=ollama_translator.TRANSCRIPT, seconds=round(time.monotonic() - start, 2), **metadata)
 
 
 def field_counts(records):
@@ -53,7 +58,8 @@ def field_table(paths, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("engine", choices=("rules", "ollama", "auto", "table"))
+    parser.add_argument("engine", choices=("rules", "ollama", "auto", "api", "api-auto", "table"))
+    parser.add_argument("--model", default=None, help="model ID for the api engines")
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--split", choices=("test", "dev", "admission"), default="test")
     parser.add_argument("files", nargs="*", help="table inputs: paired rules, paired Ollama, census rules and optional paired auto JSONL")
@@ -69,6 +75,12 @@ if __name__ == "__main__":
         from slicesel.intent.rules_parser import translate
     elif args.engine == "auto":
         translate = ollama_translator.translate_with_fallback
+    elif args.engine in ("api", "api-auto"):
+        from functools import partial
+
+        from slicesel.intent import anthropic_translator as api
+        model = args.model or api.MODEL
+        translate = partial(api.translate_with_fallback if args.engine == "api-auto" else api.translate, model=model)
     else:
         translate = ollama_translator.translate
     for result in evaluate(translate, cases(args.split, args.full)):

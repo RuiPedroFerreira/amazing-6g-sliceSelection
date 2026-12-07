@@ -1,0 +1,115 @@
+"""Tradutor pela API da Anthropic: os mesmos prompts, esquema e encaminhamento do tradutor Ollama.
+
+Só muda a chamada ao modelo. Os modelos atuais recusam parâmetros de amostragem
+(temperature), por isso a API corre com ``effort`` fixo e sem garantia de saídas
+idênticas; as respostas guardam-se na avaliação (``ollama_translator.TRANSCRIPT``).
+Pressuposto declarado: com a API, os intents saem da infraestrutura do operador.
+
+A chave nunca vem de ``ANTHROPIC_API_KEY`` (o Claude Code também a lê): primeiro
+``SLICESEL_ANTHROPIC_API_KEY``, depois ``~/.config/slicesel/anthropic_api_key``.
+"""
+import os
+from functools import lru_cache
+from pathlib import Path
+
+import anthropic
+
+from slicesel.intent import ollama_translator
+
+MODEL = "claude-opus-5-5"
+EFFORT = "medium"
+MAX_TOKENS = 16000
+KEY_ENV = "SLICESEL_ANTHROPIC_API_KEY"
+KEY_FILE = Path.home() / ".config" / "slicesel" / "anthropic_api_key"
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+# Subconjunto de JSON Schema aceite pela saída estruturada da API.
+KEEP = {"type", "properties", "required", "items", "enum", "const", "anyOf", "allOf", "description"}
+FORMATS = {"date-time", "time", "date", "duration", "email", "hostname", "uri", "ipv4", "ipv6", "uuid"}
+
+
+class ModelUnavailable(ConnectionError):
+    """A API não respondeu (rede, limite de pedidos ou erro do servidor depois das repetições do SDK)."""
+
+
+def api_key():
+    if key := os.environ.get(KEY_ENV, "").strip():
+        return key
+    if KEY_FILE.is_file() and (key := KEY_FILE.read_text(encoding="utf-8").strip()):
+        return key
+    raise RuntimeError(f"Define {KEY_ENV} or write the API key to {KEY_FILE}")
+
+
+@lru_cache(maxsize=1)
+def client():
+    return anthropic.Anthropic(api_key=api_key())
+
+
+def inline_refs(node, defs=None):
+    """Substitui cada ``$ref`` local pela definição (os esquemas do pydantic não são recursivos)."""
+    if defs is None and isinstance(node, dict):
+        defs = node.get("$defs", {})
+    if isinstance(node, list):
+        return [inline_refs(item, defs) for item in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        target = inline_refs(defs[node["$ref"].split("/")[-1]], defs)
+        return {**target, **{k: v for k, v in node.items() if k != "$ref"}}
+    return {k: inline_refs(v, defs) for k, v in node.items() if k != "$defs"}
+
+
+def api_schema(node):
+    """Esquema aceite pela API: referências expandidas, sem restrições não suportadas (validadas
+    depois pelo pydantic) e com todos os objetos fechados."""
+    return _supported(inline_refs(node))
+
+
+def _supported(node):
+    if isinstance(node, list):
+        return [_supported(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out = {}
+    for key, value in node.items():
+        if key == "properties":
+            out[key] = {name: _supported(sub) for name, sub in value.items()}
+        elif key == "format":
+            if value in FORMATS:
+                out[key] = value
+        elif key in KEEP:
+            out[key] = _supported(value)
+    if out.get("type") == "object" or "properties" in out:
+        out["additionalProperties"] = False
+    return out
+
+
+def make_chat(model=MODEL, effort=EFFORT):
+    def chat(text, instructions, schema, endpoint, timeout):
+        try:
+            response = client().beta.messages.create(
+                model=model,
+                max_tokens=MAX_TOKENS,
+                system=instructions,
+                messages=[{"role": "user", "content": text}],
+                output_config={"effort": effort, "format": {"type": "json_schema", "schema": api_schema(schema)}},
+                betas=[FALLBACK_BETA],
+                fallbacks="default",
+            )
+        except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as exc:
+            raise ModelUnavailable(str(exc)) from exc
+        if response.stop_reason in ("refusal", "max_tokens"):
+            raise ValueError(f"Clarify the request: the model stopped with {response.stop_reason}.")
+        if response.model != model and ollama_translator.TRANSCRIPT is not None:
+            ollama_translator.TRANSCRIPT.append({"schema": "fallback", "content": response.model})
+        return next(block.text for block in response.content if block.type == "text")
+    return chat
+
+
+def translate(text, *, now, model=MODEL, effort=EFFORT):
+    return ollama_translator.translate(text, now=now, chat=make_chat(model, effort), engine=model)
+
+
+def translate_with_fallback(text, *, now, model=MODEL, effort=EFFORT):
+    """Modo automático: a API, e as regras só quando a API falha."""
+    return ollama_translator.translate_with_fallback(text, now=now, chat=make_chat(model, effort), engine=model)
