@@ -135,9 +135,11 @@ class TwinState(_Model):
             raise ValueError("background tem de ter exatamente as células do estado")
         if any(not 0 <= u <= 1 for u in self.background.values()):
             raise ValueError("background tem de estar entre 0 e 1")
-        ids = [s.slice_id for s in self.slices]
+        # slices e inquilinos partilham o espaço de nomes dos serviços (revisão externa, pontos 1 e 7):
+        # um serviço encontra-se pelo id quer seja slice quer seja inquilino
+        ids = [s.slice_id for s in self.slices] + [t.tenant_id for s in self.slices for t in s.tenants]
         if dup := {i for i in ids if ids.count(i) > 1}:
-            raise ValueError(f"slice_id repetido: {', '.join(sorted(dup))}")
+            raise ValueError(f"id de serviço repetido (slice ou inquilino): {', '.join(sorted(dup))}")
         cells = set(self.cells)
         for s in self.slices:
             if outside := set(s.footprint) - cells:
@@ -163,6 +165,19 @@ class TwinState(_Model):
             if s.slice_id == slice_id:
                 return s
         raise KeyError(slice_id)
+
+    @property
+    def service_names(self) -> frozenset[str]:
+        """Ids de todos os serviços: slice_id dos slices e tenant_id dos inquilinos."""
+        return frozenset([s.slice_id for s in self.slices] + [t.tenant_id for s in self.slices for t in s.tenants])
+
+    def fresh_id(self, prefix: str = "req") -> str:
+        """``prefix``, ou ``prefix-2``, ``prefix-3``…: o primeiro id de serviço livre."""
+        used, n, name = self.service_names, 1, prefix
+        while name in used:
+            n += 1
+            name = f"{prefix}-{n}"
+        return name
 
     def slices_in(self, cell: int) -> tuple[ActiveSlice, ...]:
         return tuple(s for s in self.slices if cell in s.footprint)

@@ -111,6 +111,11 @@ def resized(k: ActiveSlice, request_sizing: ReservationSizing | None = None) -> 
     return ReservationSizing(rho_max=rho, factor=tuple(max(1 / r, config.MIN_RESERVATION_FACTOR) for r in rho))
 
 
+def _slice_with(k: ActiveSlice, **update) -> ActiveSlice:
+    """Cópia validada de k (model_copy não corre os validadores, p. ex. ids repetidos)."""
+    return ActiveSlice.model_validate({**dict(k), **update})
+
+
 def _changed(before: TwinState, after: TwinState) -> tuple[int, ...]:
     """Células dos slices novos ou alterados (as que a admissão tem de verificar)."""
     old = {s.slice_id: s for s in before.slices}
@@ -147,7 +152,7 @@ def _host_alternatives(
         tenant = Tenant(tenant_id=tenant_id, nest=nest, sizing=sizing, profile=profile)
         service_id = f"{k.slice_id}/{tenant_id}"
         if c.covers_area:
-            host = k.model_copy(update={"tenants": (*k.tenants, tenant)})
+            host = _slice_with(k, tenants=(*k.tenants, tenant))
             after = base.replacing(host)
             alts.append(Alternative(
                 alt_id=f"{prefix}A1:{k.slice_id}", kind=Kind.REUSE, action=action or "reutilizar",
@@ -163,10 +168,7 @@ def _host_alternatives(
             continue
         tenants = tuple(t.model_copy(update={"reserved": True}) for t in k.tenants)
         new_sizing = k.sizing if k.nest.isolation is IsolationLevel.SHARED else resized(k, sizing)
-        host = k.model_copy(update={
-            "sizing": new_sizing,
-            "tenants": (*tenants, tenant.model_copy(update={"reserved": True})),
-        })
+        host = _slice_with(k, sizing=new_sizing, tenants=(*tenants, tenant.model_copy(update={"reserved": True})))
         after = base.replacing(host)
         alts.append(Alternative(
             alt_id=f"{prefix}A2:{k.slice_id}", kind=Kind.ADJUST, action=action or "ajustar",
@@ -193,14 +195,20 @@ def for_new_service(
     nest: NEST,
     state: TwinState,
     transport: TransportShape,
-    request_id: str = "req",
+    request_id: str | None = None,
     profile: float = 1.0,
     settings: Settings = SETTINGS,
 ) -> AlternativeSet:
     """A1 e A2 para cada slice compatível, mais A3 (2K+1 no máximo).
 
+    ``request_id``: id do serviço pedido (único entre slices e inquilinos); por
+    omissão, ``state.fresh_id()``.
+
     ``profile``: perfil Milan do tipo do pedido na sua área, no instante (critérios).
     """
+    request_id = request_id or state.fresh_id()
+    if request_id in state.service_names:
+        raise ValueError(f"id do pedido já em uso no estado: {request_id} (usar state.fresh_id())")
     candidates = match(nest, state)
     try:
         sizing = reservation.sizing(nest, transport)
@@ -247,8 +255,8 @@ def for_modification(
         return AlternativeSet(nest, (), (), tuple(candidates), error=f"pedido impossível de dimensionar: {e}")
 
     alts: list[Alternative] = []
-    adjusted_own = target.model_copy(update={"nest": nest, "sizing": sizing})
-    adjusted = adjusted_own.model_copy(update={"sizing": resized(adjusted_own)})
+    adjusted_own = _slice_with(target, nest=nest, sizing=sizing)
+    adjusted = _slice_with(adjusted_own, sizing=resized(adjusted_own))
     after = state.replacing(adjusted)
     alts.append(Alternative(
         alt_id=f"ajustar:{target.slice_id}", kind=Kind.ADJUST, action="ajustar", host_id=target.slice_id,

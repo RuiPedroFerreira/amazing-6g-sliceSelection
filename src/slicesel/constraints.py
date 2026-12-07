@@ -185,7 +185,7 @@ def assess_new(
     nest: NEST,
     state: TwinState,
     twin: AnalyticTwin,
-    request_id: str = "req",
+    request_id: str | None = None,
     profile: float = 1.0,
     settings: Settings = SETTINGS,
     counterproposal: bool = True,

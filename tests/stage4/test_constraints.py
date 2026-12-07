@@ -139,3 +139,26 @@ def test_modification_counterproposal_gives_largest_change_and_minimum_deadline(
     assert 0 < v.proposed < 200
     ok = C.assess_modification(_modify(value=v.proposed), _mod_state(), twin, counterproposal=False)
     assert ok.feasible
+
+
+def test_request_ids_are_unique_across_slices_and_tenants(twin):
+    state = make_state([], cells=(1,))
+    first = C.assess_new(_embb(), state, twin)
+    after = next(a for a in first.alternatives.alternatives if a.alt_id == "A3").after
+    second = C.assess_new(_embb(), after, twin)  # antes: ValidationError "slice_id repetido"
+    assert second.alternatives.alternatives[-1].service_id == "req-2"
+    reuse = next(a for a in second.alternatives.alternatives if a.alt_id == "A1:req").after
+    assert reuse.service_names == {"req", "req-2"} and reuse.fresh_id() == "req-3"
+    with pytest.raises(ValueError, match="já em uso"):
+        A.for_new_service(_embb(), reuse, SHAPE, request_id="req-2")
+
+
+def test_tenant_id_cannot_repeat_a_slice_id():
+    from pydantic import ValidationError
+    from slicesel.twin.inventory import Tenant
+
+    host = make_slice("s01", cells=(1,))
+    other = make_slice("s02", cells=(1,))
+    guest = Tenant(tenant_id="s02", nest=make_nest(), sizing=host.sizing)
+    with pytest.raises(ValidationError, match="repetido"):
+        make_state([host.model_copy(update={"tenants": (guest,)}), other])
