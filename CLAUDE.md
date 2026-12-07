@@ -26,7 +26,7 @@ Princípio: **o LLM interpreta, o digital twin prevê, o MCDM decide.** O LLM nu
 3. **Digital twin leve** — estado sintético dos slices ativos: NEST de cada slice, carga temporal, KPIs, capacidade livre.
 4. **Matching** — NEST pedido vs slices ativos: gap de QoS e capacidade → gera as alternativas candidatas: A1 e A2 para cada slice compatível *k*, mais A3. Logo, há 2K+1 alternativas. Numa modificação: ajustar o slice alvo, migrar para outro slice ou criar um novo.
 5. **What-if + restrições rígidas** — o digital twin prevê os KPIs de cada alternativa; isolamento exigido, capacidade, área e janela eliminam as inviáveis. **Se nenhuma sobrar → contraproposta ao utilizador** (volta à etapa 1).
-6. **Decisão MCDM** — pesos AHP do operador ajustados pelas prioridades do intent, combinados com entropia (objetiva); ranking TOPSIS e VIKOR.
+6. **Decisão MCDM** — MAVT aditivo com âncoras do pedido e pesos AHP sobre melhorias de referência, ajustados pelo intent. TOPSIS e VIKOR entram na comparação e a entropia na sensibilidade (decisões da etapa 5).
 7. **Atuação** — PoC: pedido TMF921 / CAMARA simulado (mock). Futuro: OpenSlice.
 8. **Garantia** — KPIs por slice; violação de SLA atualiza o digital twin (etapa 3) e dispara nova decisão.
 
@@ -86,7 +86,7 @@ O NEST descreve requisitos de slice; o `IntentRequest` envolve-o e acrescenta o 
 
 ## Predefinições (propostas, confirmadas por omissão; podem ser revistas)
 
-- **Stack:** Python 3.11, numpy, pandas, pydantic, scikit-learn, pytest. TOPSIS, VIKOR, AHP e entropia implementados no projeto; os testes confirmam contra `pymcdm`.
+- **Stack:** Python 3.11, numpy, pandas, pydantic, scikit-learn, pytest. TOPSIS, VIKOR, AHP, MAVT e entropia na etapa 5, com testes analíticos e comparação com `pymcdm` nas convenções comuns.
 - **NEST (subconjunto NG.116):** tipo de slice (eMBB/URLLC/mMTC), débito DL/UL por dispositivo, latência, disponibilidade (`availability_pct`), n.º máximo de dispositivos, área, janela temporal, nível de isolamento, prioridade.
 - **Critérios MCDM (5, revisão externa):**
 
@@ -140,7 +140,7 @@ tests/
 2. `scripts/download_data.sh` + carregadores; testar acesso aos domínios.
 3. Digital twin analítico + gerador de cenários, incluindo zonas com nome (conjuntos de células) para a área descrita em texto.
 4. Matching, alternativas e restrições (incluindo a contraproposta).
-5. MCDM (AHP, entropia, pesos ajustados pelo intent, TOPSIS, VIKOR) com testes.
+5. MCDM com testes. Referência MAVT, pesos AHP ajustados pelo intent, comparação com TOPSIS e VIKOR e sensibilidade à entropia.
 6. Tradução: parser por regras, depois Ollama (`qwen2.5:14b`), para os dois tipos de intent; avaliar exatidão com ORION, CAIF e os intents gerados (conjunto de teste separado).
 7. Caso de estudo de ponta a ponta (notebook): um intent por alternativa, um de modificação e um sem alternativa viável.
 8. Digital twin aprendido (UdG/UPC) e comparação com o analítico (erro de previsão contra o estado "verdadeiro").
@@ -248,6 +248,36 @@ Postos de parte: SliceVision-F2I, NIT. DeepSlice só como baseline. Colosseum (>
    - **Custo:** mantém max(reserva, procura). Um A1 que ocupa reserva ociosa custa 0 PRB, o que está certo (a reserva já estava bloqueada); o consumo dessa folga aparece no risco do anfitrião.
 10. **Viés intencional do estado verdadeiro (mantém-se):** a cauda gama (p90/média 2,71 contra 2,30) é o ponto 8b; o corte da atividade URLLC no máximo do NEST é o ponto 4. Ficam declarados como fontes de erro do preditor, não como bugs.
 11. **Para a etapa 9 (registado, sem mudança agora):** sorteios do estado verdadeiro que dependem do número de serviços, janelas não filtradas na procura, teste congelado; sensibilidade do overhead de 14 %, dos tempos de implementação e de F.
+
+## Decisões da etapa 5 · Preferências e ranking
+
+**Referência PoC (opção 1).** Usar MAVT aditivo com escalas fixadas por pedido, antes de gerar as opções. O NEST de uma modificação é o NEST resultante da alteração pedida. Todos os candidatos do pedido usam as mesmas âncoras. Os valores seguintes são pressupostos da PoC, a rever com o operador. Foram escolhidos depois do diagnóstico das amplitudes da etapa 4 e antes da comparação de rankings. O cenário original continua a referência e a cobertura alargada é um caso de sensibilidade.
+
+### Escalas de valor
+
+Todas as colunas transformadas são benefícios em `[0,1]`. Nas fórmulas, `clip(x)` limita x a esse intervalo. Guardar os critérios brutos, as âncoras usadas, os valores transformados e as ocorrências fora das âncoras. Isto permite distinguir empates de preferência de igualdade física.
+
+| Critério | Âncora e função de valor |
+|---|---|
+| Adequação do QoS | Seja `x = qos_fit`, `L` a latência pedida e `T90` o p90 analítico do transporte saudável para o tipo e o número de células do pedido. Com fila nula, o p90 de F + T é F + T90. Para o pior sentido ativo, usar `h = (L − max(F nos sentidos ativos) − T90) / L`, com os parâmetros do preditor. A parte negativa conserva a escala de violação: para `x ≤ 0`, valor `(1+x)/2`. Para `x > 0` e `h > 0`, valor `clip(0,5 + x/(2h))`. Assim, o piso de −1 vale 0, cumprir exatamente o SLA vale 0,5 e a folga sem fila vale 1. Se `h ≤ 0`, o modelo não dispõe de folga positiva: conservar o ramo de violação e sinalizar qualquer `x > 0` como inconsistência do modelo antes do ranking. |
+| Recursos | Seja `B` a pegada nominal do serviço pedido em PRB equivalentes. Calcular `nominal_per_cell(NEST)` em DL/UL. Para `shared`, usar a procura nominal, pois a reserva explícita é zero. Para `logical/dedicated`, multiplicá-la pelo fator do dimensionamento nominal de cada sentido. Converter Mbps em PRB com as mesmas capacidades por sentido de `occupied_prb`, somar DL+UL e multiplicar pelo número de células do pedido. Usar `B = max(1 PRB equivalente, B)` como resolução mínima. Para o Δ PRB medido em todas as células tocadas pela ação, valor `clip((1 − ΔPRB/B)/2)`. Libertar B vale 1, variação zero vale 0,5 e consumir B vale 0. Custos superiores a B são possíveis em A2 e em modificações e ficam registados como saturação da escala. |
+| Risco para terceiros | O índice pertence aos serviços afetados. Fixar para todos os pedidos uma referência PoC de 0,05 de variação absoluta do índice. Interpolar linearmente entre os pares (Δ índice, valor) `(−1, 1), (−0,05, 0,9), (0, 0,5), (+0,05, 0,1), (+1, 0)`. Assim, uma redução recebe crédito e um aumento extremo continua distinguível de um aumento de 0,05. O ponto de 0,05 é um pressuposto de preferência da PoC, expresso na escala do índice que combina atraso do transporte e perda. |
+| Tempo | Valor `clip(1 − minutos/90)`. O prazo do pedido permanece na admissão. |
+| Isolamento | Para os níveis 2 a 7 usar, por ordem, `[0,00, 0,10, 0,45, 0,55, 0,90, 1,00]`. Em sensibilidade usar os seis valores equidistantes de 0 a 1. |
+
+### Pesos e comparações
+
+- **Pesos de referência.** O AHP compara o valor de melhorias completas, 0 → 1, nas escalas acima. A matriz recíproca de referência tem entradas iguais a 1, cinco pesos de 0,20 e CR = 0. Aplicar os multiplicadores do intent (normal 1,0, high 1,25, critical 1,5) e renormalizar. Registar o vetor final. O score MAVT é a soma ponderada dos valores fixos. Conservar estes pesos mesmo se uma coluna for constante no pedido. A hipótese de pesos iguais atribui o mesmo valor aos cinco swings completos. A influência observada depende da amplitude percorrida por cada critério.
+- **Controlo do efeito da escala.** Calcular MAVT sobre os valores fixos. Depois aplicar min–max por coluna aos mesmos valores, dentro do pedido, e repetir a soma ponderada com o mesmo vetor de pesos. Esta segunda soma mede o efeito da normalização relativa. Comparar **esta segunda soma, TOPSIS e VIKOR** sobre a mesma matriz relativa, os mesmos pesos e todas as alternativas viáveis. TOPSIS usa distância euclidiana aos ideais observados depois da ponderação. VIKOR usa as perdas relativas aos melhores valores e `v = 0,5`. As diferenças restantes incluem a agregação e, no VIKOR, a normalização própria de S e R. A normalização relativa cancela mudanças afins positivas de uma coluna, mas pode conservar efeitos de funções por troços e de saturação. A diferença direta entre o MAVT fixo e o TOPSIS/VIKOR convencional mede o efeito conjunto.
+- **Entropia só em sensibilidade.** Calcular por pedido sobre os benefícios fixos, antes do min–max. Para cada coluna não constante, usar proporções por soma, `0 log 0 = 0`, entropia normalizada por `log(m)` e informação `1 − E` (m alternativas). Coluna constante, incluindo toda zero, tem informação zero. Normalizar a informação entre critérios e repetir cada método com a média aritmética dos pesos do intent e dos pesos de entropia (mistura PoC 50/50). Assim varia apenas a ponderação dentro do mesmo método e escala. Se toda a matriz de valores for constante, devolver empate entre todas as viáveis. Com duas alternativas, o min–max daria a mesma informação a todas as colunas variáveis, razão para calcular a entropia antes desse passo.
+- **Sensibilidade às âncoras.** Repetir o MAVT de referência com as âncoras largas do diagnóstico, mantendo os pesos. Usar `(1+x)/2` para QoS, a capacidade nominal total DL+UL da área do cenário em PRB equivalentes como B na mesma fórmula de recursos e `(1−Δíndice)/2` para risco. Variar o espaçamento do isolamento separadamente. Reportar amplitudes, saturações, empates e mudanças da primeira escolha. Os resultados da comparação não servem para reajustar as âncoras desta execução.
+
+### Verificação e relatório
+
+- Usar as regras da etapa 4 para zero ou uma viável. Para a comparação com várias viáveis, identificar a dominância na matriz física original com a tolerância já usada na revisão (por coluna, `1e−9 × max(1, maior valor absoluto)`). Manter a matriz inteira no ranking para preservar a comparação com as mesmas opções. Usar essa tolerância relativa também para colunas constantes e empates numéricos em cada escala. Na matriz relativa, omitir as colunas constantes de todos os três cálculos e renormalizar os pesos ativos proporcionalmente. Se nenhuma coluna discriminar, há empate geral.
+- No VIKOR, valores menores de Q são preferíveis. Um termo normalizado S ou R com amplitude zero contribui zero para Q. Reportar os primeiros por Q e o conjunto de compromisso segundo a vantagem aceitável `DQ = 1/(m−1)` e a estabilidade (o primeiro por Q tem também o melhor S ou R). Com duas alternativas e amplitudes positivas em S e R, a vantagem de 1 exige o mesmo vencedor nos dois. Se falhar a vantagem, incluir todos os candidatos cuja diferença para o Q mínimo seja inferior a DQ, tratando a igualdade numérica com a tolerância definida acima. Se falhar apenas a estabilidade, incluir também todos os segundos classificados. Um empate no Q mínimo inclui todos os primeiros. Preservar empates e registar o motivo de um conjunto de compromisso múltiplo. [Definição de VIKOR e das condições de compromisso](https://doi.org/10.1016/j.ejor.2006.01.020)
+- Testar matriz AHP uniforme e recíproca não uniforme, sinais e pontos de mudança das escalas, invariância da ordem MAVT fixa à inclusão de uma opção com o mesmo pedido e pesos, dominância, colunas constantes, zeros, empates e VIKOR com dois candidatos. Comparar AHP, TOPSIS, VIKOR e entropia com `pymcdm 1.4.1` nos casos com convenções equivalentes e denominadores definidos. Para entropia, usar matrizes estritamente positivas com informação total positiva na comparação com a biblioteca. Confirmar por cálculo analítico que `[0, 0,5, 0,5]` tem entropia `ln(2)/ln(3)`.
+- No caso eMBB de downtown, carga média e seed 1, verificar A1:s04 entre os primeiros de todos os métodos de referência, com Q mínimo e incluído no compromisso VIKOR. Em carga média, reportar os dois cenários sobre os respetivos 99 pedidos e destacar os 39 e 57 pedidos com pelo menos duas alternativas físicas não dominadas. Esses números são denominadores de comparação, não valores de m para o VIKOR. Distinguir conjuntos de primeiros idênticos, sobrepostos e disjuntos, bem como a frequência de empates e de compromisso múltiplo. Terminar na etapa 5 e apresentar os testes e o relatório antes de passar à etapa seguinte.
 
 ## Questões em aberto (perguntar antes de assumir)
 
