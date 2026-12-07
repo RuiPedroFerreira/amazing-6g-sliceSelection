@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import brier_score_loss, roc_auc_score, roc_curve
 
 from slicesel.datasets import data_dir
 from slicesel.nest.schema import SliceType
@@ -17,9 +18,10 @@ from slicesel.twin.truth import HiddenParams, TruthModel
 
 ZONE = "Europe/Rome"
 START, TRAIN, VALID, TEST, END = (pd.Timestamp(f"2013-11-{day:02d}", tz=ZONE)
-                                  for day in (4, 5, 8, 9, 11))
+                                  for day in (4, 5, 7, 8, 11))
 LAG = pd.Timedelta(minutes=10)
 SEEDS = (1, 2, 3)
+NEW_SEED = 4
 DEPTHS = (1, 2, 3)
 
 
@@ -62,6 +64,8 @@ def telemetry(seed):
 
     rows = []
     for step, time in enumerate(pd.date_range(TRAIN, END, freq="h", inclusive="left")):
+        if seed == NEW_SEED and time < TEST:
+            continue
         previous = time - LAG
         level = ("low", "medium", "high")[np.searchsorted(cutoffs, city.at[previous])]
         forecast = snapshot(time, previous, level)
@@ -79,24 +83,88 @@ def telemetry(seed):
                                  seed=seed, service=name, slice_type=service.nest.slice_type.value, load=level,
                                  **x.loc[name].to_dict(), target_ms=service.nest.latency_ms, outcome=outcome,
                                  true_p90=actual.latency_p90_ms, true_violation=actual.violation,
-                                 analytic_p90=prediction.latency_p90_ms, analytic_violation=prediction.violation))
+                                 analytic_risk=prediction.p_violation, analytic_p90=prediction.latency_p90_ms,
+                                 analytic_violation=prediction.violation))
     return pd.DataFrame(rows)
 
 
 def select_model(train, validation):
     healthy = validation.outcome.eq("finite")
-    scores = {}
+    delay_scores, risk_scores = {}, {}
     for depth in DEPTHS:
         model = LearnedTwin.fit(train, depth)
         conditional = model.delay.predict(validation.loc[healthy, FEATURES])
-        scores[depth] = float(np.mean(np.abs(conditional - validation.loc[healthy, "true_p90"])))
-    depth = min(scores, key=scores.get)
-    return LearnedTwin.fit(pd.concat([train, validation]), depth), depth, scores
+        delay_scores[depth] = float(np.mean(np.abs(conditional - validation.loc[healthy, "true_p90"])))
+        probabilities = model.violation_probability(validation, validation.target_ms)
+        risk_scores[depth] = brier_score_loss(validation.true_violation, probabilities, pos_label=True)
+    depth = min(delay_scores, key=delay_scores.get)
+    risk_depth = min(risk_scores, key=risk_scores.get)
+    print("Validation MAE by depth:", delay_scores, "selected:", depth)
+    print("Validation Brier score by depth:", risk_scores, "selected:", risk_depth)
+    return LearnedTwin.fit(pd.concat([train, validation]), depth, risk_depth)
+
+
+def paired_finite(rows):
+    return rows.outcome.eq("finite") & np.isfinite(rows.analytic_p90) & np.isfinite(rows.learned_p90)
+
+
+def mae_difference(rows):
+    """Paired percentile bootstrap. Draw hours with replacement, retaining all services in each hour."""
+    data = rows.loc[paired_finite(rows)]
+    delta = (data.learned_p90 - data.true_p90).abs() - (data.analytic_p90 - data.true_p90).abs()
+    hours = delta.groupby(data.time).agg(["sum", "count"]).reindex(rows.time.unique(), fill_value=0)
+    if not hours["count"].sum():
+        return (np.nan,) * 3
+    draws = np.random.default_rng(8).integers(len(hours), size=(10000, len(hours)))
+    counts = hours["count"].to_numpy()[draws].sum(axis=1)
+    sums = hours["sum"].to_numpy()[draws].sum(axis=1)
+    return delta.mean(), *np.quantile(sums[counts > 0] / counts[counts > 0], [.025, .975])
+
+
+def risk_results(rows, cohort):
+    summaries, curves = [], []
+    for population, sample in (("all", rows), ("finite", rows[rows.outcome.eq("finite")])):
+        y = sample.true_violation
+        for engine in ("analytic", "learned"):
+            p = sample[engine + "_risk"]
+            key = dict(cohort=cohort, population=population, engine=engine)
+            auc = np.nan
+            if y.nunique() == 2:
+                auc = roc_auc_score(y, p)
+                fpr, tpr, cut = roc_curve(y, p)
+                curves.extend(dict(**key, threshold=c, fpr=f, tpr=t)
+                              for c, f, t in zip(cut, fpr, tpr, strict=True))
+            summaries.append(dict(**key, n=len(y), violations=int(y.sum()), roc_auc=auc,
+                                  brier=brier_score_loss(y, p, pos_label=True) if len(y) else np.nan))
+    return summaries, curves
+
+
+def plot_roc(curves, output):
+    from matplotlib.figure import Figure
+
+    fig = Figure(figsize=(8, 6), layout="constrained")
+    axes = fig.subplots(2, 2, sharex=True, sharey=True)
+    for row, cohort in enumerate(("known", "new")):
+        for col, population in enumerate(("all", "finite")):
+            ax = axes[row, col]
+            ax.plot([0, 1], [0, 1], color="0.7", linestyle=":", linewidth=1)
+            part = curves[(curves.cohort == cohort) & (curves.population == population)]
+            for name, points in part.groupby("engine"):
+                ax.plot(points.fpr, points.tpr, label=name.capitalize())
+            ax.set_title(("Training inventories" if cohort == "known" else "New inventory")
+                         + (" · all events" if population == "all" else " · finite delay"))
+            if col == 0:
+                ax.set_ylabel("True positive rate")
+            if row == 1:
+                ax.set_xlabel("False positive rate")
+            ax.set(xlim=(0, 1), ylim=(0, 1.02))
+    axes[0, 0].legend(loc="lower right")
+    fig.savefig(output / "roc.png", dpi=150)
 
 
 def metrics(rows):
     # Both twins get the same denominator, even when only one predicts infinite latency.
-    finite = rows.outcome.eq("finite") & np.isfinite(rows.analytic_p90) & np.isfinite(rows.learned_p90)
+    finite = paired_finite(rows)
     result = []
     for engine in ("analytic", "learned"):
         errors = rows.loc[finite, engine + "_p90"] - rows.loc[finite, "true_p90"]
@@ -116,32 +184,46 @@ def compare(history, output):
         raise ValueError("The demand estimate must come from the preceding ten-minute interval")
     if not history.split.eq(times.map(split_at)).all():
         raise ValueError("Every observation must belong to its predeclared time block")
+    if "analytic_risk" not in history or set(history.seed) != {*SEEDS, NEW_SEED}:
+        raise ValueError("Regenerate telemetry with analytic risk scores and the held-out inventory")
+    if history.loc[history.seed.eq(NEW_SEED), "split"].ne("test").any():
+        raise ValueError("The held-out inventory may only appear at test time")
     train, validation, test = (history[history.split == s] for s in ("train", "validation", "test"))
-    model, depth, scores = select_model(train, validation)
+    model = select_model(train, validation)
     with (output / "learned-twin.pkl").open("wb") as file:
         pickle.dump(model, file)
     test = test.join(model.predict_rows(test, test.target_ms))
     test.to_csv(output / "test-pairs.csv.gz", index=False)
-    summary = []
-    groups = [("all", test), *test.groupby("slice_type")]
-    for load in scenarios.LEVELS:
-        group = test[test.load == load]
-        groups.append((load, group))
-        for kind in SliceType:
-            groups.append((f"{kind.value} / {load}", group[group.slice_type == kind.value]))
-    for label, group in groups:
-        summary.extend(dict(group=label, **row) for row in metrics(group))
+    summary, risks, curves, intervals = [], [], [], []
+    for cohort, sample in (("known", test[test.seed.isin(SEEDS)]), ("new", test[test.seed == NEW_SEED])):
+        risk, roc = risk_results(sample, cohort)
+        risks.extend(risk)
+        curves.extend(roc)
+        delta, lo, hi = mae_difference(sample)
+        intervals.append(dict(cohort=cohort, delta_mae_ms=delta, lower95=lo, upper95=hi))
+        groups = [("all", sample), *sample.groupby("slice_type")]
+        for load in scenarios.LEVELS:
+            group = sample[sample.load == load]
+            groups.append((load, group))
+            for kind in SliceType:
+                groups.append((f"{kind.value} / {load}", group[group.slice_type == kind.value]))
+        for label, group in groups:
+            summary.extend(dict(cohort=cohort, group=label, **row) for row in metrics(group))
+    pd.DataFrame(risks).to_csv(output / "risk.csv", index=False)
+    curves = pd.DataFrame(curves, columns=["cohort", "population", "engine", "threshold", "fpr", "tpr"])
+    curves.to_csv(output / "roc.csv", index=False)
+    plot_roc(curves, output)
+    pd.DataFrame(intervals).to_csv(output / "mae-intervals.csv", index=False)
     summary = pd.DataFrame(summary)
     summary.to_csv(output / "comparison.csv", index=False)
     print("Inventory observations by partition:\n", history.groupby("split").size().to_string())
-    print("Validation MAE by tree depth:", scores, "selected:", depth)
     print(summary.to_string(index=False))
     print("Observed vs predicted outcome:\n", pd.crosstab(test.outcome, test.learned_outcome).to_string())
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=data_dir() / "processed/stage8")
+    parser.add_argument("--output", type=Path, default=data_dir() / "processed/stage8-revised")
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--reuse-telemetry", action="store_true")
     args = parser.parse_args()
@@ -151,6 +233,6 @@ if __name__ == "__main__":
         frame = pd.read_csv(file)
     else:
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            frame = pd.concat(pool.map(telemetry, SEEDS), ignore_index=True)
+            frame = pd.concat(pool.map(telemetry, (*SEEDS, NEW_SEED)), ignore_index=True)
         frame.to_csv(file, index=False)
     compare(frame, args.output)

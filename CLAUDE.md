@@ -40,7 +40,7 @@ Cada etapa deve ser um módulo com interface clara, para poder correr mais tarde
 | Ambiente | Python 3.11 gerido com **uv** (`uv run pytest`) |
 | LLM (etapa 2) | Interface plugável com dois motores: **Ollama local** (`qwen2.5:14b`, via `http://localhost:11434`, temperatura 0) e **API da Anthropic** (modelo fixado por ID, `effort` fixo e saída com esquema JSON; os modelos atuais recusam `temperature`, por isso as saídas não são garantidamente idênticas entre execuções). O tradutor por regras serve de fallback e de baseline. Motor de referência: `claude-sonnet-5-5` (`effort=medium`) com as regras como recurso, por decisão operacional sobre os 71 pedidos de desenvolvimento. A terceira família independente pode rever a escolha. Pressuposto declarado: com a API, os intents saem da infraestrutura do operador. A chave da API fica fora do repositório, em `~/.config/slicesel/anthropic_api_key` (permissões 600) ou na variável `SLICESEL_ANTHROPIC_API_KEY`; nunca em `ANTHROPIC_API_KEY`, que o Claude Code também lê. As respostas do modelo guardam-se com o resultado da avaliação |
 | Dados | Se os domínios não forem acessíveis daqui, o Rui descarrega noutro ambiente e copia para `data/raw/`. `scripts/download_data.sh` tem modo manual: se o ficheiro já existir, só verifica o SHA-256 contra `data/MANIFEST.csv` (fonte, URL, data, checksum, licença) |
-| Digital twin | **Dois modelos, comparados**: analítico (capacidade por célula + fila para atraso, com percentis) e aprendido (regressor gradient boosting treinado no dataset UdG/UPC) |
+| Digital twin | **Dois modelos, comparados**: analítico (capacidade por célula + fila para atraso, com percentis) e aprendido (gradient boosting treinado com telemetria simulada, com previsões de atraso e risco de violação do SLA) |
 | Repositório | Este (`RuiPedroFerreira/amazing-6g-sliceSelection`) |
 
 ## Dois tipos de intent (corrige o desenho inicial)
@@ -143,7 +143,7 @@ tests/
 5. MCDM com testes. Referência MAVT, pesos AHP ajustados pelo intent, comparação com TOPSIS e VIKOR e sensibilidade à entropia.
 6. Tradução: parser por regras, depois Ollama (`qwen2.5:14b`) e API da Anthropic, para os dois tipos de intent; avaliar exatidão com ORION, CAIF e os intents gerados (conjunto de teste separado).
 7. Caso de estudo de ponta a ponta (notebook): um intent por alternativa, um de modificação e um sem alternativa viável.
-8. Digital twin aprendido (UdG/UPC) e comparação com o analítico (erro de previsão contra o estado "verdadeiro").
+8. Digital twin aprendido com telemetria simulada e comparação temporal com o analítico em atraso e risco de violação.
 9. Validação: simulação sequencial contra as baselines (criar sempre, reutilizar sempre, regras, só-LLM), conjunto rotulado por especialistas, sensibilidade dos pesos, TOPSIS vs VIKOR (Spearman).
 
 ## Fontes de dados
@@ -155,7 +155,7 @@ tests/
 | BINS | 1–2 | https://doi.org/10.6084/m9.figshare.27311538 (README do GitHub aponta para 27302643) | CC0 (indicado no figshare 27311538) | Opcional; usar o registo 27311538 |
 | GSMA NG.116 v10 + gsma-gst | 2–3 | https://www.gsma.com/newsroom/wp-content/uploads//NG.116-v10.0.pdf · https://github.com/5g-ridersonthestorm/gsma-gst | público / Apache-2.0 | O repo segue a v3.0: atualizar atributos |
 | CAMARA NetworkSliceBooking | 1, 7 | https://github.com/camaraproject/NetworkSliceBooking | Apache-2.0 | Esquema do pedido |
-| Slicing UdG/UPC | 3, 5, 8 | https://zenodo.org/records/10610616 | CC BY 4.0 | Atraso/jitter/perda por fluxo; só transporte; treino do twin aprendido |
+| Slicing UdG/UPC | 3, 5, 8 | https://zenodo.org/records/10610616 | CC BY 4.0 | Atraso/jitter/perda por fluxo; só transporte; amostragem pelo simulador que produz a telemetria |
 | Milan Telecom Italia | 3 | https://doi.org/10.7910/DVN/EGZHFV | ODbL | Carga por célula, 10 min, 2013 |
 | Milan pós-processado | — (secundário) | https://zenodo.org/record/14012611 (redireciona para 14012612) | CC BY 4.0 (confirmar no 14012612) | Só uma estação base (bsId 1), capacidade constante e valores negativos em `rawAct*`. **Não serve para calibrar capacidade.** Fica o carregador; não entra na etapa 3. A capacidade por célula é um pressuposto PoC declarado |
 
@@ -279,7 +279,13 @@ Todas as colunas transformadas são benefícios em `[0,1]`. Nas fórmulas, `clip
 - Testar matriz AHP uniforme e recíproca não uniforme, sinais e pontos de mudança das escalas, invariância da ordem MAVT fixa à inclusão de uma opção com o mesmo pedido e pesos, dominância, colunas constantes, zeros, empates e VIKOR com dois candidatos. Comparar AHP, TOPSIS, VIKOR e entropia com `pymcdm 1.4.1` nos casos com convenções equivalentes e denominadores definidos. Para entropia, usar matrizes estritamente positivas com informação total positiva na comparação com a biblioteca. Confirmar por cálculo analítico que `[0, 0,5, 0,5]` tem entropia `ln(2)/ln(3)`.
 - No caso eMBB de downtown, carga média e seed 1, verificar A1:s04 entre os primeiros de todos os métodos de referência, com Q mínimo e incluído no compromisso VIKOR. Em carga média, reportar os dois cenários sobre os respetivos 99 pedidos e destacar os 39 e 57 pedidos com pelo menos duas alternativas físicas não dominadas. Esses números são denominadores de comparação, não valores de m para o VIKOR. Distinguir conjuntos de primeiros idênticos, sobrepostos e disjuntos, bem como a frequência de empates e de compromisso múltiplo. Terminar na etapa 5 e apresentar os testes e o relatório antes de passar à etapa seguinte.
 
+## Decisões da etapa 8 · Twin aprendido
+
+- Treinar com observações horárias dos serviços no estado verdadeiro simulado. Para ambos os twins, estimar a atividade e o fundo a partir do intervalo anterior de dez minutos. O alvo de atraso é o p90 fim a fim no pior sentido ativo. A perda total em qualquer célula viola o SLA, mesmo quando o p90 agregado é finito.
+- Conservar o estimador pontual do atraso e o classificador de perda/saturação. Acrescentar um classificador binário para a probabilidade de violação fim a fim, incluindo violações com p90 finito. Recebe as entradas ex ante e o limite de latência do serviço. Escolher separadamente as profundidades pelo MAE e pelo Brier na validação. Comparar a probabilidade com o índice aditivo de transporte e perda do analítico, usando Brier e ROC no mesmo evento observado e nos mesmos casos. Medir também o subconjunto com atraso finito e sem perda.
+- Na revisão, usar 4 de novembro de 2013 para calibração inicial, 5–6 para treino, 7 para validação e 8–10 (sexta a domingo) para teste, em hora de Milão. Reajustar em treino + validação. Avaliar separadamente os inventários 1–3 e o inventário 4, reservado para teste. Os tercis de segunda-feira definem bandas horárias de carga para este relatório. Os percentis 10/50/90 continuam a definir os instantes dos cenários da etapa 3.
+- Quantificar a incerteza da diferença emparelhada de MAE por bootstrap de horas inteiras. A validação usa a mesma semana simulada da versão anterior. O twin analítico continua a servir a admissão e o ranking.
+
 ## Questões em aberto (perguntar antes de assumir)
 
 - Quem rotula os 20–30 cenários de especialistas, e quando.
-- **Etapa 8 (twin aprendido):** sem relação carga → atraso no UdG/UPC, o twin aprendido já não pode ser treinado nele para prever o atraso. Proposta a decidir na etapa 8: treiná-lo com **histórico de telemetria do estado verdadeiro** (carga, ocupação de PRB, tipo de slice, hora → p90), com separação temporal entre treino e teste, como faria um operador. Não é circular: aprende com observações, não com a fórmula do analítico.

@@ -22,7 +22,7 @@ Open the [executed notebook](notebooks/stage7-slice-decisions.ipynb) to inspect 
 
 ## Stage 8 learned twin
 
-Run `uv run python scripts/stage8_report.py` with the processed Milan and UdG data to train the learned twin and compare it with the analytic predictor on held-out hours. The command saves the fitted model and paired predictions under `data/processed/stage8/`. [Evaluation and results](reports/etapa-8.md)
+Run `uv run python scripts/stage8_report.py` with the processed Milan and UdG data to train the learned twin and compare it with the analytic predictor on held-out hours. The command saves the fitted model, paired predictions, risk scores and ROC curves under `data/processed/stage8-revised/`. [Evaluation and results](reports/etapa-8.md)
 
 ## Dados
 

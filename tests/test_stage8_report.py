@@ -45,3 +45,32 @@ def test_paired_delay_errors_and_all_sla_outcomes(report):
     assert analytic["missed"] == learned["missed"] == 2
     assert analytic["false_alarms"] == 1 and learned["false_alarms"] == 0
     assert analytic["saturation"] == analytic["losses"] == 1
+
+
+def test_unseen_network_cannot_enter_training(report, tmp_path):
+    t = report.TRAIN
+    rows = pd.DataFrame([dict(time=t.isoformat(), feature_time=(t-report.LAG).isoformat(),
+                              split="train", service="s1", seed=seed, analytic_risk=.1)
+                         for seed in (*report.SEEDS, report.NEW_SEED)])
+    with pytest.raises(ValueError, match="only appear at test"):
+        report.compare(rows, tmp_path)
+
+
+def test_risk_scores_cover_finite_violations_and_single_class_subgroups(report):
+    rows = pd.DataFrame(dict(outcome=["finite", "finite", "saturation"],
+                             true_violation=[True, False, True],
+                             analytic_risk=[.2, .8, 1.], learned_risk=[.9, .1, 1.]))
+    results, curves = report.risk_results(rows, "known")
+    finite = [r for r in results if r["population"] == "finite"]
+    assert [r["roc_auc"] for r in finite] == [0., 1.]
+    assert [r["brier"] for r in finite] == pytest.approx([.64, .01])
+    assert {pt["population"] for pt in curves} == {"all", "finite"}
+    results, curves = report.risk_results(rows.iloc[[2]], "new")
+    assert not curves
+    assert all(np.isnan(r["roc_auc"]) for r in results)
+
+
+def test_bootstrap_pools_unequal_hours_in_pairs(report):
+    rows = pd.DataFrame(dict(time=[1, 1, 1, 2], outcome="finite", true_p90=10.,
+                             analytic_p90=10., learned_p90=[11., 11., 11., 13.]))
+    assert report.mae_difference(rows) == pytest.approx((1.5, 1., 3.))

@@ -996,6 +996,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "matplotlib" },
     { name = "pymcdm" },
     { name = "pytest" },
 ]
@@ -1016,6 +1017,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "pymcdm" },
     { name = "pytest" },
 ]
