@@ -272,24 +272,65 @@ def _with(nest: NEST, **fields) -> NEST:
     return NEST.model_validate({**dict(nest), **fields})
 
 
+def _relax_rates(nest: NEST, feasible: Callable[[NEST], tuple[str, ...]]) -> Relaxation:
+    requested = (nest.dl_throughput_mbps, nest.ul_throughput_mbps)
+    upper = (min(requested[0], NOMINAL_CELL.dl_capacity_mbps),
+             min(requested[1], NOMINAL_CELL.ul_capacity_mbps))
+    dimension = "débito por dispositivo (DL, UL) Mbps"
+
+    def admitted(pair):
+        return feasible(_with(nest, dl_throughput_mbps=pair[0], ul_throughput_mbps=pair[1]))
+
+    def maximize(axis, pair, lower):
+        def at(value):
+            return (value, pair[1]) if axis == 0 else (pair[0], value)
+
+        value = _bisect_max(lambda x: bool(admitted(at(x))), lower, upper[axis], 1e-3 * upper[axis])
+        return at(value) if value is not None else None
+
+    pair = upper
+    if not admitted(pair):
+        # Keep the other requested direction intact, including a zero-traffic direction.
+        options = []
+        for axis in (0, 1):
+            other = 1 - axis
+            if upper[axis] > 0 and upper[other] == requested[other]:
+                option = maximize(axis, requested, min(1e-9, 1e-3 * upper[axis]))
+                if option is not None:
+                    options.append((option[axis] / requested[axis], option))
+        if options:
+            # Smallest fractional concession when either single-direction change works.
+            pair = max(options, key=lambda entry: entry[0])[1]
+        else:
+            # Both directions must change. Start with a common feasible fraction of
+            # their individual caps, then recover any unused headroom, DL followed by UL.
+            def scaled(fraction):
+                return upper[0] * fraction, upper[1] * fraction
+
+            fraction = _bisect_max(lambda x: bool(admitted(scaled(x))), 1e-12, 1.0, 1e-3)
+            if fraction is None:
+                return Relaxation(dimension, requested, None, ())
+            pair = scaled(fraction)
+            for axis in (0, 1):
+                pair = maximize(axis, pair, pair[axis])
+
+    # Clean up floating-point noise only in changed rates. Admit the exact pair
+    # that the caller receives, including when rounding would cross a boundary.
+    rounded = tuple(v if v == original else min(original, float(f"{v:.12g}"))
+                    for v, original in zip(pair, requested))
+    ids = admitted(rounded)
+    if ids:
+        return Relaxation(dimension, requested, rounded, ids)
+    return Relaxation(dimension, requested, pair, admitted(pair))
+
+
 def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: AlternativeSet) -> tuple[Relaxation, ...]:
     """Relaxa uma dimensão de cada vez: débito, dispositivos, latência, área."""
 
     def feasible(n: NEST) -> tuple[str, ...]:
         return _feasible_ids(build(n), None)
 
-    out = []
-    # débito por dispositivo (DL e UL na mesma proporção)
-    caps = (NOMINAL_CELL.dl_capacity_mbps, NOMINAL_CELL.ul_capacity_mbps)
-    rates = (nest.dl_throughput_mbps, nest.ul_throughput_mbps)
-    max_fraction = min([1.0] + [cap / rate for cap, rate in zip(caps, rates) if rate > 0])
-    f = _bisect_max(lambda x: bool(feasible(_with(nest, dl_throughput_mbps=nest.dl_throughput_mbps * x,
-                                                  ul_throughput_mbps=nest.ul_throughput_mbps * x))),
-                    1e-3 * max_fraction, max_fraction, 1e-3 * max_fraction)
-    tp = None if f is None else (nest.dl_throughput_mbps * f, nest.ul_throughput_mbps * f)
-    out.append(Relaxation("débito por dispositivo (DL, UL) Mbps",
-                          (nest.dl_throughput_mbps, nest.ul_throughput_mbps), tp,
-                          () if tp is None else feasible(_with(nest, dl_throughput_mbps=tp[0], ul_throughput_mbps=tp[1]))))
+    out = [_relax_rates(nest, feasible)]
     # n.º de dispositivos (inteiro)
     d = _bisect_max(lambda x: bool(feasible(_with(nest, max_devices=max(1, int(x))))), 1, nest.max_devices, 1.0)
     dev = None if d is None else max(1, int(d))

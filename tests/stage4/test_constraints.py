@@ -224,6 +224,39 @@ def test_impossible_peak_for_one_device_is_rejected_and_renegotiated(twin, direc
     assert tp.feasible and max(tp.proposed) == pytest.approx(limit)
 
 
+@pytest.mark.parametrize("dl,ul,expected", [
+    (800, 50, (CAP, 50)), (40, 200, (40, config.CellConfig().ul_capacity_mbps)),
+    (800, 200, (CAP, config.CellConfig().ul_capacity_mbps)),
+])
+def test_counterproposal_caps_only_the_blocking_peaks(twin, dl, ul, expected):
+    cells = tuple(range(1, 10))
+    request = make_nest(cells=cells, devices=1, dl=dl, ul=ul)
+    state = make_state([], cells=cells)
+    a = C.assess_new(request, state, twin)
+    proposal = next(r for r in a.counterproposal if r.dimension.startswith("débito"))
+    assert proposal.proposed == pytest.approx(expected)
+    revised = C._with(request, dl_throughput_mbps=proposal.proposed[0], ul_throughput_mbps=proposal.proposed[1])
+    assert C.assess_new(revised, state, twin, counterproposal=False).feasible == proposal.feasible == ("A3",)
+
+
+@pytest.mark.parametrize("dl,ul,blocking", [(60, 2, "dl"), (2, 60, "ul"), (60, 60, "both")])
+def test_counterproposal_uses_admission_below_peak_caps(twin, dl, ul, blocking):
+    request = make_nest(slice_type="URLLC", cells=(1,), devices=12, dl=dl, ul=ul, latency=20)
+    state = make_state([], cells=(1,))
+    a = C.assess_new(request, state, twin)
+    proposal = next(r for r in a.counterproposal if r.dimension.startswith("débito"))
+    new_dl, new_ul = proposal.proposed
+    assert (new_dl == dl) == (blocking == "ul")
+    assert (new_ul == ul) == (blocking == "dl")
+    assert 0 < new_dl <= dl and 0 < new_ul <= ul
+    revised = C._with(request, dl_throughput_mbps=new_dl, ul_throughput_mbps=new_ul)
+    assert C.assess_new(revised, state, twin, counterproposal=False).feasible == proposal.feasible == ("A3",)
+    if blocking == "both":
+        # Each direction is at its own admission boundary, within the bisection tolerance.
+        for change in ({"dl_throughput_mbps": new_dl + 0.1}, {"ul_throughput_mbps": new_ul + 0.1}):
+            assert not C.assess_new(C._with(revised, **change), state, twin, counterproposal=False).feasible
+
+
 def test_risk_on_tenant_adjustment_includes_host_and_siblings_and_excludes_target(twin):
     from dataclasses import replace
     from unittest.mock import Mock
