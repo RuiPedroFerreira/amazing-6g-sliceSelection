@@ -64,7 +64,7 @@ def telemetry(seed):
 
     rows = []
     for step, time in enumerate(pd.date_range(TRAIN, END, freq="h", inclusive="left")):
-        if seed == NEW_SEED and time < TEST:
+        if seed not in SEEDS and time < TEST:
             continue
         previous = time - LAG
         level = ("low", "medium", "high")[np.searchsorted(cutoffs, city.at[previous])]
