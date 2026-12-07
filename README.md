@@ -24,6 +24,10 @@ Open the [executed notebook](notebooks/stage7-slice-decisions.ipynb) to inspect 
 
 Run `uv run python scripts/stage8_report.py` with the processed Milan and UdG data to train the learned twin and compare it with the analytic predictor on held-out hours. The command saves the fitted model, paired predictions, risk scores and ROC curves under `data/processed/stage8-revised/`. [Evaluation and results](reports/etapa-8.md)
 
+## Stage 9 training diversity sensitivity
+
+Run `uv run python scripts/stage9_diversity.py` to compare training on three, six and eight inventories against the same five unseen networks. [Protocol and results](reports/etapa-9-diversity.md)
+
 ## Dados
 
 Os datasets ficam em `data/`, fora do Git. A origem, a data, o SHA-256 e a licença de cada ficheiro descarregado são registados em `data/MANIFEST.csv`.
