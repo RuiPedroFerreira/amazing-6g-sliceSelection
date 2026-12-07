@@ -16,6 +16,10 @@ echo 'Increase uplink throughput by 8% on slice s07 in cell 501 within 12 minute
 
 Stage 7 uses Sonnet 5.5 with rules fallback. Select it with `--engine api-auto` to send the request to the Anthropic API. Configure `SLICESEL_ANTHROPIC_API_KEY` or the project key file. The CLI defaults to local translation. The response identifies the translator that supplied the result. Use `--engine rules` for the deterministic baseline or `--engine ollama` for the local model. [Stage 6 evaluation](reports/etapa-6.md)
 
+## Stage 7 case study
+
+Open the [executed notebook](notebooks/stage7-slice-decisions.ipynb) to inspect five English requests, their translations, admission and ranking results, and simulated actuation. From the project root, run `uv run --group notebook jupyter execute notebooks/stage7-slice-decisions.ipynb` to recompute the decisions using the processed Milan and UdG data. The default execution reads the [recorded Sonnet translations](notebooks/stage7-translations.json). Set `LIVE = True` in the notebook to repeat the five API translations.
+
 ## Dados
 
 Os datasets ficam em `data/`, fora do Git. A origem, a data, o SHA-256 e a licença de cada ficheiro descarregado são registados em `data/MANIFEST.csv`.

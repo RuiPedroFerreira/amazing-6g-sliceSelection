@@ -87,7 +87,7 @@ Results: [admission briefs](etapa6-admission-v2/) · [development field counts](
 
 Commit `cb02c75` added a second engine that calls the Anthropic API with the same prompts, schema and routing; only the model call changes. The current models refuse sampling parameters, so the API runs with a fixed `effort` (medium) and no temperature. The schema sent to the API has its references expanded and the constraints it does not accept removed; pydantic still validates the full schema. The server-side model fallback was enabled. The saved traces contain no server-side fallback event. Each result now stores the returned values, the raw model responses and the time per request.
 
-The 59 development requests and the 12 admission briefs were run once per engine and mode on 7 December 2026: `claude-opus-5-5` and `claude-sonnet-5-5` through the API, `qwen2.5:14b` through local Ollama (digest `7cdf5a0187d5`), and the rules. **None of these 71 requests is held out**: the development set and the briefs both guided changes to the translator. The table describes the engines; the choice of the reference engine is left to a third family written and labelled before running any model.
+The 59 development requests and the 12 admission briefs were run once per engine and mode on 7 December 2026: `claude-opus-5-5` and `claude-sonnet-5-5` through the API, `qwen2.5:14b` through local Ollama (digest `7cdf5a0187d5`), and the rules. **None of these 71 requests is held out**: the development set and the briefs both guided changes to the translator. The table is descriptive. Independent validation uses a third family written and labelled before running the models.
 
 | All labelled fields correct | Requests | Rules | Qwen | Qwen auto | Sonnet 5.5 | Sonnet 5.5 auto | Opus 5.5 | Opus 5.5 auto |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -108,7 +108,7 @@ The 59 development requests and the 12 admission briefs were run once per engine
 - **Run-to-run variation.** The standalone and automatic runs differed on the final evaluated values in one request for Sonnet and three for Opus. The recorded model responses differed on six and nine requests respectively after parsing their JSON. Opus automatic mode used the rules on ORION 41. The two Qwen runs in the same server session agreed on all 71 requests at both levels.
 - **Privacy:** with the API engine the requests leave the operator's infrastructure (declared assumption in CLAUDE.md). The stored results contain the model's JSON outputs and per-field scores, not the ORION request texts.
 
-ORION checks the request kind and service class, and CAIF checks the annotated change fields. The 36 fully labelled cases are the generated requests and admission briefs. The reference engine will be selected on independently authored requests. [Recorded responses](etapa6-api/) · [Independent evaluation protocol](../scripts/evaluation/stage6-independent-family.md)
+ORION checks the request kind and service class, and CAIF checks the annotated change fields. The 36 fully labelled cases are the generated requests and admission briefs. The operational selection for stage 7 is recorded below. [Recorded responses](etapa6-api/) · [Independent evaluation protocol](../scripts/evaluation/stage6-independent-family.md)
 
 ### Development check after the identifier and priority corrections
 
