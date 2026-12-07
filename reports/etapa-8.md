@@ -1,6 +1,6 @@
 # Stage 8 · Learned digital twin
 
-The analytic twin remains the operational predictor. The learned twin now emits the probability of an end-to-end SLA violation for each service. Its overall Brier score was lower on both the original inventories and a new inventory. The analytic transport risk index had higher ROC AUC in both cohorts, including when evaluation was restricted to services with finite observed delay. Paired delay errors were indistinguishable at the precision of this experiment.
+The analytic twin remains the operational predictor. In the original test the learned twin had lower overall Brier error on the known inventories, with a paired hourly interval excluding zero. On the first unseen inventory (seed 4), only the AUC difference excluded zero, favouring the analytic twin. Four additional unseen inventories also favoured the analytic twin in mean ROC AUC, 0.872 versus 0.803, with each network weighted equally. Their mean Brier difference was small and its interval included zero.
 
 ## What was observed and what was available at prediction time
 
@@ -21,7 +21,7 @@ The background scale, mean activity and city-load cutoffs used Monday 4 November
 
 The new inventory had 11 services and its own hidden network parameters. We used it only for scoring. The other three inventories retained the same 31 services and hidden parameters across all partitions. Their results describe future hours on known networks, where combinations of service features can identify a service even without an explicit ID. Seed 4 measures transfer to one new simulated network exposed to the same city traffic and calendar hours. Friday previously served as validation and earlier reports examined the weekend. This revision reuses that week of traffic.
 
-Monday's lower and upper tertiles of lagged city internet activity (672,822 and 953,361 in trace units) divide all hours into load bands. Stage 3 used representative instants at the 10th, 50th and 90th percentiles. Friday contributed nine high-load hours, giving 279 test observations on the known inventories and 99 on the new inventory. There were no test losses, so total-loss detection remains unmeasured.
+Monday's lower and upper tertiles of lagged city internet activity (672,822 and 953,361 in trace units) divide all hours into load bands. Stage 3 used representative instants at the 10th, 50th and 90th percentiles. Friday contributed nine high-load hours, giving 279 test observations on the known inventories and 99 on the new inventory. There were no observed total losses in seeds 1–4. The extension below observed one in seed 5.
 
 ## Probability of SLA violation
 
@@ -37,6 +37,17 @@ The analytic comparator is the existing additive transport and total-loss index 
 | Known inventories | Finite, no loss | 74 / 2,195 | 0.03083 | 0.03075 | 0.828 | 0.792 |
 | New inventory | All | 37 / 792 | 0.02532 | 0.02314 | 0.915 | 0.883 |
 | New inventory | Finite, no loss | 19 / 774 | 0.02184 | 0.02202 | 0.836 | 0.773 |
+
+Differences below are learned minus analytic. We used 10,000 paired bootstrap draws of the 72 test hours (seed 8), with all services and networks at each drawn hour kept together. Intervals describe variation across resampled hours conditional on these networks and fitted models. Serial dependence between hours and variation between networks limit their interpretation.
+
+| Original cohort | Outcomes | Δ Brier [95% interval] | Δ AUC [95% interval] |
+|---|---|---:|---:|
+| Known inventories | All | −0.00378 [−0.00774, −0.00045] | −0.008 [−0.042, +0.020] |
+| Known inventories | Finite | −0.00008 [−0.00324, +0.00241] | −0.037 [−0.076, +0.002] |
+| Seed 4 | All | −0.00218 [−0.00665, +0.00106] | −0.032 [−0.068, −0.005] |
+| Seed 4 | Finite | +0.00018 [−0.00143, +0.00170] | −0.062 [−0.117, −0.011] |
+
+A constant probability fixed at the training-plus-validation event rate (10.44%) gives overall Brier scores of 0.05025 on the known networks and 0.04786 on seed 4. Both twins improve on this baseline in those two cohorts. The original comparison alone cannot establish that the learned twin memorised its training inventories.
 
 Within the finite-delay rows, the learned probability had a median of 8.0% on violations and 1.7% on compliant observations in the known inventories. On the new inventory those medians were 5.7% and 1.5%. The overall Brier advantage narrowed on the known finite rows and reversed on the new finite rows. The ROC curves preserve the full trade-off between detections and false alarms. Choosing an operational alarm threshold would require an agreed cost for each. [Risk metrics](etapa8-risk.csv)
 
@@ -55,6 +66,26 @@ The point-based SLA flag detected 28 of 111 violations on the known inventories 
 
 The earlier weekend-only evaluation at commit `8be3c68` gave 3.507 ms for the analytic twin and 3.528 ms for the learned twin on 1,484 pairs, a difference of +0.021 ms (95% hourly bootstrap interval [−0.015, +0.057]). Both point-based flags detected the four saturations and missed 40 finite-delay violations. The earlier evaluation had no learned probability output.
 
+## Transfer to four additional inventories
+
+We evaluated seeds 5–8 using the saved Stage 8 model, the original calibration, and the same Friday–Sunday hours. The model file used here had SHA-256 `7d2e81f8dd5238dbde63e2d0a1b3f4980e64900537230f34f10b3633b372422b`. Predictions from the saved model exactly matched the recorded four output fields on all 3,024 original test rows before scoring the extension. Seed 4 was analysed before planning the extension and is reported separately. For the new cohort, metrics were calculated within each seed and then averaged with weight ¼. Counts in the mean row are totals.
+
+| Inventory | Violations / observations | Brier analytic | Brier learned | ROC AUC analytic | ROC AUC learned |
+|---|---:|---:|---:|---:|---:|
+| 5 | 63 / 720 | 0.04674 | 0.04502 | 0.902 | 0.885 |
+| 6 | 17 / 648 | 0.02451 | 0.02490 | 0.806 | 0.638 |
+| 7 | 57 / 864 | 0.03269 | 0.02928 | 0.888 | 0.870 |
+| 8 | 39 / 792 | 0.03448 | 0.03512 | 0.891 | 0.818 |
+| Equal-weight mean | 176 / 3,024 | 0.03460 | 0.03358 | 0.872 | 0.803 |
+
+For all observations, the mean AUC difference was −0.069 [−0.106, −0.032] and the mean Brier difference was −0.00102 [−0.00361, +0.00127]. Restricting the evaluation to the 2,949 finite-delay observations (101 violations) gave a mean AUC difference of −0.094 [−0.134, −0.054] and a mean Brier difference of +0.00120 [−0.00027, +0.00263]. Each bootstrap draw used the same sampled hours for all four seeds before averaging their metric differences. All 10,000 draws had defined AUC for each seed and population. [Per-inventory risk scores and paired intervals](etapa8-inventory-risk.csv)
+
+The largest ranking gap occurred in seed 6, where all 17 violations had finite delay. Across the four seeds there were also 74 saturations and one total loss. The loss occurred in service s05 of seed 5. Both point-based SLA flags missed it. One observed loss is insufficient to estimate loss-detection performance.
+
+For the 2,929 paired finite delay forecasts, equal-weight mean MAE was 4.872 ms for the analytic twin and 4.927 ms for the learned twin. The paired difference was +0.0545 ms [+0.0006, +0.1053]. Across all outcomes, the analytic point-based flag detected 59 of 176 violations with 3 false alarms. The learned flag detected 78 with 23 false alarms. These are counts at the existing point-based decision rule. [Per-inventory delay errors and SLA counts](etapa8-inventory-delay.csv)
+
+The ranking advantage observed on seed 4 also appeared on four further simulated networks. This experiment varies the inventory and its hidden parameters together. It cannot identify memorisation as the cause. All five unseen networks share the same 72 traffic hours, with all nine high-load hours on Friday.
+
 ## Reproduction
 
 From the repository root with processed Milan and UdG files available, run
@@ -64,3 +95,11 @@ uv run python scripts/stage8_report.py
 ```
 
 The command writes telemetry, paired test predictions, the fitted model, delay summaries, bootstrap intervals, risk metrics, ROC coordinates and the plot to `data/processed/stage8-revised/`. Use `--reuse-telemetry` to fit and score from the revised telemetry. A second generation from the processed inputs reproduced every telemetry row, test prediction, ROC coordinate and aggregate metric. [Evaluation script](../scripts/stage8_report.py) · [Learned predictor](../src/slicesel/twin/learned.py)
+
+To reproduce the inventory extension after generating the reference model, run
+
+```bash
+uv run python scripts/stage8_inventories.py
+```
+
+The extension writes its telemetry, paired test predictions, and the two inventory summary tables to `data/processed/stage8-inventories/`. Use `--reuse-telemetry` to rescore those rows with the saved model. A separate generation reproduced the complete contents of all four CSVs. [Inventory evaluation script](../scripts/stage8_inventories.py)
