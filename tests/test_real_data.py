@@ -103,3 +103,31 @@ def test_downtown_urllc_medium_seed2_has_only_a3():
     a = constraints.assess_new(nest, state, AnalyticTwin(transport=shape),
                                profile=scenarios.profile(area, SliceType.URLLC, zone.cells, instant))
     assert a.feasible == ("A3",)
+
+
+@pytest.mark.skipif(not _processed_ready(), reason="sem data/processed (scripts/build_processed.py)")
+def test_downtown_embb_medium_seed1_a1_is_first_in_every_method():
+    """Etapa 5: A1:s04 domina A2:s04 e A3; todos os métodos o põem em primeiro."""
+    from slicesel import constraints
+    from slicesel.datasets import data_dir
+    from slicesel.mcdm.rank import METHODS, rank
+    from slicesel.nest.schema import PartialNEST, SliceType
+    from slicesel.nest.templates import complete_nest
+    from slicesel.twin import scenarios, zones
+    from slicesel.twin.analytic import AnalyticTwin
+    from slicesel.twin.transport import TransportShape
+
+    area, city = scenarios.load_processed()
+    instant = scenarios.level_instants(city)["medium"]
+    shape = TransportShape.load(data_dir() / "processed" / "udg_transport.csv.gz")
+    twin = AnalyticTwin(transport=shape)
+    state = scenarios.generate_scenario(area, "medium", seed=1, instant=instant, transport=shape)
+    zone = next(z for z in zones.load_zones() if z.name == "downtown")
+    nest = complete_nest(PartialNEST(slice_type=SliceType.EMBB, area=zone.cells, time_window={"start": instant}))
+    a = constraints.assess_new(nest, state, twin, profile=scenarios.profile(area, SliceType.EMBB, zone.cells, instant))
+    r = rank(a, twin)
+    assert r.nondominated == ("A1:s04",)
+    for m in METHODS:
+        assert "A1:s04" in r.reference[m].firsts
+    assert r.reference["vikor"].scores[r.ids.index("A1:s04")] == r.reference["vikor"].scores.min()
+    assert "A1:s04" in r.reference["vikor"].compromise
