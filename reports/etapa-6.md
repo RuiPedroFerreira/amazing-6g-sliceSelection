@@ -110,6 +110,14 @@ The 59 development requests and the 12 admission briefs were run once per engine
 
 ORION checks the request kind and service class, and CAIF checks the annotated change fields. The 36 fully labelled cases are the generated requests and admission briefs. The reference engine will be selected on independently authored requests. [Recorded responses](etapa6-api/) · [Independent evaluation protocol](../scripts/evaluation/stage6-independent-family.md)
 
+### Development check after the identifier and priority corrections
+
+The shared translator now reads spoken slice and cell numbers such as “slice one” and “cell one” in modification requests. In CAIF `5shot/sla_slice_72`, rules and live Qwen matched all seven annotated fields. Replaying the archived Sonnet and Opus responses through the corrected translator also matched all seven. This replay measures the identifier correction using the original drafts.
+
+On the 71 development requests, the rules gained that one case (50/71). On the complete CAIF census, 15 cases changed from incorrect to correct, taking the rules from 296/500 to 311/500. ORION stayed at 48/100. The table above records the earlier evaluation.
+
+The shared extraction prompt in `45b14b2` distinguishes decision preferences from numeric service priority and the requested isolation level. On a live run of the nine generated placement requests, Qwen recovered all six expressed preferences. Deployment time was high in 3/3 cases (also 3/3 in the archived run), and isolation was critical in 3/3 (previously 0/3). In those three cases Qwen also produced a dedicated isolation requirement that the user had not requested. The complete request score remained 0/9. These requests were used during prompt development. The independent family stays with its reviewers until the translator is fixed for engine selection.
+
 ## Reproduction
 
 ```sh

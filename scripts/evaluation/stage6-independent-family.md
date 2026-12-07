@@ -22,7 +22,7 @@ From the project root, run the following command on the agreed file. It validate
 uv run python scripts/stage6_freeze.py /path/to/labelled-requests.json
 ```
 
-Keep that exact file with its custodian. Share the fingerprint and counts with the implementation team. Release the file for scoring once the translator and its settings have been fixed.
+The implementation team can correct identifiers and tune prompts on the 71 development requests while the author and reviewer prepare this family independently. The custodian keeps the new texts and labels private until the translator and its settings are fixed. Before scoring, share the fingerprint and counts and use that exact file for every engine.
 
 ## Engine selection
 
