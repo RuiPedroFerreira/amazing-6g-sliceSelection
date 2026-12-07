@@ -67,9 +67,11 @@ Com as 42 e 58 com ≥ 2 viáveis, os números quase não mudam (tabela completa
 
 ### Leitura
 
-1. **O agregador quase não conta; a escala sim.** Sobre a mesma matriz relativa, a soma, o TOPSIS e
-   o VIKOR dão o mesmo conjunto de primeiros em 95 dos 96 pedidos. Todas as diferenças face ao MAVT de referência
-   vêm do min–max dentro do pedido.
+1. **O agregador quase não conta; a escala sim.** Nos 96 pedidos com escolha entre alternativas
+   não dominadas (39 + 57), os três agregadores aplicados à mesma matriz relativa (soma, TOPSIS e
+   VIKOR pelo Q mínimo) dão conjuntos de primeiros idênticos em 95; no outro, os conjuntos
+   sobrepõem-se. Já a mudança de escala (MAVT fixo → soma relativa) dá primeiros disjuntos em 30
+   dos 96 (11 + 19).
 
 2. **Os 11 disjuntos (original) são todos A1 no MAVT e A3 na relativa**, quase sempre com três
    viáveis. Exemplo: URLLC, university_campus, seed 1.
@@ -92,16 +94,29 @@ Com as 42 e 58 com ≥ 2 viáveis, os números quase não mudam (tabela completa
    É um artefacto da normalização relativa com duas colunas ativas, não um empate de preferência. O
    MAVT fixo separa-os (A1).
 
-4. **Entropia e isolamento equidistante mudam os mesmos pedidos.** As mudanças são A1 → A3 (12 no
-   original; 19 e 18 na alargada, com A2 → A3 incluído). No original, os 12 pedidos coincidem nas
-   duas análises; na alargada, coincidem 18 dos 19.
-   - Nesses pedidos, a margem do MAVT entre o primeiro e o segundo é pequena: 0,013 em score médio,
-     contra uma mediana de 0,049 em todos os pedidos.
-   - A escolha entre partilhar um slice `logical` (nível 4) e criar um próprio (nível 5) depende do
-     valor dado ao slice próprio. Na referência, esse degrau vale 0,10; no espaçamento
-     equidistante, vale 0,20.
+4. **Entropia e isolamento equidistante mudam quase os mesmos pedidos.** No original, os 12
+   pedidos coincidem nas duas análises; na alargada, coincidem 18 dos 19. Nesses pedidos, a margem
+   do MAVT entre o primeiro e o segundo é pequena: 0,013 em score médio, contra uma mediana de
+   0,049 em todos os pedidos.
 
-   É a decisão de preferência mais sensível da PoC.
+   O espaçamento equidistante muda vários degraus da escala ao mesmo tempo. Para separar os efeitos
+   (verificação com as matrizes sem arredondamento), o nível do primeiro antes → depois é:
+
+   | Mudança no conjunto de primeiros do MAVT | Original | Alargada |
+   |---|---:|---:|
+   | Só o nível 5 sobe de 0,55 para 0,65 (degrau 4 → 5 de 0,10 para 0,20) | 0 de 42 | 8 de 58 (todas 4 → 5) |
+   | Escala toda equidistante | 12 de 42 (11 de 2 → 3, 1 de 4 → 3) | 18 de 58 (10 de 2 → 3, 8 de 4 → 5) |
+
+   - No original, as mudanças vêm do degrau 2 → 3: passar de inquilino de um slice `shared` a
+     slice `shared` próprio, que vale 0,10 na referência e 0,20 no espaçamento equidistante.
+   - O caso 4 → 3 do original ganha porque a escala equidistante reduz a penalização por descer
+     de `logical` (inquilino) para `shared` (próprio): o degrau 3 → 4 desce de 0,35 para 0,20.
+   - O degrau 4 → 5 (slice `logical` próprio) só conta na cobertura alargada, com 8 pedidos.
+
+   Os valores do slice próprio dentro de cada nível são as preferências mais sensíveis da PoC.
+   Com pesos iguais e a escala de 90 min, um ganho de 0,10 em isolamento compensa 9 min a mais de
+   implementação, mantendo o resto igual, e um ganho de 0,20 compensa 18 min. É o que decide se
+   vale a pena esperar os 15 min do A3.
 
 5. **As âncoras largas quase não mudam nada:** 1 pedido no original e 2 na alargada, todos URLLC.
    Exemplo: stadium troca A1:s06 por A1:s08.
@@ -132,15 +147,24 @@ Com as 42 e 58 com ≥ 2 viáveis, os números quase não mudam (tabela completa
    alargada. São quase todas A2, cujo redimensionamento abrange a reserva do anfitrião.
    - O valor satura em 0: dois A2 com custos diferentes acima de B ficam iguais neste critério.
    - Está registado em `outside`.
-   - Não altera nenhuma primeira escolha (com âncoras largas, sem saturação, só mudam 1 e 2
-     pedidos, e por outro motivo).
+   - Muda uma primeira escolha. Prolongando linearmente a penalização acima de B, só para este
+     diagnóstico (mesmos B, pesos e restantes critérios), o eMBB stadium seed 1 (original) passa de
+     A1:s08 para A1:s06. Estes consomem 1,595 e 1,580 × B. Com o piso, ambos valem 0 em recursos e
+     decide a pequena vantagem de QoS do s08. É a única mudança no original; na alargada não há
+     nenhuma.
+   - O piso fica como preferência explícita da PoC: acima de B, consumir mais não piora o valor.
 
-## Pontos para decisão (não alterei nada)
+## Decisões e perguntas para o operador
 
-- **Valor do slice próprio (nível 4 → 5):** é a principal fonte de sensibilidade (ponto 4). Os
-  valores atuais são pressupostos PoC; convém confirmá-los com o operador, ou no conjunto rotulado
-  por especialistas.
-- **Saturação dos recursos em A2 (ponto 8):** fica registada e não muda escolhas; pode manter-se.
+- **Isolamento:** mantém-se o degrau de 0,10 entre os níveis 4 e 5, como pressuposto da PoC. Para
+  validar com o operador, são duas perguntas distintas, porque os resultados mostram que a
+  distinção importa:
+  - quanto vale passar de inquilino a slice próprio dentro de `shared` (2 → 3)?
+  - e dentro de `logical` (4 → 5)?
+
+  Formulação concreta: compensa esperar os 15 min do A3 (0,17 em tempo) em troca desse ganho?
+- **Saturação dos recursos:** mantém-se o piso em 0 acima de B, como preferência explícita; o
+  caso do eMBB stadium seed 1 fica registado (ponto 8).
 
 ## Ficheiros
 
