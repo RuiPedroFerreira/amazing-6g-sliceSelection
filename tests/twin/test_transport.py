@@ -145,3 +145,11 @@ def test_generator_and_predictor_share_the_scale():
     scale, _ = shape.scale_rule(SliceType.EMBB)
     drawn = {round(shape.sample(SliceType.EMBB, np.random.default_rng(i))[1], 9) for i in range(30)}
     assert drawn == {round(scale * 1.2, 9), round(scale * 20.0, 9)}
+
+
+def test_transport_risk_combines_healthy_exceedance_with_independent_cell_losses():
+    from unittest.mock import patch
+
+    shape = TransportShape.from_flows(_flows()).with_p_lost({"eMBB": .1})
+    with patch.object(TransportShape, "p_exceed", return_value=.2):
+        assert shape.risk_index("eMBB", 3, 10) == pytest.approx(1 - .8 * .9**3)

@@ -26,7 +26,7 @@ from scipy import stats
 
 from slicesel.twin import config
 from slicesel.twin.config import CellConfig
-from slicesel.twin.delay import lognormal_from_percentiles, mixture_quantile
+from slicesel.twin.delay import end_to_end_p90, lognormal_from_percentiles, mixture_quantile
 from slicesel.twin.inventory import (
     SliceKPI,
     TwinState,
@@ -121,7 +121,7 @@ class TruthModel:
                     radio_p99_ms=r[99],
                     transport_p50_ms=t[50],
                     transport_p90_ms=t[90],
-                    latency_p90_ms=r[90] + t[90],
+                    latency_p90_ms=max(end_to_end_p90(radio[i], transport) for i in dirs),
                     target_latency_ms=nest.latency_ms,
                     lost=lost,
                     per_cell_utilization=per_cell,

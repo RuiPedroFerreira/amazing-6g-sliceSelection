@@ -51,3 +51,26 @@ def test_exactly_ten_percent_infinite_mass_gives_an_infinite_p90():
     comps = [(1.0, stats.expon(scale=1.0 + k / 10)) for k in range(18)] + [(1.0, None)] * 2
     assert mixture_quantile(comps, 0.9) == math.inf
     assert math.isfinite(mixture_quantile(comps[:-1], 0.9))
+
+
+def test_end_to_end_p90_with_one_busy_cell_and_a_shared_transport():
+    from slicesel.twin.delay import end_to_end_p90
+
+    radio = [(1, stats.expon(loc=6, scale=r / (1 - r))) for r in [0.05] * 8 + [0.8]]
+    transport = [(1, lognormal_from_percentiles(2.12662125, 5.0))] * 9
+    q = end_to_end_p90(radio, transport)
+    assert q == pytest.approx(12.13828, abs=1e-4)
+    assert q == pytest.approx(end_to_end_p90(radio, transport, order=1024), abs=1e-5)
+    assert mixture_quantile(radio, .9) + 5 < 12 < q
+
+
+def test_end_to_end_keeps_cell_pairing_and_accounts_for_combined_infinite_mass():
+    from slicesel.twin.delay import end_to_end_p90
+
+    radio = [(1, stats.gamma(.5, loc=f, scale=.01)) for f in (2, 20)]
+    transport = [(1, lognormal_from_percentiles(t, t)) for t in (20, 2)]
+    assert end_to_end_p90(radio, transport) == pytest.approx(22 + stats.gamma(.5, scale=.01).ppf(.9))
+    assert end_to_end_p90(radio, transport[::-1]) > 40
+    r = [(1, None)] + radio * 9 + radio[:1]
+    t = transport * 9 + transport[:1] + [(1, None)]
+    assert end_to_end_p90(r, t) == math.inf

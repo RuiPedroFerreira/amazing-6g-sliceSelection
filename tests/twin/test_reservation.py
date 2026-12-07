@@ -52,12 +52,13 @@ def test_budget_too_small_is_an_error():
         reservation.rho_max(latency_ms=3.0, transport_p90_ms=0.9, fixed_ms=3.0)
 
 
-def test_dedicated_slice_at_nominal_use_meets_exactly_its_latency(shape):
+def test_dedicated_slice_at_nominal_use_reaches_its_additive_budget(shape):
     nest = dict(slice_type="URLLC", devices=10, dl=2, ul=2, latency=10.0, isolation="dedicated")
     sizing = reservation.sizing(make_nest(**nest), shape)
     kpi = AnalyticTwin(transport=shape).predict(make_state([make_slice(sizing=sizing, **nest)]))["s01"]
     assert kpi.per_cell_rho[1] == pytest.approx(sizing.rho_max)
-    assert kpi.latency_p90_ms == pytest.approx(10.0)  # os dois sentidos chegam à latência
+    assert kpi.radio_p90_ms + kpi.transport_p90_ms == pytest.approx(10.0)
+    assert kpi.latency_p90_ms < 10.0
     assert not kpi.violation
 
 

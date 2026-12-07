@@ -35,7 +35,13 @@ def test_shared_slice_sees_whole_common_load(twin):
     assert kpi.radio_p90_ms == pytest.approx(fixed + queue * math.log(10))
     assert kpi.radio_p99_ms == pytest.approx(fixed + queue * math.log(100))
     assert kpi.transport_p90_ms == pytest.approx(0.5 * 5.0 * 1.5)
-    assert kpi.latency_p90_ms == pytest.approx(kpi.radio_p90_ms + kpi.transport_p90_ms)
+    from scipy import integrate
+    from slicesel.twin.delay import lognormal_from_percentiles
+
+    transport = lognormal_from_percentiles(kpi.transport_p50_ms, kpi.transport_p90_ms)
+    end = kpi.latency_p90_ms - fixed
+    cdf, _ = integrate.quad(lambda t: -math.expm1(-(end - t) / queue) * transport.pdf(t), 0.0, end)
+    assert cdf == pytest.approx(0.9, abs=1e-7)
 
 
 def test_dedicated_slice_is_isolated_from_background(twin):

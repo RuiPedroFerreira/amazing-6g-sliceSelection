@@ -167,6 +167,15 @@ class TransportShape:
             return 1.0
         return float(np.mean(replicates > threshold_ms))
 
+    def risk_index(self, slice_type: SliceType, n_cells: int, threshold_ms: float) -> float:
+        """Índice aditivo no regime saudável, combinado com perda total em qualquer célula."""
+        healthy_risk = self.p_exceed(slice_type, n_cells, threshold_ms)
+        loss = self.p_lost.get(str(slice_type), 0.0)
+        if loss == 1:
+            return 1.0
+        any_loss = -math.expm1(n_cells * math.log1p(-loss))
+        return healthy_risk + (1 - healthy_risk) * any_loss
+
     def _mixture_entry(self, slice_type: SliceType, n_cells: int):
         if self.mixture is None:
             raise ValueError("sem tabela de mistura: usar with_mixture()")

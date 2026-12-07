@@ -2,7 +2,7 @@
  "high-1": {
   "observed": {
    "s01": {
-    "latency_p90_ms": 5.714731156277455,
+    "latency_p90_ms": 5.431289176462086,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -65,7 +65,7 @@
     "utilization": 0.14630808141115753
    },
    "s02": {
-    "latency_p90_ms": 37.20009375290435,
+    "latency_p90_ms": 35.830455360363246,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -128,7 +128,7 @@
     "utilization": 0.5991301271307659
    },
    "s03": {
-    "latency_p90_ms": 5.7224887547007075,
+    "latency_p90_ms": 5.534400727059832,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -191,7 +191,7 @@
     "utilization": 0.17413760200904252
    },
    "s04": {
-    "latency_p90_ms": 5.682583491559177,
+    "latency_p90_ms": 5.2342036071261475,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -326,7 +326,7 @@
     "radio_p50_ms": 4.0078609125197975,
     "radio_p90_ms": 4.647040935111068,
     "radio_p95_ms": 4.787564174060101,
-    "radio_p99_ms": 4.904709826883528,
+    "radio_p99_ms": 4.90470982688353,
     "slice_id": "s04",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.4134334026336886,
@@ -334,7 +334,7 @@
     "utilization": 0.09712103042221899
    },
    "s05": {
-    "latency_p90_ms": 5.7800961395863295,
+    "latency_p90_ms": 5.592312713368784,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -397,7 +397,7 @@
     "utilization": 0.23677097809451367
    },
    "s06": {
-    "latency_p90_ms": 51.94495801403141,
+    "latency_p90_ms": 48.631579059666045,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -460,7 +460,7 @@
     "utilization": 0.8453556568171867
    },
    "s07": {
-    "latency_p90_ms": 5.591441472210224,
+    "latency_p90_ms": 5.296152278985582,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -523,7 +523,7 @@
     "utilization": 0.1637866794217446
    },
    "s08": {
-    "latency_p90_ms": 5.920008818930681,
+    "latency_p90_ms": 5.718555603342681,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -586,7 +586,7 @@
     "utilization": 0.23079171812992708
    },
    "s09": {
-    "latency_p90_ms": 41.52012211977754,
+    "latency_p90_ms": 39.02579211314063,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -721,7 +721,7 @@
     "radio_p50_ms": 20.337098920183983,
     "radio_p90_ms": 23.09046907391654,
     "radio_p95_ms": 23.529755483755988,
-    "radio_p99_ms": 29.701624294700792,
+    "radio_p99_ms": 29.701624294701016,
     "slice_id": "s09",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 8.111696162494859,
@@ -731,7 +731,7 @@
   },
   "predicted": {
    "s01": {
-    "latency_p90_ms": 5.227469619606389,
+    "latency_p90_ms": 5.116267454785781,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -790,11 +790,11 @@
     "slice_id": "s01",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.11391319381516073
    },
    "s02": {
-    "latency_p90_ms": 40.609617258552134,
+    "latency_p90_ms": 40.26014951611203,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -857,7 +857,7 @@
     "utilization": 0.6404962918862082
    },
    "s03": {
-    "latency_p90_ms": 5.4293031969624295,
+    "latency_p90_ms": 5.256400081933696,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -916,11 +916,11 @@
     "slice_id": "s03",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.21289324477584226
    },
    "s04": {
-    "latency_p90_ms": 5.188824310214323,
+    "latency_p90_ms": 5.091793763889824,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -1063,7 +1063,7 @@
     "utilization": 0.09772521699285397
    },
    "s05": {
-    "latency_p90_ms": 5.308038955754463,
+    "latency_p90_ms": 5.168945312986794,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -1122,11 +1122,11 @@
     "slice_id": "s05",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.16045895785455774
    },
    "s06": {
-    "latency_p90_ms": 40.73708137574718,
+    "latency_p90_ms": 40.303502386396694,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -1189,7 +1189,7 @@
     "utilization": 0.7010042871419768
    },
    "s07": {
-    "latency_p90_ms": 5.256699129795386,
+    "latency_p90_ms": 5.134957090955195,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -1248,11 +1248,11 @@
     "slice_id": "s07",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.13739004203967822
    },
    "s08": {
-    "latency_p90_ms": 5.586437158872008,
+    "latency_p90_ms": 5.3787299560577875,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -1311,11 +1311,11 @@
     "slice_id": "s08",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.23565662452123748
    },
    "s09": {
-    "latency_p90_ms": 41.01828143872663,
+    "latency_p90_ms": 40.47210578395045,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -1449,8 +1449,8 @@
     },
     "radio_p50_ms": 20.15788415730892,
     "radio_p90_ms": 20.901811695454267,
-    "radio_p95_ms": 21.28844805436512,
-    "radio_p99_ms": 22.236517253003534,
+    "radio_p95_ms": 21.288448054365116,
+    "radio_p99_ms": 22.236517253003537,
     "slice_id": "s09",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 7.512893450613318,
@@ -2374,7 +2374,7 @@
  "high-2": {
   "observed": {
    "s01": {
-    "latency_p90_ms": 44.09866420030268,
+    "latency_p90_ms": 40.56694766922929,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2437,7 +2437,7 @@
     "utilization": 0.6255933867336275
    },
    "s02": {
-    "latency_p90_ms": 6.1066108125051795,
+    "latency_p90_ms": 5.717970618506385,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2500,7 +2500,7 @@
     "utilization": 0.129351207874938
    },
    "s03": {
-    "latency_p90_ms": 15.479759394628129,
+    "latency_p90_ms": 14.448021183558637,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2563,7 +2563,7 @@
     "utilization": 0.8273121849140579
    },
    "s04": {
-    "latency_p90_ms": 37.17011369058332,
+    "latency_p90_ms": 33.85492961837989,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2626,7 +2626,7 @@
     "utilization": 0.6693754003016618
    },
    "s05": {
-    "latency_p90_ms": 5.559054944745515,
+    "latency_p90_ms": 5.378699632985963,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2689,7 +2689,7 @@
     "utilization": 0.23351624021834974
    },
    "s06": {
-    "latency_p90_ms": 50.22378897453202,
+    "latency_p90_ms": 47.03933913891474,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2824,7 +2824,7 @@
     "radio_p50_ms": 20.024389837658667,
     "radio_p90_ms": 23.476980550028255,
     "radio_p95_ms": 23.931284494601496,
-    "radio_p99_ms": 24.638056795270394,
+    "radio_p99_ms": 24.6380567952704,
     "slice_id": "s06",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 8.370392730508312,
@@ -2832,7 +2832,7 @@
     "utilization": 0.8246511392690912
    },
    "s07": {
-    "latency_p90_ms": 5.584771368231412,
+    "latency_p90_ms": 5.273397332637613,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2895,7 +2895,7 @@
     "utilization": 0.21657717043489946
    },
    "s08": {
-    "latency_p90_ms": 44.68517513487579,
+    "latency_p90_ms": 41.485065242083515,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -2958,7 +2958,7 @@
     "utilization": 0.7051816136586857
    },
    "s09": {
-    "latency_p90_ms": 41.79788428934061,
+    "latency_p90_ms": 38.60669532827966,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -3021,7 +3021,7 @@
     "utilization": 0.5055438769313497
    },
    "s10": {
-    "latency_p90_ms": 44.65279276318641,
+    "latency_p90_ms": 41.95509188019192,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -3084,7 +3084,7 @@
     "utilization": 0.8693340212005579
    },
    "s11": {
-    "latency_p90_ms": 5.83164753926556,
+    "latency_p90_ms": 5.653150684078861,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -3149,7 +3149,7 @@
   },
   "predicted": {
    "s01": {
-    "latency_p90_ms": 40.85496311137868,
+    "latency_p90_ms": 40.367844580226134,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3212,7 +3212,7 @@
     "utilization": 0.6712928702204609
    },
    "s02": {
-    "latency_p90_ms": 5.375178350868691,
+    "latency_p90_ms": 5.2162022955961564,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3271,11 +3271,11 @@
     "slice_id": "s02",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.19192090056163352
    },
    "s03": {
-    "latency_p90_ms": 15.917941170398962,
+    "latency_p90_ms": 15.452433603541737,
     "lost": false,
     "p_violation": 0.001,
     "per_cell_rho": {
@@ -3338,7 +3338,7 @@
     "utilization": 0.7025299129389044
    },
    "s04": {
-    "latency_p90_ms": 40.749574577672675,
+    "latency_p90_ms": 40.3142161005807,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3401,7 +3401,7 @@
     "utilization": 0.7897478992237723
    },
    "s05": {
-    "latency_p90_ms": 5.446536222181533,
+    "latency_p90_ms": 5.26807294138885,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3460,11 +3460,11 @@
     "slice_id": "s05",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2018092448548814
    },
    "s06": {
-    "latency_p90_ms": 40.80791705828691,
+    "latency_p90_ms": 40.39916201275455,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3598,8 +3598,8 @@
     },
     "radio_p50_ms": 20.13977265342791,
     "radio_p90_ms": 20.691447315014546,
-    "radio_p95_ms": 20.991184766610534,
-    "radio_p99_ms": 21.780156838739163,
+    "radio_p95_ms": 20.991184766610537,
+    "radio_p99_ms": 21.780156838739153,
     "slice_id": "s06",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 7.512893450613318,
@@ -3607,7 +3607,7 @@
     "utilization": 0.7224760064794139
    },
    "s07": {
-    "latency_p90_ms": 5.405190275683242,
+    "latency_p90_ms": 5.236864062821383,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3666,11 +3666,11 @@
     "slice_id": "s07",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.18661020973015666
    },
    "s08": {
-    "latency_p90_ms": 40.69776308693336,
+    "latency_p90_ms": 40.24685637513001,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3733,7 +3733,7 @@
     "utilization": 0.764958638593058
    },
    "s09": {
-    "latency_p90_ms": 40.539620691395335,
+    "latency_p90_ms": 40.215740618667425,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3796,7 +3796,7 @@
     "utilization": 0.5534980754227417
    },
    "s10": {
-    "latency_p90_ms": 40.676725474698394,
+    "latency_p90_ms": 40.26732390343694,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3859,7 +3859,7 @@
     "utilization": 0.7632541290960321
    },
    "s11": {
-    "latency_p90_ms": 5.673568135130277,
+    "latency_p90_ms": 5.45498513407603,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -3918,7 +3918,7 @@
     "slice_id": "s11",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2847829845379018
    }
   },
@@ -4956,7 +4956,7 @@
  "low-1": {
   "observed": {
    "s01": {
-    "latency_p90_ms": 5.713242333115742,
+    "latency_p90_ms": 5.424442392336363,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5019,7 +5019,7 @@
     "utilization": 0.10614592842068782
    },
    "s02": {
-    "latency_p90_ms": 37.20231694397221,
+    "latency_p90_ms": 35.93895031603745,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5082,7 +5082,7 @@
     "utilization": 0.7467748450313659
    },
    "s03": {
-    "latency_p90_ms": 5.787771940269934,
+    "latency_p90_ms": 5.634491456339005,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5145,7 +5145,7 @@
     "utilization": 0.2602541027969281
    },
    "s04": {
-    "latency_p90_ms": 5.6744347737975716,
+    "latency_p90_ms": 5.2443365576234395,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5288,7 +5288,7 @@
     "utilization": 0.10748856986772769
    },
    "s05": {
-    "latency_p90_ms": 5.744722283721451,
+    "latency_p90_ms": 5.511808577112415,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5351,7 +5351,7 @@
     "utilization": 0.221706662917577
    },
    "s06": {
-    "latency_p90_ms": 51.949894738698745,
+    "latency_p90_ms": 48.65244978649204,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5414,7 +5414,7 @@
     "utilization": 0.9061287511780256
    },
    "s07": {
-    "latency_p90_ms": 5.58566757951462,
+    "latency_p90_ms": 5.274094648763847,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5477,7 +5477,7 @@
     "utilization": 0.17556185989516143
    },
    "s08": {
-    "latency_p90_ms": 5.981175007227851,
+    "latency_p90_ms": 5.788752995269928,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5540,7 +5540,7 @@
     "utilization": 0.3601775936353499
    },
    "s09": {
-    "latency_p90_ms": 41.535645907624776,
+    "latency_p90_ms": 39.143589052929,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -5675,7 +5675,7 @@
     "radio_p50_ms": 20.33824352771562,
     "radio_p90_ms": 23.10599286176377,
     "radio_p95_ms": 23.56372243894695,
-    "radio_p99_ms": 34.633738741407285,
+    "radio_p99_ms": 34.6337387414075,
     "slice_id": "s09",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 8.111696162494859,
@@ -5685,7 +5685,7 @@
   },
   "predicted": {
    "s01": {
-    "latency_p90_ms": 5.205175474595306,
+    "latency_p90_ms": 5.102809526232397,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -5744,11 +5744,11 @@
     "slice_id": "s01",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.1029054593878316
    },
    "s02": {
-    "latency_p90_ms": 40.99942750347963,
+    "latency_p90_ms": 40.42883649551728,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -5811,7 +5811,7 @@
     "utilization": 0.7868439267678013
    },
    "s03": {
-    "latency_p90_ms": 5.580814203361305,
+    "latency_p90_ms": 5.374631451157725,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -5870,11 +5870,11 @@
     "slice_id": "s03",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2333103958880027
    },
    "s04": {
-    "latency_p90_ms": 5.203314075243445,
+    "latency_p90_ms": 5.100278558039385,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -6009,7 +6009,7 @@
     "radio_p50_ms": 4.060623483137369,
     "radio_p90_ms": 4.206963677335992,
     "radio_p95_ms": 4.272333205206898,
-    "radio_p99_ms": 4.429033455213646,
+    "radio_p99_ms": 4.429033455213644,
     "slice_id": "s04",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3752218372903974,
@@ -6017,7 +6017,7 @@
     "utilization": 0.10441746391234974
    },
    "s05": {
-    "latency_p90_ms": 5.365932322696249,
+    "latency_p90_ms": 5.2083759872898865,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -6076,11 +6076,11 @@
     "slice_id": "s05",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.1719658916158065
    },
    "s06": {
-    "latency_p90_ms": 40.86930731796073,
+    "latency_p90_ms": 40.34454142550515,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -6143,7 +6143,7 @@
     "utilization": 0.7513970279137733
    },
    "s07": {
-    "latency_p90_ms": 5.304943602246874,
+    "latency_p90_ms": 5.165773712154353,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -6202,11 +6202,11 @@
     "slice_id": "s07",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.14753336066480538
    },
    "s08": {
-    "latency_p90_ms": 5.6480386977633055,
+    "latency_p90_ms": 5.430678818590253,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -6265,11 +6265,11 @@
     "slice_id": "s08",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2608161738054665
    },
    "s09": {
-    "latency_p90_ms": 41.018096132623725,
+    "latency_p90_ms": 40.487888943541144,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -7328,7 +7328,7 @@
  "low-2": {
   "observed": {
    "s01": {
-    "latency_p90_ms": 44.10168960673322,
+    "latency_p90_ms": 40.73646263351623,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7391,7 +7391,7 @@
     "utilization": 0.7724424286350148
    },
    "s02": {
-    "latency_p90_ms": 6.272524269760026,
+    "latency_p90_ms": 5.981548492594909,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7454,7 +7454,7 @@
     "utilization": 0.3455936330463122
    },
    "s03": {
-    "latency_p90_ms": 39.66033970866062,
+    "latency_p90_ms": 38.41089933878217,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7517,7 +7517,7 @@
     "utilization": 0.9077280350829187
    },
    "s04": {
-    "latency_p90_ms": 5.361412732255308,
+    "latency_p90_ms": 5.098299536804739,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7580,7 +7580,7 @@
     "utilization": 0.12493007467323274
    },
    "s05": {
-    "latency_p90_ms": 42.00824611850032,
+    "latency_p90_ms": 39.522079162159876,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7713,9 +7713,9 @@
      "5262": 0.6487211600347108
     },
     "radio_p50_ms": 20.08114793658518,
-    "radio_p90_ms": 23.13784251095743,
+    "radio_p90_ms": 23.137842510957427,
     "radio_p95_ms": 23.932325213366394,
-    "radio_p99_ms": 26.143620008009876,
+    "radio_p99_ms": 26.143620008009915,
     "slice_id": "s05",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 7.8713715350273255,
@@ -7723,7 +7723,7 @@
     "utilization": 0.8945401317010914
    },
    "s06": {
-    "latency_p90_ms": 6.543872563877707,
+    "latency_p90_ms": 6.113021494367032,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7786,7 +7786,7 @@
     "utilization": 0.18606747655226513
    },
    "s07": {
-    "latency_p90_ms": 40.76281926636827,
+    "latency_p90_ms": 37.01587312605991,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7849,7 +7849,7 @@
     "utilization": 0.7391351855239187
    },
    "s08": {
-    "latency_p90_ms": 44.920725332848136,
+    "latency_p90_ms": 41.1482154218648,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7912,7 +7912,7 @@
     "utilization": 0.8286669266943061
    },
    "s09": {
-    "latency_p90_ms": 42.04227143736802,
+    "latency_p90_ms": 39.44107487660021,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -7975,7 +7975,7 @@
     "utilization": 0.7608337190579837
    },
    "s10": {
-    "latency_p90_ms": 5.814045944571313,
+    "latency_p90_ms": 5.3471712505546485,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -8038,7 +8038,7 @@
     "utilization": 0.22167761832460708
    },
    "s11": {
-    "latency_p90_ms": 6.182828231636305,
+    "latency_p90_ms": 6.146796576099853,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -8103,7 +8103,7 @@
   },
   "predicted": {
    "s01": {
-    "latency_p90_ms": 41.44710548939071,
+    "latency_p90_ms": 40.63131948501947,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8166,7 +8166,7 @@
     "utilization": 0.8224336909109491
    },
    "s02": {
-    "latency_p90_ms": 5.822897204630501,
+    "latency_p90_ms": 5.582547819047904,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8225,11 +8225,11 @@
     "slice_id": "s02",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.3222110565388622
    },
    "s03": {
-    "latency_p90_ms": 42.62427544461403,
+    "latency_p90_ms": 41.18122952882077,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8292,7 +8292,7 @@
     "utilization": 0.8604828686065458
    },
    "s04": {
-    "latency_p90_ms": 5.488380691945774,
+    "latency_p90_ms": 5.302017135749482,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8351,11 +8351,11 @@
     "slice_id": "s04",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2167161651421408
    },
    "s05": {
-    "latency_p90_ms": 41.050619872507596,
+    "latency_p90_ms": 40.49068725402148,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8498,7 +8498,7 @@
     "utilization": 0.8003947662146779
    },
    "s06": {
-    "latency_p90_ms": 5.443160257506351,
+    "latency_p90_ms": 5.266849373023031,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8557,11 +8557,11 @@
     "slice_id": "s06",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2006766946378042
    },
    "s07": {
-    "latency_p90_ms": 40.90885584108614,
+    "latency_p90_ms": 40.37488133129268,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8624,7 +8624,7 @@
     "utilization": 0.7039416155016877
    },
    "s08": {
-    "latency_p90_ms": 40.78418149651617,
+    "latency_p90_ms": 40.32040092761018,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8687,7 +8687,7 @@
     "utilization": 0.6874420605460403
    },
    "s09": {
-    "latency_p90_ms": 40.64407008922529,
+    "latency_p90_ms": 40.262000498819944,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8750,7 +8750,7 @@
     "utilization": 0.6550331242369517
    },
    "s10": {
-    "latency_p90_ms": 5.595607634779873,
+    "latency_p90_ms": 5.388680224690619,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8809,11 +8809,11 @@
     "slice_id": "s10",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.257263648469579
    },
    "s11": {
-    "latency_p90_ms": 6.328184961859756,
+    "latency_p90_ms": 6.0315383821403765,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -8872,7 +8872,7 @@
     "slice_id": "s11",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.43416156524492394
    }
   },
@@ -9910,7 +9910,7 @@
  "medium-1": {
   "observed": {
    "s01": {
-    "latency_p90_ms": 5.711857946253861,
+    "latency_p90_ms": 5.412160238643768,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -9973,7 +9973,7 @@
     "utilization": 0.12659494580672753
    },
    "s02": {
-    "latency_p90_ms": 37.2141640263829,
+    "latency_p90_ms": 36.10003970807589,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10036,7 +10036,7 @@
     "utilization": 0.7684921486488091
    },
    "s03": {
-    "latency_p90_ms": 5.746070651640935,
+    "latency_p90_ms": 5.579830365024441,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10099,7 +10099,7 @@
     "utilization": 0.25163281020773115
    },
    "s04": {
-    "latency_p90_ms": 5.66388274884,
+    "latency_p90_ms": 5.231874510518783,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10234,7 +10234,7 @@
     "radio_p50_ms": 4.005868326232087,
     "radio_p90_ms": 4.6283401923918905,
     "radio_p95_ms": 4.787065934840096,
-    "radio_p99_ms": 4.896922984263404,
+    "radio_p99_ms": 4.896922984263403,
     "slice_id": "s04",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.4134334026336886,
@@ -10242,7 +10242,7 @@
     "utilization": 0.101021226990815
    },
    "s05": {
-    "latency_p90_ms": 5.7496060985330155,
+    "latency_p90_ms": 5.519276387081785,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10305,7 +10305,7 @@
     "utilization": 0.22534746366533656
    },
    "s06": {
-    "latency_p90_ms": 51.95219694619431,
+    "latency_p90_ms": 48.745464007838635,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10368,7 +10368,7 @@
     "utilization": 0.8350321087129543
    },
    "s07": {
-    "latency_p90_ms": 5.579544685821391,
+    "latency_p90_ms": 5.266074782242084,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10431,7 +10431,7 @@
     "utilization": 0.16582934536631075
    },
    "s08": {
-    "latency_p90_ms": 6.041795160556186,
+    "latency_p90_ms": 5.875731714847662,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10494,7 +10494,7 @@
     "utilization": 0.4698524534318029
    },
    "s09": {
-    "latency_p90_ms": 41.53432939720604,
+    "latency_p90_ms": 38.980855255862814,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -10629,7 +10629,7 @@
     "radio_p50_ms": 20.40769923091166,
     "radio_p90_ms": 23.10467635134503,
     "radio_p95_ms": 23.597250866011855,
-    "radio_p99_ms": 24.72572118685166,
+    "radio_p99_ms": 24.725721186851672,
     "slice_id": "s09",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 8.111696162494859,
@@ -10639,7 +10639,7 @@
   },
   "predicted": {
    "s01": {
-    "latency_p90_ms": 5.251854076792323,
+    "latency_p90_ms": 5.1308465298802854,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -10698,11 +10698,11 @@
     "slice_id": "s01",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.12003500459140219
    },
    "s02": {
-    "latency_p90_ms": 40.79636522646493,
+    "latency_p90_ms": 40.32575156277284,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -10765,7 +10765,7 @@
     "utilization": 0.7569507583345484
    },
    "s03": {
-    "latency_p90_ms": 5.502133030918531,
+    "latency_p90_ms": 5.3148538464548025,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -10824,11 +10824,11 @@
     "slice_id": "s03",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2233646595401532
    },
    "s04": {
-    "latency_p90_ms": 5.187865066027188,
+    "latency_p90_ms": 5.091297567453529,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -10963,7 +10963,7 @@
     "radio_p50_ms": 4.056605749950627,
     "radio_p90_ms": 4.191514668119734,
     "radio_p95_ms": 4.251209923531546,
-    "radio_p99_ms": 4.393705302938275,
+    "radio_p99_ms": 4.393705302938276,
     "slice_id": "s04",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3752218372903974,
@@ -10971,7 +10971,7 @@
     "utilization": 0.10067276454513163
    },
    "s05": {
-    "latency_p90_ms": 5.348945447296719,
+    "latency_p90_ms": 5.196272442489265,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -11030,11 +11030,11 @@
     "slice_id": "s05",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.16241272732883968
    },
    "s06": {
-    "latency_p90_ms": 40.92902647613394,
+    "latency_p90_ms": 40.393528214811894,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -11097,7 +11097,7 @@
     "utilization": 0.6983318110356782
    },
    "s07": {
-    "latency_p90_ms": 5.290787872747266,
+    "latency_p90_ms": 5.1562641022613755,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -11156,11 +11156,11 @@
     "slice_id": "s07",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.13910946401536448
    },
    "s08": {
-    "latency_p90_ms": 5.709010896409506,
+    "latency_p90_ms": 5.481795428444257,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -11219,11 +11219,11 @@
     "slice_id": "s08",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2704201589362487
    },
    "s09": {
-    "latency_p90_ms": 41.0672776986557,
+    "latency_p90_ms": 40.51056235405012,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -11357,7 +11357,7 @@
     },
     "radio_p50_ms": 20.214376361921452,
     "radio_p90_ms": 20.95080795538334,
-    "radio_p95_ms": 21.313741220155933,
+    "radio_p95_ms": 21.313741220155936,
     "radio_p99_ms": 22.205985762409835,
     "slice_id": "s09",
     "target_latency_ms": 120.0,
@@ -12282,7 +12282,7 @@
  "medium-2": {
   "observed": {
    "s01": {
-    "latency_p90_ms": 44.141424663168394,
+    "latency_p90_ms": 40.74309841166503,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12345,7 +12345,7 @@
     "utilization": 0.7991196819382607
    },
    "s02": {
-    "latency_p90_ms": 6.186330538093522,
+    "latency_p90_ms": 5.870957971474465,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12408,7 +12408,7 @@
     "utilization": 0.3110828193099002
    },
    "s03": {
-    "latency_p90_ms": 39.30452410961855,
+    "latency_p90_ms": 37.71348021158684,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12471,7 +12471,7 @@
     "utilization": 0.8646891280417383
    },
    "s04": {
-    "latency_p90_ms": 5.377305683400325,
+    "latency_p90_ms": 5.1499050009812315,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12534,7 +12534,7 @@
     "utilization": 0.17318482221115725
    },
    "s05": {
-    "latency_p90_ms": 41.93876426156505,
+    "latency_p90_ms": 39.50801576105011,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12677,7 +12677,7 @@
     "utilization": 0.8836963739547358
    },
    "s06": {
-    "latency_p90_ms": 6.558754541544865,
+    "latency_p90_ms": 6.141749344047313,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12740,7 +12740,7 @@
     "utilization": 0.2178205294280436
    },
    "s07": {
-    "latency_p90_ms": 40.76029979260392,
+    "latency_p90_ms": 36.875038189422746,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12803,7 +12803,7 @@
     "utilization": 0.736220398637249
    },
    "s08": {
-    "latency_p90_ms": 44.91601720425584,
+    "latency_p90_ms": 41.32134777731542,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12866,7 +12866,7 @@
     "utilization": 0.9070828957683694
    },
    "s09": {
-    "latency_p90_ms": 42.043070665699275,
+    "latency_p90_ms": 39.359795276726175,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12929,7 +12929,7 @@
     "utilization": 0.7906702657406544
    },
    "s10": {
-    "latency_p90_ms": 5.893016233174135,
+    "latency_p90_ms": 5.487843474829862,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -12992,7 +12992,7 @@
     "utilization": 0.306218212916484
    },
    "s11": {
-    "latency_p90_ms": 5.996752316854722,
+    "latency_p90_ms": 5.9546425152179605,
     "lost": false,
     "p_violation": null,
     "per_cell_rho": {
@@ -13057,7 +13057,7 @@
   },
   "predicted": {
    "s01": {
-    "latency_p90_ms": 41.160752720253655,
+    "latency_p90_ms": 40.481695634717084,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13120,7 +13120,7 @@
     "utilization": 0.7933788356159681
    },
    "s02": {
-    "latency_p90_ms": 5.65174100018729,
+    "latency_p90_ms": 5.444091450029795,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13179,11 +13179,11 @@
     "slice_id": "s02",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.2937042013104655
    },
    "s03": {
-    "latency_p90_ms": 41.81524030463672,
+    "latency_p90_ms": 40.692938025540954,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13246,7 +13246,7 @@
     "utilization": 0.8039114514670663
    },
    "s04": {
-    "latency_p90_ms": 5.480993183604692,
+    "latency_p90_ms": 5.297057109366685,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13305,11 +13305,11 @@
     "slice_id": "s04",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.22618501412787873
    },
    "s05": {
-    "latency_p90_ms": 40.80520335471198,
+    "latency_p90_ms": 40.39487328662096,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13444,7 +13444,7 @@
     "radio_p50_ms": 20.131197308293423,
     "radio_p90_ms": 20.688733611439613,
     "radio_p95_ms": 20.990686078318426,
-    "radio_p99_ms": 21.79863445141237,
+    "radio_p99_ms": 21.798634451412365,
     "slice_id": "s05",
     "target_latency_ms": 120.0,
     "transport_p50_ms": 7.512893450613318,
@@ -13452,7 +13452,7 @@
     "utilization": 0.7583471181052179
    },
    "s06": {
-    "latency_p90_ms": 5.436456777715369,
+    "latency_p90_ms": 5.26250189533658,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13511,11 +13511,11 @@
     "slice_id": "s06",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.20963229841025888
    },
    "s07": {
-    "latency_p90_ms": 40.8966897402461,
+    "latency_p90_ms": 40.37284278908115,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13578,7 +13578,7 @@
     "utilization": 0.7072856675305363
    },
    "s08": {
-    "latency_p90_ms": 41.141180338860494,
+    "latency_p90_ms": 40.47878437821467,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13641,7 +13641,7 @@
     "utilization": 0.7774974317387825
    },
    "s09": {
-    "latency_p90_ms": 40.77006327516476,
+    "latency_p90_ms": 40.29970641110575,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13704,7 +13704,7 @@
     "utilization": 0.6807555463146144
    },
    "s10": {
-    "latency_p90_ms": 5.759070719130195,
+    "latency_p90_ms": 5.525383332075869,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13763,11 +13763,11 @@
     "slice_id": "s10",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.3000875114785055
    },
    "s11": {
-    "latency_p90_ms": 6.0519328424785215,
+    "latency_p90_ms": 5.790839381031015,
     "lost": false,
     "p_violation": 0.0,
     "per_cell_rho": {
@@ -13826,7 +13826,7 @@
     "slice_id": "s11",
     "target_latency_ms": 10.0,
     "transport_p50_ms": 0.3734573021367143,
-    "transport_p90_ms": 0.9999999999999999,
+    "transport_p90_ms": 1.0,
     "utilization": 0.4016190290377422
    }
   },
