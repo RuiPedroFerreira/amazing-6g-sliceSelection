@@ -43,3 +43,11 @@ def test_lognormal_with_p90_equal_to_p50_is_almost_a_point():
 def test_identical_components_give_their_own_quantile():
     d = lognormal_from_percentiles(2.5, 2.7)
     assert mixture_quantile([(1.0, d)] * 9, 0.9) == pytest.approx(2.7)
+
+
+def test_exactly_ten_percent_infinite_mass_gives_an_infinite_p90():
+    from scipy import stats
+
+    comps = [(1.0, stats.expon(scale=1.0 + k / 10)) for k in range(18)] + [(1.0, None)] * 2
+    assert mixture_quantile(comps, 0.9) == math.inf
+    assert math.isfinite(mixture_quantile(comps[:-1], 0.9))

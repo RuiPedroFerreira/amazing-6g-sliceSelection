@@ -35,13 +35,16 @@ def mixture_quantile(components: Sequence[Component], q: float) -> float:
         key = _key(d)
         weight, dist = merged.get(key, (0.0, d))
         merged[key] = (weight + w, dist)
-    components = list(merged.values())
+    components = [(w, d) for w, d in merged.values() if w > 0]
     total = sum(w for w, _ in components)
-    parts = [(w / total, d) for w, d in components if w > 0]
-    finite = [(w, d) for w, d in parts if d is not None]
-    finite_weight = sum(w for w, _ in finite)
-    if finite_weight <= q:
+    # massa infinita comparada com os pesos brutos, sem normalizar (revisão externa, ponto 1):
+    # 18 células finitas e 2 saturadas com pesos iguais dão exatamente 10 % de massa infinita,
+    # e a soma normalizada dos pesos finitos (0,9000000000000002) escondia-o
+    raw_finite = sum(w for w, d in components if d is not None)
+    if raw_finite <= q * total:
         return math.inf
+    finite = [(w / total, d) for w, d in components if d is not None]
+    finite_weight = raw_finite / total
     if len(finite) == 1 and finite_weight == 1:
         return float(finite[0][1].ppf(q))
 

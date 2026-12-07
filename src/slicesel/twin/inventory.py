@@ -26,6 +26,15 @@ from slicesel.twin.config import CellConfig
 
 NOMINAL_CELL = CellConfig()
 
+# tolerância numérica comum à admissão e a SliceKPI.violation (revisão externa, ponto 1):
+# um slice dimensionado exatamente no seu ρ_max tem p90 = latência a menos do arredondamento
+NUMERIC_TOL = 1e-9
+
+
+def exceeds(value: float, limit: float) -> bool:
+    """value > limit, com a tolerância numérica relativa comum (NUMERIC_TOL)."""
+    return value > limit + NUMERIC_TOL * max(1.0, abs(limit))
+
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
@@ -385,7 +394,7 @@ class SliceKPI:
 
     @property
     def violation(self) -> bool:
-        return self.lost or not self.latency_p90_ms <= self.target_latency_ms
+        return self.lost or math.isnan(self.latency_p90_ms) or exceeds(self.latency_p90_ms, self.target_latency_ms)
 
 
 def service_weights(nest: NEST, demand: Demand) -> dict[int, float]:

@@ -3,7 +3,8 @@
 Gerados por ``python tests/twin/golden_etapa3.py``; o teste test_tenants compara o
 código atual com eles. Primeira versão: código da tag etapa-3 (antes dos
 inquilinos), igual bit a bit ao código com inquilinos e tenants=(). Regenerados
-na etapa 3.1 (parte fixa do rádio e ρ por sentido mudam o modelo de propósito).
+na etapa 3.1 (parte fixa do rádio e ρ por sentido mudam o modelo de propósito) e
+nas correções da revisão externa (cada regeneração diz o motivo no commit).
 Não regenerar sem motivo.
 """
 

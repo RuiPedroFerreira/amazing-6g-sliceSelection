@@ -14,10 +14,7 @@ Usa só a física partilhada (inventory); não importa o preditor nem o estado v
 from dataclasses import dataclass
 
 from slicesel.twin import config
-from slicesel.twin.inventory import TwinState, cell_usage, rho_limit, slice_nominal, utilizations
-
-# tolerância numérica: um slice logical com uso nominal fica exatamente em ρ_max
-RHO_TOL = 1e-9
+from slicesel.twin.inventory import TwinState, cell_usage, exceeds, rho_limit, slice_nominal, utilizations
 
 
 @dataclass(frozen=True)
@@ -45,14 +42,14 @@ def admission_failures(state: TwinState, cells, first_only: bool = False) -> lis
             ("dispositivos mMTC", u.mmtc_devices, config.MMTC_DEVICES_PER_CELL),
         ]
         for rule, value, limit in checks:
-            if value > limit:
+            if exceeds(value, limit):
                 failures.append(AdmissionFailure(c, rule, value, limit))
                 if first_only:
                     return failures
         limit = {s.slice_id: rho_limit(s, c) for s in state.slices_in(c)}
         for k, rho in utilizations(state, c, demands=nominal).items():
             for i, direction in enumerate(("DL", "UL")):
-                if rho[i] > limit[k][i] + RHO_TOL:
+                if exceeds(rho[i], limit[k][i]):
                     failures.append(AdmissionFailure(c, f"ρ {direction} > ρ_max", rho[i], limit[k][i], k))
                     if first_only:
                         return failures

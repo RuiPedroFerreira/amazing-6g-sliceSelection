@@ -43,3 +43,12 @@ def test_first_only_stops_at_the_first_failure():
     state = make_state([heavy], cells=(1, 2))
     assert len(admission.admission_failures(state, (1, 2))) == 2
     assert len(admission.admission_failures(state, (1, 2), first_only=True)) == 1
+
+
+def test_admission_and_violation_share_the_numeric_tolerance():
+    from slicesel.twin.inventory import NUMERIC_TOL, SliceKPI, exceeds
+
+    assert not exceeds(10.000000000000002, 10.0) and exceeds(10.0 + 1e-6, 10.0)
+    kpi = SliceKPI("s", 0.5, 1, 9.000000000000002, 1, 1, 0.5, 1.0, 10.000000000000002, 10.0)
+    assert not kpi.violation
+    assert SliceKPI("s", 0.5, 1, 9, 1, 1, 0.5, 1.0, 10.0 * (1 + 10 * NUMERIC_TOL), 10.0).violation
