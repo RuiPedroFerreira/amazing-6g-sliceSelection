@@ -193,3 +193,13 @@ def test_absolute_device_counterproposal_is_an_integer(twin):
     assert a.feasible == ()
     value = next(r for r in a.counterproposal if r.dimension.startswith("valor")).proposed
     assert isinstance(value, int) and value <= config.MMTC_DEVICES_PER_CELL
+
+
+def test_saturated_in_the_instant_stays_feasible_with_the_qos_floor(twin):
+    # shared com perfil 4: viável com procura nominal, saturado com a carga do instante
+    state = make_state([], cells=(1,), background=0.3)
+    nest = _embb(dl=_dl_for_rho(0.3))
+    a = C.assess_new(nest, state, twin, profile=4.0)
+    assert a.feasible == ("A3",) and a.saturated == ("A3",)
+    assert a.criteria["A3"][Criterion.QOS_FIT] == C.QOS_FIT_FLOOR
+    assert any("saturada no instante" in line for line in a.explanation())

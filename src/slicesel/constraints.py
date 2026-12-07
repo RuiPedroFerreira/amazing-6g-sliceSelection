@@ -18,6 +18,7 @@ deployment_time, energy (custos). QoS, custo, risco e energia dependem todos de
 ρ e estão correlacionados (ver a sensibilidade da etapa 9).
 """
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -83,8 +84,22 @@ def _service_areas(state: TwinState) -> dict[str, tuple[int, ...]]:
     return {sv.service_id: sv.nest.area for s in state.slices for sv in s.services}
 
 
+QOS_FIT_FLOOR = -1.0  # p90 previsto = 2 × latência (revisão externa, ponto 2)
+
+
 def criteria(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Settings = SETTINGS
              ) -> dict[Criterion, float]:
+    return _score(alt, twin, before_kpi, settings)[0]
+
+
+def _score(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Settings
+           ) -> tuple[dict[Criterion, float], bool]:
+    """(critérios, saturada no instante).
+
+    Uma alternativa viável (restrições com procura nominal) pode ter p90
+    infinito com a carga do instante: continua viável, o qos_fit fica no piso
+    QOS_FIT_FLOOR e a explicação marca-a como "saturada no instante".
+    """
     after_kpi = twin.predict(alt.after)
     kpi = after_kpi[alt.service_id]
     lat = alt.service_nest.latency_ms
@@ -98,14 +113,15 @@ def criteria(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: S
         if sid not in alt.replaced and sid in after_kpi and changed & set(area)
     ]
     instances = len(alt.after.slices) - len(alt.before.slices)
+    saturated = math.isinf(kpi.latency_p90_ms)
     return {
-        Criterion.QOS_FIT: (lat - kpi.latency_p90_ms) / lat,
+        Criterion.QOS_FIT: max((lat - kpi.latency_p90_ms) / lat, QOS_FIT_FLOOR),
         Criterion.RESOURCE_COST: delta_prb,
         Criterion.ISOLATION: settings.isolation_score[alt.isolation] + (settings.own_slice_bonus if alt.own_slice else 0.0),
         Criterion.SLA_RISK: max(risks, default=0.0),
         Criterion.DEPLOYMENT_TIME: alt.deployment_min,
         Criterion.ENERGY: delta_prb * settings.energy_w_per_prb + instances * settings.slice_instance_w,
-    }
+    }, saturated
 
 
 # --- avaliação ----------------------------------------------------------------------------
@@ -132,6 +148,7 @@ class Assessment:
     choice: str | None = None  # só quando há uma única viável (decisão 6)
     choice_reason: str = ""
     counterproposal: tuple[Relaxation, ...] = ()
+    saturated: tuple[str, ...] = ()  # viáveis com p90 infinito com a carga do instante (qos_fit no piso)
 
     @property
     def feasible(self) -> tuple[str, ...]:
@@ -146,14 +163,16 @@ class Assessment:
         lines += [f"{n.alt_id}: não gerada: {n.reason}" for n in self.alternatives.not_generated]
         if self.alternatives.error:
             lines.append(self.alternatives.error)
+        lines += [f"{a}: saturada no instante (p90 previsto infinito com a carga atual; qos_fit = {QOS_FIT_FLOOR:g})"
+                  for a in self.saturated]
         if self.choice:
             lines.append(f"escolha sem MCDM: {self.choice} ({self.choice_reason})")
         lines += [f"assumido: {a.field} ({a.source})" for a in self.assumed]
         return lines
 
 
-def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> tuple[dict, dict]:
-    eliminated, crit = {}, {}
+def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> tuple[dict, dict, tuple]:
+    eliminated, crit, saturated = {}, {}, []
     before_kpi = None
     for a in alts.alternatives:
         v = violations(a, deadline)
@@ -162,8 +181,10 @@ def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> t
             continue
         if before_kpi is None:
             before_kpi = twin.predict(a.before)
-        crit[a.alt_id] = criteria(a, twin, before_kpi, settings)
-    return eliminated, crit
+        crit[a.alt_id], sat = _score(a, twin, before_kpi, settings)
+        if sat:
+            saturated.append(a.alt_id)
+    return eliminated, crit, tuple(saturated)
 
 
 def _feasible_ids(alts: AlternativeSet, deadline) -> tuple[str, ...]:
@@ -171,14 +192,14 @@ def _feasible_ids(alts: AlternativeSet, deadline) -> tuple[str, ...]:
 
 
 def _finish(kind, alts, twin, deadline, assumed, settings, relax: Callable[[], tuple[Relaxation, ...]]):
-    eliminated, crit = _evaluate(alts, twin, deadline, settings)
+    eliminated, crit, saturated = _evaluate(alts, twin, deadline, settings)
     choice, reason, counter = None, "", ()
     if len(crit) == 1:
         choice = next(iter(crit))
         reason = "única alternativa viável"
     elif not crit:
         counter = relax()
-    return Assessment(kind, alts, eliminated, crit, deadline, tuple(assumed), choice, reason, counter)
+    return Assessment(kind, alts, eliminated, crit, deadline, tuple(assumed), choice, reason, counter, saturated)
 
 
 def assess_new(
