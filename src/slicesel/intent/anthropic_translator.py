@@ -99,6 +99,8 @@ def make_chat(model=MODEL, effort=EFFORT):
         except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as exc:
             raise ModelUnavailable(str(exc)) from exc
         if response.stop_reason in ("refusal", "max_tokens"):
+            if ollama_translator.TRANSCRIPT is not None:
+                ollama_translator.TRANSCRIPT.append({"schema": "stop", "content": response.stop_reason})
             raise ValueError(f"Clarify the request: the model stopped with {response.stop_reason}.")
         if response.model != model and ollama_translator.TRANSCRIPT is not None:
             ollama_translator.TRANSCRIPT.append({"schema": "fallback", "content": response.model})

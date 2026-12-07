@@ -90,3 +90,20 @@ def test_unavailable_api_falls_back_to_rules_in_auto_mode(monkeypatch):
     assert engine == "rules" and request.kind == "new"
     with pytest.raises(at.ModelUnavailable):
         at.translate("Create an eMBB service downtown for 20 devices.", now=NOW)
+
+
+def test_stop_reason_is_recorded_before_rejecting(monkeypatch):
+    messages = _fake(monkeypatch, ['{"kind":"new"}', "{}"])
+    original = messages.create
+
+    def create(**kwargs):
+        response = original(**kwargs)
+        if len(messages.calls) == 2:
+            response.stop_reason = "max_tokens"
+        return response
+
+    monkeypatch.setattr(messages, "create", create)
+    monkeypatch.setattr(ollama_translator, "TRANSCRIPT", [])
+    with pytest.raises(ValueError, match="max_tokens"):
+        at.translate("mMTC meters downtown", now=NOW)
+    assert {"schema": "stop", "content": "max_tokens"} in ollama_translator.TRANSCRIPT
