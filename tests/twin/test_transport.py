@@ -62,10 +62,24 @@ def test_mixture_quantiles_match_the_exact_mixture():
     assert mixture_quantiles(p50, p90, 0.9)[0] == pytest.approx(exact, rel=1e-9)
 
 
-def test_predict_uses_nearest_computed_size():
+def test_predict_uses_the_real_number_of_cells():
+    import numpy as np
+
     shape = TransportShape.from_flows(_flows())
-    assert shape.predict(SliceType.EMBB, 1) == shape.predict(SliceType.EMBB, 9)
-    assert shape.predict(SliceType.EMBB, 131) == shape.predict(SliceType.EMBB, 25)
+    # uma célula: a mistura é um só fluxo; o p90 previsto é a mediana dos p90 dos fluxos
+    p90s = np.sort(shape.healthy[shape.healthy.slice_type == "eMBB"].p90n.to_numpy())
+    one = shape.predict(SliceType.EMBB, 1)
+    assert one != shape.predict(SliceType.EMBB, 9)
+    assert p90s[0] <= one[1] / shape.scale_rule(SliceType.EMBB)[0] <= p90s[-1]
+    assert shape.predict(SliceType.EMBB, 131) != shape.predict(SliceType.EMBB, 25)
+    assert 131 in shape.mixture["eMBB"]  # fica em cache
+
+
+def test_extra_sizes_do_not_depend_on_the_order_of_requests():
+    a, b = TransportShape.from_flows(_flows()), TransportShape.from_flows(_flows())
+    first = a.predict(SliceType.EMBB, 4)
+    b.predict(SliceType.EMBB, 2), b.predict(SliceType.EMBB, 7)
+    assert b.predict(SliceType.EMBB, 4) == first
 
 
 def test_sample_draws_healthy_flows_or_a_total_loss():

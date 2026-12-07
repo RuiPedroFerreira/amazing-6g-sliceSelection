@@ -16,8 +16,10 @@ para que o transporte previsto caiba no seu orçamento. É a mesma no gerador
 
 Preditor (decisão 10b): o p50 e o p90 da **mistura** de fluxos saudáveis de um
 slice com n células (um fluxo por célula, pesos iguais, lognormal entre p50 e
-p90 de cada fluxo), calculados antecipadamente por Monte Carlo para
-MIXTURE_SIZES células; a previsão é a mediana das réplicas. A mediana das razões
+p90 de cada fluxo), por Monte Carlo para o número **real** de células (revisão
+externa, ponto 1): MIXTURE_SIZES calculam-se antecipadamente e os outros
+tamanhos na primeira vez que são pedidos, com seed fixa por (tipo, n), e ficam
+em cache; a previsão é a mediana das réplicas. A mediana das razões
 de um só fluxo ignorava a cauda, que domina o p90 de um slice com várias células.
 É uma estatística dos dados, não o código do gerador (twin/truth.py).
 
@@ -68,18 +70,21 @@ def mixture_quantiles(p50: np.ndarray, p90: np.ndarray, q: float) -> np.ndarray:
     return np.exp((lo + hi) / 2)
 
 
+def _mixture_entry(rows: np.ndarray, n: int, replicates: int, rng: np.random.Generator):
+    draw = rows[rng.integers(len(rows), size=(replicates, n))]
+    p50 = np.median(mixture_quantiles(draw[..., 0], draw[..., 1], 0.5))
+    p90s = np.sort(mixture_quantiles(draw[..., 0], draw[..., 1], 0.9))
+    return float(p50), float(np.median(p90s)), tuple(float(x) for x in p90s)
+
+
 def _mixture_table(pairs: dict[str, np.ndarray], sizes, replicates: int, seed: int) -> Mixture:
     rng = np.random.default_rng(seed)
-    table: Mixture = {}
-    for t in sorted(pairs):
-        rows = pairs[t]
-        table[t] = {}
-        for n in sizes:
-            draw = rows[rng.integers(len(rows), size=(replicates, n))]
-            p50 = np.median(mixture_quantiles(draw[..., 0], draw[..., 1], 0.5))
-            p90s = np.sort(mixture_quantiles(draw[..., 0], draw[..., 1], 0.9))
-            table[t][int(n)] = (float(p50), float(np.median(p90s)), tuple(float(x) for x in p90s))
-    return table
+    return {t: {int(n): _mixture_entry(pairs[t], int(n), replicates, rng) for n in sizes} for t in sorted(pairs)}
+
+
+def _extra_seed(seed: int, slice_type: str, n: int) -> list[int]:
+    """Seed de um tamanho fora de MIXTURE_SIZES: fixa por (tipo, n), não depende da ordem dos pedidos."""
+    return [seed, n, *slice_type.encode()]
 
 
 @dataclass(frozen=True)
@@ -88,6 +93,8 @@ class TransportShape:
     p_lost: dict[str, float]  # probabilidade de perda total, por tipo
     healthy_fraction: dict[str, float]
     mixture: Mixture | None = None  # preditor (decisão 10b); ver with_mixture()
+    replicates: int = MIXTURE_REPLICATES
+    seed: int = MIXTURE_SEED
 
     @property
     def ratios(self) -> dict[str, tuple[float, float]]:
@@ -128,7 +135,8 @@ class TransportShape:
         self, sizes=MIXTURE_SIZES, replicates: int = MIXTURE_REPLICATES, seed: int = MIXTURE_SEED
     ) -> "TransportShape":
         """Calcula o p50/p90 previsto da mistura de fluxos saudáveis (Monte Carlo, seed fixa)."""
-        return replace(self, mixture=_mixture_table(self._by_type, sizes, replicates, seed))
+        return replace(self, mixture=_mixture_table(self._by_type, sizes, replicates, seed),
+                       replicates=replicates, seed=seed)
 
     def with_p_lost(self, p_lost: dict[str, float]) -> "TransportShape":
         return replace(self, p_lost={**self.p_lost, **p_lost})
@@ -148,10 +156,7 @@ class TransportShape:
         return (by_median, "mediana") if by_median <= by_p90 else (by_p90, "p90")
 
     def predict(self, slice_type: SliceType, n_cells: int) -> tuple[float, float]:
-        """(p50, p90) em ms da mistura de ``n_cells`` fluxos saudáveis, escalados.
-
-        Usa o tamanho calculado mais próximo de ``n_cells`` (MIXTURE_SIZES).
-        """
+        """(p50, p90) em ms da mistura de ``n_cells`` fluxos saudáveis, escalados."""
         r50, r90, _ = self._mixture_entry(slice_type, n_cells)
         return r50 * self._scale(slice_type), r90 * self._scale(slice_type)
 
@@ -165,10 +170,17 @@ class TransportShape:
     def _mixture_entry(self, slice_type: SliceType, n_cells: int):
         if self.mixture is None:
             raise ValueError("sem tabela de mistura: usar with_mixture()")
-        sizes = self.mixture.get(str(slice_type))
+        t = str(slice_type)
+        sizes = self.mixture.get(t)
         if not sizes:
             raise KeyError(f"sem forma de transporte para {slice_type}")
-        return sizes[min(sizes, key=lambda k: (abs(k - n_cells), k))]
+        n = int(n_cells)
+        if n < 1:
+            raise ValueError("n_cells tem de ser ≥ 1")
+        if n not in sizes:  # cache: a tabela é deste objeto (with_mixture/load criam uma nova)
+            rng = np.random.default_rng(_extra_seed(self.seed, t, n))
+            sizes[n] = _mixture_entry(self._by_type[t], n, self.replicates, rng)
+        return sizes[n]
 
     def sample(self, slice_type: SliceType, rng: np.random.Generator) -> tuple[float, float]:
         """(p50, p90) em ms de um fluxo saudável sorteado; infinito se houver perda total."""
