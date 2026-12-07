@@ -40,6 +40,17 @@ def admission_failures(state: TwinState, cells, first_only: bool = False) -> lis
     failures: list[AdmissionFailure] = []
     for c in cells:
         u = cell_usage(state, c, demands=nominal)
+        for host in state.slices_in(c):
+            for service in host.services:
+                if c not in service.nest.area:
+                    continue
+                rates = (service.nest.dl_throughput_mbps, service.nest.ul_throughput_mbps)
+                for direction, rate, capacity in zip(("DL", "UL"), rates, (u.capacity_dl, u.capacity_ul)):
+                    if exceeds(rate, capacity):
+                        failures.append(AdmissionFailure(c, f"débito {direction} por dispositivo ({service.service_id})",
+                                                         rate, capacity, host.slice_id))
+                        if first_only:
+                            return failures
         checks = [
             ("reserva DL", u.reserved_dl, u.capacity_dl),
             ("reserva UL", u.reserved_ul, u.capacity_ul),

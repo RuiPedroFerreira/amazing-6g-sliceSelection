@@ -14,8 +14,7 @@ admissão partilhada (twin/admission.py), nas células que a alternativa muda:
 
 Critérios (com o perfil do instante do snapshot), decisão 5:
 qos_fit (benefício), resource_cost, isolation (benefício), sla_risk,
-deployment_time, energy (custos). QoS, custo, risco e energia dependem todos de
-ρ e estão correlacionados (ver a sensibilidade da etapa 9).
+deployment_time (custo). A variação de potência é um KPI informativo.
 """
 
 import math
@@ -35,7 +34,7 @@ from slicesel.twin.analytic import AnalyticTwin
 from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage
 
 BENEFIT = {Criterion.QOS_FIT: True, Criterion.RESOURCE_COST: False, Criterion.ISOLATION: True,
-           Criterion.SLA_RISK: False, Criterion.DEPLOYMENT_TIME: False, Criterion.ENERGY: False}
+           Criterion.SLA_RISK: False, Criterion.DEPLOYMENT_TIME: False}
 DEADLINE_SOURCE = "pressuposto PoC: prazo por omissão do operador (PT30M, etapa 4)"
 LATENCY_RELAX_MAX = 10.0  # a contraproposta de latência procura até 10 × a pedida
 
@@ -112,7 +111,6 @@ def _score(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Set
         for sid, area in old_areas.items()
         if sid not in alt.replaced and sid in after_kpi and changed & set(area)
     ]
-    instances = len(alt.after.slices) - len(alt.before.slices)
     saturated = math.isinf(kpi.latency_p90_ms)
     return {
         Criterion.QOS_FIT: max((lat - kpi.latency_p90_ms) / lat, QOS_FIT_FLOOR),
@@ -120,7 +118,6 @@ def _score(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Set
         Criterion.ISOLATION: settings.isolation_score[alt.isolation] + (settings.own_slice_bonus if alt.own_slice else 0.0),
         Criterion.SLA_RISK: max(risks, default=0.0),
         Criterion.DEPLOYMENT_TIME: alt.deployment_min,
-        Criterion.ENERGY: delta_prb * settings.energy_w_per_prb + instances * settings.slice_instance_w,
     }, saturated
 
 
@@ -149,13 +146,14 @@ class Assessment:
     choice_reason: str = ""
     counterproposal: tuple[Relaxation, ...] = ()
     saturated: tuple[str, ...] = ()  # viáveis com p90 infinito com a carga do instante (qos_fit no piso)
+    power_delta_w: dict[str, float] = field(default_factory=dict)
 
     @property
     def feasible(self) -> tuple[str, ...]:
         return tuple(self.criteria)
 
     def matrix(self) -> pd.DataFrame:
-        """Alternativas viáveis × 6 critérios, para a etapa 5."""
+        """Alternativas viáveis × 5 critérios, para a etapa 5."""
         return pd.DataFrame.from_dict(self.criteria, orient="index", columns=list(Criterion))
 
     def explanation(self) -> list[str]:
@@ -199,7 +197,12 @@ def _finish(kind, alts, twin, deadline, assumed, settings, relax: Callable[[], t
         reason = "única alternativa viável"
     elif not crit:
         counter = relax()
-    return Assessment(kind, alts, eliminated, crit, deadline, tuple(assumed), choice, reason, counter, saturated)
+    power = {
+        a.alt_id: crit[a.alt_id][Criterion.RESOURCE_COST] * settings.energy_w_per_prb
+        + (len(a.after.slices) - len(a.before.slices)) * settings.slice_instance_w
+        for a in alts.alternatives if a.alt_id in crit
+    }
+    return Assessment(kind, alts, eliminated, crit, deadline, tuple(assumed), choice, reason, counter, saturated, power)
 
 
 def assess_new(
@@ -277,9 +280,12 @@ def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: Alterna
 
     out = []
     # débito por dispositivo (DL e UL na mesma proporção)
+    caps = (NOMINAL_CELL.dl_capacity_mbps, NOMINAL_CELL.ul_capacity_mbps)
+    rates = (nest.dl_throughput_mbps, nest.ul_throughput_mbps)
+    max_fraction = min([1.0] + [cap / rate for cap, rate in zip(caps, rates) if rate > 0])
     f = _bisect_max(lambda x: bool(feasible(_with(nest, dl_throughput_mbps=nest.dl_throughput_mbps * x,
                                                   ul_throughput_mbps=nest.ul_throughput_mbps * x))),
-                    1e-3, 1.0, 1e-3)
+                    1e-3 * max_fraction, max_fraction, 1e-3 * max_fraction)
     tp = None if f is None else (nest.dl_throughput_mbps * f, nest.ul_throughput_mbps * f)
     out.append(Relaxation("débito por dispositivo (DL, UL) Mbps",
                           (nest.dl_throughput_mbps, nest.ul_throughput_mbps), tp,
@@ -359,7 +365,8 @@ def _change_value(request: IntentRequest, current: float, t: float) -> float:
 def relax_modification(request: IntentRequest, state: TwinState, twin: AnalyticTwin, deadline: timedelta,
                        settings: Settings) -> tuple[Relaxation, ...]:
     """O maior valor da alteração que cabe, e o prazo mínimo."""
-    target = state.slice(request.target_slice_id)
+    host, tenant = state.locate_service(request.target_slice_id)
+    target = tenant or host
     current = getattr(target.nest, request.metric.value)
 
     def feasible_at(t: float, dl=deadline) -> tuple[str, ...]:
@@ -374,7 +381,16 @@ def relax_modification(request: IntentRequest, state: TwinState, twin: AnalyticT
         return _feasible_ids(alts, dl)
 
     out = []
-    t = _bisect_max(lambda x: bool(feasible_at(x)), 1e-3, 1.0, 1e-3)
+    upper = 1.0
+    peak = {Metric.DL_THROUGHPUT_MBPS: NOMINAL_CELL.dl_capacity_mbps,
+            Metric.UL_THROUGHPUT_MBPS: NOMINAL_CELL.ul_capacity_mbps}.get(request.metric)
+    if peak is not None:
+        if request.change_type is ChangeType.INCREASE_PERCENT and current > 0:
+            upper = min(1.0, max(0.0, peak / current - 1) * 100 / request.value)
+        elif request.change_type is ChangeType.SET_ABSOLUTE and request.value > current:
+            upper = min(1.0, max(0.0, peak - current) / (request.value - current))
+    t = (_bisect_max(lambda x: bool(feasible_at(x)), upper * 1e-3, upper, upper * 1e-3)
+         if upper > 0 else None)
     value = None if t is None else _change_value(request, current, t)
     note = ""
     if value is not None and request.metric is Metric.MAX_DEVICES and request.change_type is not ChangeType.SET_ABSOLUTE:

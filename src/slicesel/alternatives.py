@@ -26,8 +26,8 @@ from enum import StrEnum
 from slicesel.intent.request import ChangeType, IntentKind, IntentRequest, Metric
 from slicesel.matching import Candidate, match
 from slicesel.nest.schema import NEST, IsolationLevel
-from slicesel.twin import config, reservation
-from slicesel.twin.inventory import ActiveSlice, ReservationSizing, Tenant, TwinState  # noqa: F401 (Tenant reexportado)
+from slicesel.twin import reservation
+from slicesel.twin.inventory import ActiveSlice, ReservationSizing, Tenant, TwinState, reservation_per_cell  # noqa: F401 (Tenant reexportado)
 from slicesel.twin.transport import TransportShape
 
 
@@ -47,7 +47,7 @@ class Settings:
     )
     migration_extra_min: float = 1.0  # reassociação dos UE ao slice de destino
     isolation_score: dict[IsolationLevel, float] = field(
-        default_factory=lambda: {IsolationLevel.SHARED: 1.0, IsolationLevel.LOGICAL: 2.0, IsolationLevel.DEDICATED: 3.0}
+        default_factory=lambda: {IsolationLevel.SHARED: 2.0, IsolationLevel.LOGICAL: 4.0, IsolationLevel.DEDICATED: 6.0}
     )
     own_slice_bonus: float = 1.0  # o serviço tem um slice só seu
     # energia (pressuposto PoC, a confirmar): parte do rádio proporcional aos PRB e
@@ -104,13 +104,6 @@ class AlternativeSet:
         return sum(c.compatible for c in self.candidates)
 
 
-def resized(k: ActiveSlice, request_sizing: ReservationSizing | None = None) -> ReservationSizing:
-    """Dimensionamento de A2, por sentido: ρ_max = mínimo do de k (e dos seus inquilinos) e do do pedido."""
-    sizings = [sv.sizing for sv in k.services] + ([request_sizing] if request_sizing is not None else [])
-    rho = tuple(min(z.rho_max[i] for z in sizings) for i in (0, 1))
-    return ReservationSizing(rho_max=rho, factor=tuple(max(1 / r, config.MIN_RESERVATION_FACTOR) for r in rho))
-
-
 def _slice_with(k: ActiveSlice, **update) -> ActiveSlice:
     """Cópia validada de k (model_copy não corre os validadores, p. ex. ids repetidos)."""
     return ActiveSlice.model_validate({**dict(k), **update})
@@ -119,13 +112,33 @@ def _slice_with(k: ActiveSlice, **update) -> ActiveSlice:
 def _changed(before: TwinState, after: TwinState) -> tuple[int, ...]:
     """Células dos slices novos ou alterados (as que a admissão tem de verificar)."""
     old = {s.slice_id: s for s in before.slices}
-    cells: dict[int, None] = {}
-    for s in after.slices:
-        if old.get(s.slice_id) != s:
-            cells.update(dict.fromkeys(s.footprint))
-            if s.slice_id in old:
-                cells.update(dict.fromkeys(old[s.slice_id].footprint))
-    return tuple(cells)
+    new = {s.slice_id: s for s in after.slices}
+    changed = {sid for sid in old.keys() | new.keys() if old.get(sid) != new.get(sid)}
+    return tuple(sorted({c for s in (*before.slices, *after.slices) if s.slice_id in changed for c in s.footprint}))
+
+
+def _distinct(nest, alts, skipped, candidates):
+    """Deduplicar estados operacionais, preservando a identidade e colocação de cada serviço."""
+    # Para um mesmo pedido e destino, A1/A2 partem do mesmo estado base.
+    # Ajustar e recriar no próprio anfitrião só coexistem quando está sem inquilinos.
+    # A colocação dos serviços nos restantes anfitriões coincide em ambos os casos.
+    def signature(alt):
+        host = alt.host
+        services = tuple((sv.service_id, sv.nest, sv.sizing, sv.profile) for sv in host.services)
+        reservations = tuple((cell, reservation_per_cell(host, cell)) for cell in host.footprint)
+        return host.slice_id, services, reservations
+
+    best = {}
+    for alt in alts:
+        key = signature(alt)
+        previous = best.get(key)
+        if previous is None:
+            best[key] = alt
+            continue
+        winner, duplicate = sorted((previous, alt), key=lambda a: a.deployment_min)
+        best[key] = winner
+        skipped.append(NotGenerated(duplicate.alt_id, f"estado equivalente a {winner.alt_id}"))
+    return AlternativeSet(nest, tuple(best.values()), tuple(skipped), tuple(candidates))
 
 
 def _host_alternatives(
@@ -163,12 +176,8 @@ def _host_alternatives(
         else:
             skipped.append(NotGenerated(f"{prefix}A1:{k.slice_id}",
                                         f"área do pedido fora de {k.slice_id}: células {list(c.missing_cells)}"))
-        if k.nest.isolation is IsolationLevel.SHARED and c.covers_area:
-            skipped.append(NotGenerated(f"{prefix}A2:{k.slice_id}", f"{k.slice_id} é shared e cobre a área: A2 ≡ A1"))
-            continue
         tenants = tuple(t.model_copy(update={"reserved": True}) for t in k.tenants)
-        new_sizing = k.sizing if k.nest.isolation is IsolationLevel.SHARED else resized(k, sizing)
-        host = _slice_with(k, sizing=new_sizing, tenants=(*tenants, tenant.model_copy(update={"reserved": True})))
+        host = _slice_with(k, tenants=(*tenants, tenant.model_copy(update={"reserved": True})))
         after = base.replacing(host)
         alts.append(Alternative(
             alt_id=f"{prefix}A2:{k.slice_id}", kind=Kind.ADJUST, action=action or "ajustar",
@@ -216,7 +225,7 @@ def for_new_service(
         return AlternativeSet(nest, (), (), tuple(candidates), error=f"pedido impossível de dimensionar: {e}")
     alts, skipped = _host_alternatives(state, state, nest, sizing, profile, request_id, candidates, settings)
     alts.append(_create(state, state, nest, sizing, profile, request_id, settings))
-    return AlternativeSet(nest, tuple(alts), tuple(skipped), tuple(candidates))
+    return _distinct(nest, alts, skipped, candidates)
 
 
 def modified_nest(nest: NEST, metric: Metric, change_type: ChangeType, value: float) -> NEST:
@@ -243,40 +252,53 @@ def for_modification(
     """Ajustar o alvo, migrar para outro slice compatível (A1/A2) ou criar um slice novo."""
     if request.kind is not IntentKind.MODIFY:
         raise ValueError("for_modification só aceita kind=modify")
-    target = state.slice(request.target_slice_id)
+    host, tenant = state.locate_service(request.target_slice_id)
+    target = tenant or host
+    if request.target_cell_id is not None and request.target_cell_id not in target.nest.area:
+        return AlternativeSet(target.nest, (), (), (), error=f"serviço fora da célula {request.target_cell_id}")
+    name = tenant.tenant_id if tenant else host.slice_id
+    old_key = f"{host.slice_id}/{name}" if tenant else name
     try:
         nest = modified_nest(target.nest, request.metric, request.change_type, request.value)
     except ValueError as e:
         return AlternativeSet(target.nest, (), (), (), error=f"alteração inválida: {e}")
-    candidates = match(nest, state, exclude=(target.slice_id,))
+    candidates = match(nest, state, exclude=(host.slice_id,))
     try:
         sizing = reservation.sizing(nest, transport)
     except ValueError as e:
         return AlternativeSet(nest, (), (), tuple(candidates), error=f"pedido impossível de dimensionar: {e}")
 
     alts: list[Alternative] = []
-    adjusted_own = _slice_with(target, nest=nest, sizing=sizing)
-    adjusted = _slice_with(adjusted_own, sizing=resized(adjusted_own))
+    tenants = tuple(t.model_copy(update={"reserved": True}) for t in host.tenants)
+    if tenant:
+        tenants = tuple(t.model_copy(update={"nest": nest, "sizing": sizing}) if t.tenant_id == name else t
+                        for t in tenants)
+        adjusted = _slice_with(host, tenants=tenants)
+    else:
+        adjusted = _slice_with(host, nest=nest, sizing=sizing, tenants=tenants)
     after = state.replacing(adjusted)
     alts.append(Alternative(
-        alt_id=f"ajustar:{target.slice_id}", kind=Kind.ADJUST, action="ajustar", host_id=target.slice_id,
-        service_id=target.slice_id, service_nest=nest, before=state, after=after,
-        deployment_min=settings.deployment_min[Kind.ADJUST], own_slice=not target.tenants, new_instance=False,
-        changed_cells=_changed(state, after),
+        alt_id=f"ajustar:{name}", kind=Kind.ADJUST, action="ajustar", host_id=host.slice_id,
+        service_id=old_key, service_nest=nest, before=state, after=after,
+        deployment_min=settings.deployment_min[Kind.ADJUST], own_slice=not adjusted.tenants, new_instance=False,
+        changed_cells=_changed(state, after), replaced=(old_key,),
     ))
     skipped: list[NotGenerated] = []
-    if target.tenants:
-        reason = f"{target.slice_id} serve outros serviços (inquilinos): migrar ou recriar ficam fora desta etapa"
+    if tenant:
+        base = state.replacing(_slice_with(host, tenants=tuple(t for t in host.tenants if t != tenant)))
+    elif host.tenants:
+        reason = f"{name} serve outros serviços (inquilinos): migrar ou recriar ficam fora desta etapa"
         skipped += [NotGenerated("migrar", reason), NotGenerated("criar", reason)]
-        return AlternativeSet(nest, tuple(alts), tuple(skipped), tuple(candidates))
-    base = state.without_slice(target.slice_id)
+        return _distinct(nest, alts, skipped, candidates)
+    else:
+        base = state.without_slice(name)
     extra = settings.migration_extra_min
     moved, not_moved = _host_alternatives(
-        state, base, nest, sizing, target.profile, target.slice_id, candidates, settings,
-        prefix="migrar-", extra_min=extra, replaced=(target.slice_id,),
+        state, base, nest, sizing, target.profile, name, candidates, settings,
+        prefix="migrar-", extra_min=extra, replaced=(old_key,),
     )
     alts += moved
     skipped += not_moved
-    alts.append(_create(state, base, nest, sizing, target.profile, target.slice_id, settings,
-                        alt_id="criar", action="criar", extra_min=extra, replaced=(target.slice_id,)))
-    return AlternativeSet(nest, tuple(alts), tuple(skipped), tuple(candidates))
+    alts.append(_create(state, base, nest, sizing, target.profile, name, settings,
+                        alt_id="criar", action="criar", extra_min=extra, replaced=(old_key,)))
+    return _distinct(nest, alts, skipped, candidates)

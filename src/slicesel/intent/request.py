@@ -37,14 +37,13 @@ class ChangeType(StrEnum):
 
 
 class Criterion(StrEnum):
-    """Os 6 critérios MCDM."""
+    """Os 5 critérios MCDM."""
 
     QOS_FIT = "qos_fit"
     RESOURCE_COST = "resource_cost"
     ISOLATION = "isolation"
     SLA_RISK = "sla_risk"
     DEPLOYMENT_TIME = "deployment_time"
-    ENERGY = "energy"
 
 
 class PriorityLabel(StrEnum):
@@ -67,7 +66,8 @@ class Priorities(_Model):
     isolation: PriorityLabel = PriorityLabel.NORMAL
     sla_risk: PriorityLabel = PriorityLabel.NORMAL
     deployment_time: PriorityLabel = PriorityLabel.NORMAL
-    energy: PriorityLabel = PriorityLabel.NORMAL
+    energy: PriorityLabel = Field(default=PriorityLabel.NORMAL, exclude=True,
+                                  description="Campo legado de pedidos com seis critérios")
 
 
 _MODIFY_REQUIRED = ("target_slice_id", "metric", "change_type", "value")

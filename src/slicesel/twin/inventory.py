@@ -27,7 +27,7 @@ from slicesel.twin.config import CellConfig
 NOMINAL_CELL = CellConfig()
 
 # tolerância numérica comum à admissão e a SliceKPI.violation (revisão externa, ponto 1):
-# um slice dimensionado exatamente no seu ρ_max tem p90 = latência a menos do arredondamento
+# o orçamento aditivo e a comparação do KPI usam a mesma fronteira numérica
 NUMERIC_TOL = 1e-9
 
 
@@ -166,6 +166,16 @@ class TwinState(_Model):
                 return s
         raise KeyError(slice_id)
 
+    def locate_service(self, name: str) -> tuple[ActiveSlice, Tenant | None]:
+        """Resolve o id estável do serviço ou a sua chave de KPI no anfitrião atual."""
+        for host in self.slices:
+            if name == host.slice_id:
+                return host, None
+            for tenant in host.tenants:
+                if name in (tenant.tenant_id, f"{host.slice_id}/{tenant.tenant_id}"):
+                    return host, tenant
+        raise KeyError(name)
+
     @property
     def service_names(self) -> frozenset[str]:
         """Ids de todos os serviços: slice_id dos slices e tenant_id dos inquilinos."""
@@ -249,22 +259,25 @@ def slice_nominal(s: ActiveSlice) -> SliceDemand:
 def reservation_per_cell(s: ActiveSlice, cell: int) -> Demand:
     """Reserva (nunca modulada pelo perfil) de um slice logical/dedicated numa célula.
 
-    Fator do slice × procura nominal dos serviços que a reserva cobre (o próprio e
-    os inquilinos com ``reserved``).
+    Em cada sentido, multiplicar a soma das procuras nominais pelo maior fator
+    dos serviços cobertos que oferecem tráfego nessa célula.
     """
     if s.nest.isolation is IsolationLevel.SHARED:
         return 0.0, 0.0
-    covered: SliceDemand = {}
-    for sv in s.services:
-        if sv.reserved and cell in sv.nest.area:
-            _add(covered, (cell,), nominal_per_cell(sv.nest))
-    return tuple(x * f for x, f in zip(covered.get(cell, (0.0, 0.0)), s.sizing.factor))
+    services = [sv for sv in s.services if sv.reserved and cell in sv.nest.area]
+    demand = [nominal_per_cell(sv.nest) for sv in services]
+    return tuple(
+        sum(d[i] for d in demand) * max((sv.sizing.factor[i] for sv, d in zip(services, demand) if d[i] > 0),
+                                         default=1.0)
+        for i in (0, 1)
+    )
 
 
 def rho_limit(s: ActiveSlice, cell: int) -> tuple[float, float]:
     """Maior ρ admissível do slice numa célula, por sentido: o menor ρ_max dos serviços que a usam."""
     services = [sv for sv in s.services if cell in sv.nest.area]
-    return tuple(min(sv.sizing.rho_max[i] for sv in services) for i in (0, 1))
+    return tuple(min((sv.sizing.rho_max[i] for sv in services if i in traffic_directions(sv.nest)),
+                     default=1.0) for i in (0, 1))
 
 
 def background_mbps(u: float) -> Demand:
@@ -398,11 +411,11 @@ class SliceKPI:
     radio_p99_ms: float
     transport_p50_ms: float
     transport_p90_ms: float
-    latency_p90_ms: float  # rádio p90 + transporte p90 (majorante)
+    latency_p90_ms: float  # pior sentido ativo, p90 da mistura de R + T por célula
     target_latency_ms: float
     lost: bool = False  # perda total no transporte de alguma célula
     # preditor (decisão 13): P(p90 transporte da mistura > latência − p90 rádio previsto),
-    # fração das réplicas Monte Carlo; None no estado verdadeiro
+    # combinado com a perda total em qualquer célula; None no estado verdadeiro
     p_violation: float | None = None
     per_cell_utilization: dict[int, float] = field(default_factory=dict)  # pior sentido
     per_cell_rho: dict[int, tuple[float, float]] = field(default_factory=dict)  # (DL, UL)

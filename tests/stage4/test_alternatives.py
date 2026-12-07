@@ -36,7 +36,7 @@ def test_new_service_gets_a1_a2_per_compatible_slice_and_a3():
     assert alts.k == 2
     assert _ids(alts) == ["A1:u1", "A2:u1", "A1:e1", "A3"]
     skipped = {n.alt_id: n.reason for n in alts.not_generated}
-    assert "A2 ≡ A1" in skipped["A2:e1"] and "latência" in skipped["A1:m1"]
+    assert "equivalente a A1:e1" in skipped["A2:e1"] and "latência" in skipped["A1:m1"]
 
 
 def test_a1_keeps_the_host_reservation_and_a2_resizes_it():
@@ -47,8 +47,7 @@ def test_a1_keeps_the_host_reservation_and_a2_resizes_it():
     a1, a2 = alts["A1:u1"].host, alts["A2:u1"].host
     assert a1.sizing == host.sizing and reservation_per_cell(a1, 1) == reservation_per_cell(host, 1)
     assert not a1.tenants[0].reserved and a2.tenants[0].reserved
-    req = reservation.sizing(request, SHAPE)
-    assert a2.sizing.rho_max == tuple(min(h, r) for h, r in zip(host.sizing.rho_max, req.rho_max))
+    assert a2.sizing == host.sizing
     assert reservation_per_cell(a2, 1)[0] > reservation_per_cell(host, 1)[0]
     assert alts["A1:u1"].service_id == "u1/req"
 
@@ -96,14 +95,15 @@ def test_modified_devices_are_rounded():
     assert A.modified_nest(nest, "max_devices", "increase_percent", 6).max_devices == 11
 
 
-def test_modification_adjusts_migrates_or_creates():
+def test_modification_deduplicates_recreation_of_the_same_slice():
     alts = A.for_modification(_modify(), _state(), SHAPE)
     ids = _ids(alts)
-    assert ids[0] == "ajustar:u1" and ids[-1] == "criar"
+    assert ids[0] == "ajustar:u1" and "criar" not in ids
     assert all(i.startswith("migrar-") for i in ids[1:-1])
     by = {a.alt_id: a for a in alts.alternatives}
     assert by["ajustar:u1"].service_nest.dl_throughput_mbps == pytest.approx(2.1)
-    assert by["criar"].deployment_min == 15 + 1 and by["criar"].replaced == ("u1",)
+    assert by["ajustar:u1"].replaced == ("u1",)
+    assert any(n.alt_id == "criar" and "ajustar:u1" in n.reason for n in alts.not_generated)
     assert "u1" not in [c.slice_id for c in alts.candidates]  # o alvo não é destino
 
 
@@ -121,3 +121,20 @@ def test_default_settings_match_the_decisions():
     assert s.deployment_min == {A.Kind.REUSE: 0, A.Kind.ADJUST: 5, A.Kind.CREATE: 15}
     assert s.migration_extra_min == 1 and s.default_deadline == timedelta(minutes=30)
     assert config.MIN_RESERVATION_FACTOR == 1.1
+
+
+def test_tenant_can_be_adjusted_migrated_and_created_by_stable_id():
+    state = _state()
+    request = make_nest(slice_type="eMBB", cells=(1,), devices=2, dl=4, ul=0, latency=20)
+    old = next(a for a in A.for_new_service(request, state, SHAPE, request_id="guest").alternatives
+               if a.alt_id == "A1:u1").after
+    result = A.for_modification(_modify(target_slice_id="guest", target_cell_id=1), old, SHAPE)
+    assert {a.action for a in result.alternatives} == {"ajustar", "migrar", "criar"}
+    for a in result.alternatives:
+        assert a.after.service_names == old.service_names
+        assert a.after.locate_service("guest") == a.after.locate_service(a.service_id)
+        expected = a.service_nest if a.action == "criar" else old.slice(a.host_id).nest
+        assert a.host.nest == expected
+        assert a.replaced == ("u1/guest",)
+        assert a.service_nest.dl_throughput_mbps == pytest.approx(4.2)
+    assert A.for_modification(_modify(target_slice_id="guest", target_cell_id=3), old, SHAPE).error

@@ -166,12 +166,12 @@ def test_modify_accepts_valid_values(modify_fields, changes):
 
 def test_priorities_default_to_normal(modify_fields):
     priorities = IntentRequest(**modify_fields).priorities
-    assert [getattr(priorities, c.value) for c in Criterion] == [PriorityLabel.NORMAL] * 6
+    assert [getattr(priorities, c.value) for c in Criterion] == [PriorityLabel.NORMAL] * 5
 
 
-def test_priorities_cover_exactly_the_six_criteria():
-    assert [c.value for c in Criterion] == list(Priorities.model_fields)
-    assert len(Criterion) == 6
+def test_serialized_priorities_cover_exactly_the_five_criteria():
+    assert [c.value for c in Criterion] == list(Priorities(energy="critical").model_dump())
+    assert len(Criterion) == 5
 
 
 def test_priority_labels(modify_fields):

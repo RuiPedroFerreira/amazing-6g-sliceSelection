@@ -126,3 +126,12 @@ def test_tenant_load_raises_the_host_utilization():
     shared = host.model_copy(update={"tenants": (_tenant(devices=10, dl=10, ul=0),)})
     both = AnalyticTwin(transport=_shape()).predict(make_state([shared], background=0.3))["s01"]
     assert both.utilization > alone.utilization
+
+
+def test_local_resizing_only_covers_reserved_services_present_in_each_direction():
+    host = make_slice(cells=(1, 2), isolation="logical", dl=2, ul=1)
+    guest = _tenant(cells=(2,), dl=1, ul=0, sizing=ReservationSizing.symmetric(.25), reserved=True)
+    adjusted = host.model_copy(update={"tenants": (guest,)})
+    assert reservation_per_cell(adjusted, 1) == reservation_per_cell(host, 1)
+    assert reservation_per_cell(adjusted, 2)[1] == reservation_per_cell(host, 2)[1]
+    assert reservation_per_cell(adjusted, 2)[0] == pytest.approx(slice_nominal(adjusted)[2][0] * 4)

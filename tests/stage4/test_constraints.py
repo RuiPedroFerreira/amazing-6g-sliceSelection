@@ -82,9 +82,9 @@ def test_criteria_matrix_and_definitions(twin):
     assert m.loc["A1:u1", Criterion.RESOURCE_COST] == pytest.approx(0.0)  # cabe na reserva ociosa
     assert m.loc["A2:u1", Criterion.RESOURCE_COST] > 0
     s = A.SETTINGS
-    assert m.loc["A3", Criterion.ISOLATION] == 1 + 1  # shared + slice próprio
-    assert m.loc["A1:u1", Criterion.ISOLATION] == 2  # logical
-    assert m.loc["A3", Criterion.ENERGY] == pytest.approx(
+    assert m.loc["A3", Criterion.ISOLATION] == 2 + 1  # shared + slice próprio
+    assert m.loc["A1:u1", Criterion.ISOLATION] == 4  # logical
+    assert a.power_delta_w["A3"] == pytest.approx(
         m.loc["A3", Criterion.RESOURCE_COST] * s.energy_w_per_prb + s.slice_instance_w)
     assert list(m[Criterion.DEPLOYMENT_TIME]) == [0, 5, 15]
 
@@ -117,13 +117,13 @@ def test_modification_default_deadline_is_assumed(twin):
     a = C.assess_modification(_modify(), _mod_state(), twin)
     assert a.deadline == timedelta(minutes=30)
     assert [x.field for x in a.assumed] == ["deadline"]
-    assert set(a.feasible) == {"ajustar:e1", "criar"}
+    assert set(a.feasible) == {"ajustar:e1"}
 
 
 def test_deadline_eliminates_slow_alternatives(twin):
-    a = C.assess_modification(_modify(deadline=timedelta(minutes=10)), _mod_state(), twin)
-    assert a.feasible == ("ajustar:e1",) and a.choice == "ajustar:e1"
-    assert any("prazo" in r for r in a.eliminated["criar"])
+    a = C.assess_modification(_modify(deadline=timedelta(minutes=4)), _mod_state(), twin)
+    assert not a.feasible
+    assert any("prazo" in r for r in a.eliminated["ajustar:e1"])
 
 
 def test_modification_counterproposal_gives_largest_change_and_minimum_deadline(twin):
@@ -203,3 +203,43 @@ def test_saturated_in_the_instant_stays_feasible_with_the_qos_floor(twin):
     assert a.feasible == ("A3",) and a.saturated == ("A3",)
     assert a.criteria["A3"][Criterion.QOS_FIT] == C.QOS_FIT_FLOOR
     assert any("saturada no instante" in line for line in a.explanation())
+
+
+@pytest.mark.parametrize("direction,limit", [("dl", CAP), ("ul", config.CellConfig().ul_capacity_mbps)])
+def test_impossible_peak_for_one_device_is_rejected_and_renegotiated(twin, direction, limit):
+    cells = tuple(range(1, 10))
+    rates = {"dl": 0.0, "ul": 0.0, direction: 4 * limit}
+    request = make_nest(cells=cells, devices=1, **rates)
+    a = C.assess_new(request, make_state([], cells=cells), twin)
+    assert not a.feasible and any("por dispositivo" in r for r in a.eliminated["A3"])
+    tp = next(r for r in a.counterproposal if r.dimension.startswith("débito"))
+    assert tp.feasible and max(tp.proposed) == pytest.approx(limit)
+
+
+def test_risk_on_tenant_adjustment_includes_host_and_siblings_and_excludes_target(twin):
+    from dataclasses import replace
+    from unittest.mock import Mock
+
+    state = _mod_state()
+    for name in ("guest", "sibling"):
+        reuse = next(a for a in A.for_new_service(_embb(devices=1, dl=1), state, SHAPE, request_id=name).alternatives
+                     if a.alt_id == "A1:e1")
+        state = reuse.after
+    adjustment = A.for_modification(_modify(target_slice_id="guest"), state, SHAPE).alternatives[0]
+    before = {k: replace(v, p_violation=0.0) for k, v in twin.predict(state).items()}
+    after = twin.predict(adjustment.after)
+    for host_risk, sibling_risk in ((.3, .1), (.1, .3)):
+        risks = {"e1": host_risk, "e1/guest": .9, "e1/sibling": sibling_risk}
+        prediction = {k: replace(v, p_violation=risks[k]) for k, v in after.items()}
+        score = C.criteria(adjustment, Mock(predict=lambda _: prediction), before)
+        assert score[Criterion.SLA_RISK] == pytest.approx(.3)
+
+
+def test_modification_with_extreme_per_device_rate_returns_an_admissible_rate(twin):
+    cells = tuple(range(1, 10))
+    state = make_state([_sized("e1", cells=cells, devices=1, dl=1, ul=0)], cells=cells)
+    request = _modify(change_type="set_absolute", value=1e7)
+    a = C.assess(request, state, twin)
+    proposal = next(r for r in a.counterproposal if r.dimension.startswith("valor"))
+    assert not a.feasible and proposal.proposed == pytest.approx(CAP)
+    assert C.assess(_modify(change_type="set_absolute", value=proposal.proposed), state, twin).feasible
