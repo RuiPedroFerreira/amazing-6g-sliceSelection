@@ -12,13 +12,17 @@ from stage6_cases import NOW, cases, labelled
 def evaluate(translate, examples):
     for case in examples:
         error = None
+        metadata = {}
         try:
-            actual = labelled(translate(case.turns, now=NOW))
+            request = translate(case.turns, now=NOW)
+            if isinstance(request, tuple):
+                request, metadata["used_engine"] = request
+            actual = labelled(request)
         except (ValueError, KeyError) as exc:
             actual, error = {}, type(exc).__name__
         hits = {key: key in actual and actual[key] == expected for key, expected in case.expected.items()}
         yield dict(source=case.source, uid=case.uid, family=case.family, exact=all(hits.values()),
-                   error=error, fields=hits)
+                   error=error, fields=hits, **metadata)
 
 
 def field_counts(records):
@@ -37,6 +41,8 @@ def field_table(paths, output):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("scope", "engine", "source", "field_or_measure", "correct", "total"))
     runs = (("paired", "rules"), ("paired", "ollama"), ("public-census", "rules"))
+    if len(paths) == 4:
+        runs += (("paired", "auto"),)
     for (scope, engine), path in zip(runs, paths, strict=True):
         with open(path, encoding="utf-8") as source:
             records = (json.loads(line) for line in source)
@@ -47,20 +53,22 @@ def field_table(paths, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("engine", choices=("rules", "ollama", "table"))
+    parser.add_argument("engine", choices=("rules", "ollama", "auto", "table"))
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--split", choices=("test", "dev"), default="test")
-    parser.add_argument("files", nargs="*", help="table inputs: paired rules, paired Ollama, census rules JSONL")
+    parser.add_argument("files", nargs="*", help="table inputs: paired rules, paired Ollama, census rules and optional paired auto JSONL")
     args = parser.parse_args()
     if args.engine == "table":
-        if len(args.files) != 3:
-            parser.error("table requires all three result files")
+        if len(args.files) not in (3, 4):
+            parser.error("table requires three result files and accepts a fourth for auto")
         field_table(args.files, sys.stdout)
         sys.exit(0)
     if args.files:
         parser.error("only table accepts result files")
     if args.engine == "rules":
         from slicesel.intent.rules_parser import translate
+    elif args.engine == "auto":
+        translate = ollama_translator.translate_with_fallback
     else:
         translate = ollama_translator.translate
     for result in evaluate(translate, cases(args.split, args.full)):
