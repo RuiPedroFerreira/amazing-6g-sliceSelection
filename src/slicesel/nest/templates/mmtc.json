@@ -2,15 +2,15 @@
   "slice_type": "mMTC",
   "dl_throughput_mbps": {
     "value": 0.5,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "ul_throughput_mbps": {
     "value": 0.5,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "latency_ms": {
     "value": 120,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "availability_pct": {
     "value": 99.9,
@@ -19,14 +19,14 @@
   "max_devices": {
     "per_km2": 100000,
     "cell_area_km2": 0.055,
-    "source": "NG.116 §4.3 UE density (100000/km²) × área; 0.055 km² por célula é pressuposto PoC (quadrícula de Milan)"
+    "source": "NG.116 §4.3 UE density (100000/km²) × area (PoC assumption: 0.055 km² per Milan grid cell)"
   },
   "isolation": {
     "value": "shared",
-    "source": "pressuposto PoC: escala própria; NG.116 §3.4.9 está FFS"
+    "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
   },
   "priority": {
     "value": 3,
-    "source": "pressuposto PoC: prioridade neutra"
+    "source": "PoC assumption: neutral priority"
   }
 }

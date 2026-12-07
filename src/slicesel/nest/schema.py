@@ -36,11 +36,7 @@ class SliceType(StrEnum):
 
 
 class IsolationLevel(StrEnum):
-    """Escala própria e ordenada: shared < logical < dedicated.
-
-    Pressuposto da PoC: na NG.116 v10 o atributo "Isolation level" (§3.4.9)
-    está por definir (FFS).
-    """
+    """Ordered PoC isolation levels (NG.116 §3.4.9 is for further study)."""
 
     SHARED = "shared"
     LOGICAL = "logical"
@@ -70,7 +66,7 @@ class IsolationLevel(StrEnum):
 
 
 class TimeWindow(_Model):
-    """Janela temporal em ISO 8601 com fuso; sem ``end``, não tem fim."""
+    """Time window with ISO 8601 timestamps and a time zone. Omit end for an open window."""
 
     start: AwareDatetime
     end: AwareDatetime | None = None
@@ -82,40 +78,40 @@ class TimeWindow(_Model):
             return value
         if isinstance(value, str) and _ISO_8601_START.match(value):
             return value
-        raise ValueError("a data tem de estar em ISO 8601, com fuso")
+        raise ValueError("Expected an ISO 8601 timestamp with a time zone")
 
     @model_validator(mode="after")
     def _end_after_start(self) -> "TimeWindow":
         if self.end is not None and self.end <= self.start:
-            raise ValueError("o fim da janela tem de ser posterior ao início")
+            raise ValueError("The time window must end after it starts")
         return self
 
 
 def _unique(cells: tuple[int, ...]) -> tuple[int, ...]:
     if len(set(cells)) != len(cells):
-        raise ValueError("há IDs de células repetidos")
+        raise ValueError("Cell IDs must be unique")
     return cells
 
 
-Throughput = Annotated[float, Field(ge=0, description="Mbps por dispositivo")]
+Throughput = Annotated[float, Field(ge=0, description="Mbps per device")]
 Latency = Annotated[
     float,
     Field(
         gt=0,
         description=(
-            "Latência alvo em ms. Na NG.116 divide-se em PDB do 5QI (UE→UPF, §3.4.26) "
-            "e latência UPF→servidor (§3.4.36)"
+            "Target latency in ms, comprising the 5QI packet delay budget (UE to UPF, §3.4.26) "
+            "and UPF-to-server latency (§3.4.36)"
         ),
     ),
 ]
-Availability = Annotated[float, Field(gt=0, le=100, description="Disponibilidade em % (NG.116 §3.4.1)")]
-MaxDevices = Annotated[int, Field(ge=1, description="N.º máximo de dispositivos")]
+Availability = Annotated[float, Field(gt=0, le=100, description="Availability in percent (NG.116 §3.4.1)")]
+MaxDevices = Annotated[int, Field(ge=1, description="Maximum number of devices")]
 Area = Annotated[
     tuple[Annotated[int, Field(ge=1)], ...],
-    Field(min_length=1, description="IDs das células do digital twin (ex.: quadrículas de Milan)"),
+    Field(min_length=1, description="Digital twin cell IDs (Milan grid cells)"),
     AfterValidator(_unique),
 ]
-Priority = Annotated[int, Field(ge=1, le=5, description="1 a 5; 5 é a mais alta")]
+Priority = Annotated[int, Field(ge=1, le=5, description="1 to 5, with 5 the highest priority")]
 
 
 class Assumption(_Model):
@@ -126,7 +122,7 @@ class Assumption(_Model):
 
 
 class PartialNEST(_Model):
-    """O que um intent indica; só o tipo de slice é obrigatório."""
+    """Explicit service requirements. Only the service class is required."""
 
     slice_type: SliceType
     dl_throughput_mbps: Throughput | None = None

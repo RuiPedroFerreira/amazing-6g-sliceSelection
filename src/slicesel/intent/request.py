@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slicesel.nest.schema import NEST, Assumption
 
-DEFAULT_DEADLINE_SOURCE = "pressuposto PoC: prazo por omissão do operador"
+DEFAULT_DEADLINE_SOURCE = "PoC assumption: operator default deadline"
 
 
 class IntentKind(StrEnum):
@@ -21,7 +21,7 @@ class IntentKind(StrEnum):
 
 
 class Metric(StrEnum):
-    """Campos numéricos do NEST que uma modificação pode alterar."""
+    """Numeric NEST fields that an existing-service request may change."""
 
     DL_THROUGHPUT_MBPS = "dl_throughput_mbps"
     UL_THROUGHPUT_MBPS = "ul_throughput_mbps"
@@ -47,7 +47,7 @@ class Criterion(StrEnum):
 
 
 class PriorityLabel(StrEnum):
-    """O LLM só devolve rótulos; os multiplicadores aplicam-se na etapa MCDM."""
+    """Priority labels used by the decision stage."""
 
     NORMAL = "normal"
     HIGH = "high"
@@ -59,7 +59,7 @@ class _Model(BaseModel):
 
 
 class Priorities(_Model):
-    """Um rótulo por critério MCDM."""
+    """One priority label per decision criterion."""
 
     qos_fit: PriorityLabel = PriorityLabel.NORMAL
     resource_cost: PriorityLabel = PriorityLabel.NORMAL
@@ -105,9 +105,9 @@ class IntentRequest(_Model):
         else:
             required, forbidden = _MODIFY_REQUIRED, ("nest",)
         if missing := [name for name in required if getattr(self, name) is None]:
-            raise ValueError(f"kind={self.kind.value} exige: {', '.join(missing)}")
+            raise ValueError(f"kind={self.kind.value} requires: {', '.join(missing)}")
         if extra := [name for name in forbidden if getattr(self, name) is not None]:
-            raise ValueError(f"kind={self.kind.value} não aceita: {', '.join(extra)}")
+            raise ValueError(f"kind={self.kind.value} does not accept: {', '.join(extra)}")
         if self.kind is IntentKind.MODIFY:
             self._check_value()
         return self
@@ -124,9 +124,9 @@ class IntentRequest(_Model):
 
     def _check_value(self) -> None:
         if self.change_type is ChangeType.DECREASE_PERCENT and self.value >= 100:
-            raise ValueError("uma redução tem de ser inferior a 100 %")
+            raise ValueError("A reduction must be below 100 percent")
         if self.change_type is ChangeType.SET_ABSOLUTE:
             if self.metric is Metric.AVAILABILITY_PCT and self.value > 100:
-                raise ValueError("a disponibilidade não pode passar de 100 %")
+                raise ValueError("Availability must be at most 100 percent")
             if self.metric is Metric.MAX_DEVICES and not self.value.is_integer():
-                raise ValueError("o número de dispositivos tem de ser inteiro")
+                raise ValueError("The device count must be an integer")

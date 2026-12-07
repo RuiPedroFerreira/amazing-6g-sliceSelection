@@ -47,7 +47,7 @@ def test_every_template_value_has_a_known_source(slice_type):
     assert template.slice_type is slice_type
     for field in TEMPLATE_FIELDS:
         source = getattr(template, field).source
-        assert re.match(r"(NG\.116 §\d|TS 23\.501 5QI|pressuposto PoC)", source), (field, source)
+        assert re.match(r"(NG\.116 §\d|TS 23\.501 5QI|PoC assumption)", source), (field, source)
 
 
 @pytest.mark.parametrize(
@@ -56,10 +56,10 @@ def test_every_template_value_has_a_known_source(slice_type):
         ("eMBB", "availability_pct", "NG.116 §4.1"),
         ("URLLC", "availability_pct", "NG.116 §4.2"),
         ("URLLC", "latency_ms", "TS 23.501 5QI 82"),
-        ("URLLC", "dl_throughput_mbps", "pressuposto PoC"),
+        ("URLLC", "dl_throughput_mbps", "PoC assumption"),
         ("mMTC", "availability_pct", "NG.116 §4.3"),
         ("mMTC", "max_devices", "NG.116 §4.3"),
-        ("eMBB", "latency_ms", "pressuposto PoC"),
+        ("eMBB", "latency_ms", "PoC assumption"),
     ],
 )
 def test_template_sources(slice_type, field, prefix):
@@ -108,8 +108,8 @@ def test_assumed_records_exactly_the_missing_fields_with_sources():
 
 def test_context_defaults_are_recorded_as_assumed():
     assumed = {a.field: a.source for a in complete("eMBB", area=(9,)).assumed}
-    assert assumed["area"].startswith("pressuposto PoC")
-    assert assumed["time_window"].startswith("pressuposto PoC")
+    assert assumed["area"].startswith("PoC assumption")
+    assert assumed["time_window"].startswith("PoC assumption")
 
 
 def test_zero_throughput_given_by_intent_is_not_overwritten():

@@ -22,8 +22,8 @@ from slicesel.nest.schema import (
     TimeWindow,
 )
 
-DEFAULT_AREA_SOURCE = "pressuposto PoC: área por omissão do contexto"
-DEFAULT_TIME_WINDOW_SOURCE = "pressuposto PoC: janela temporal por omissão do contexto"
+DEFAULT_AREA_SOURCE = "PoC assumption: default scenario area"
+DEFAULT_TIME_WINDOW_SOURCE = "PoC assumption: default time window from context"
 
 T = TypeVar("T")
 

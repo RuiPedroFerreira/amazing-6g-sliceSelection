@@ -2,15 +2,15 @@
   "slice_type": "URLLC",
   "dl_throughput_mbps": {
     "value": 2,
-    "source": "pressuposto PoC: 5QI 82, automação com rajadas de 255 bytes"
+    "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
   },
   "ul_throughput_mbps": {
     "value": 2,
-    "source": "pressuposto PoC: 5QI 82, automação com rajadas de 255 bytes"
+    "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
   },
   "latency_ms": {
     "value": 10,
-    "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 §4.2"
+    "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 §4.2"
   },
   "availability_pct": {
     "value": 99.999,
@@ -18,14 +18,14 @@
   },
   "max_devices": {
     "value": 100,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "isolation": {
     "value": "logical",
-    "source": "pressuposto PoC: escala própria; NG.116 §3.4.9 está FFS"
+    "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
   },
   "priority": {
     "value": 3,
-    "source": "pressuposto PoC: prioridade neutra"
+    "source": "PoC assumption: neutral priority"
   }
 }

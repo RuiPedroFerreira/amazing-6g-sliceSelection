@@ -35,7 +35,7 @@ from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage
 
 BENEFIT = {Criterion.QOS_FIT: True, Criterion.RESOURCE_COST: False, Criterion.ISOLATION: True,
            Criterion.SLA_RISK: False, Criterion.DEPLOYMENT_TIME: False}
-DEADLINE_SOURCE = "pressuposto PoC: prazo por omissão do operador (PT30M, etapa 4)"
+DEADLINE_SOURCE = "PoC assumption: operator default deadline (PT30M, stage 4)"
 LATENCY_RELAX_MAX = 10.0  # a contraproposta de latência procura até 10 × a pedida
 
 

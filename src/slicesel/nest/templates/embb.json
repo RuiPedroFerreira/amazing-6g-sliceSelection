@@ -2,15 +2,15 @@
   "slice_type": "eMBB",
   "dl_throughput_mbps": {
     "value": 100,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "ul_throughput_mbps": {
     "value": 50,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "latency_ms": {
     "value": 20,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "availability_pct": {
     "value": 99.999,
@@ -18,14 +18,14 @@
   },
   "max_devices": {
     "value": 100,
-    "source": "pressuposto PoC"
+    "source": "PoC assumption"
   },
   "isolation": {
     "value": "shared",
-    "source": "pressuposto PoC: escala própria; NG.116 §3.4.9 está FFS"
+    "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
   },
   "priority": {
     "value": 3,
-    "source": "pressuposto PoC: prioridade neutra"
+    "source": "PoC assumption: neutral priority"
   }
 }

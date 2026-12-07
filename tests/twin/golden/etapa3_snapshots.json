@@ -1748,15 +1748,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -1764,11 +1764,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -1815,15 +1815,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -1831,11 +1831,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -1882,15 +1882,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -1898,11 +1898,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -1965,15 +1965,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -1981,11 +1981,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -2032,15 +2032,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -2048,11 +2048,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -2099,15 +2099,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -2115,11 +2115,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -2166,15 +2166,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -2182,11 +2182,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -2233,15 +2233,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -2249,11 +2249,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -2316,15 +2316,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -2332,11 +2332,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4212,15 +4212,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4228,11 +4228,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4279,15 +4279,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -4295,11 +4295,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -4346,15 +4346,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4362,11 +4362,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -4413,15 +4413,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4429,11 +4429,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4480,15 +4480,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -4496,11 +4496,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -4563,15 +4563,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4579,11 +4579,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4630,15 +4630,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -4646,11 +4646,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -4697,15 +4697,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4713,11 +4713,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4764,15 +4764,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4780,11 +4780,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4831,15 +4831,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -4847,11 +4847,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -4898,15 +4898,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -4914,11 +4914,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -6702,15 +6702,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -6718,11 +6718,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -6769,15 +6769,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -6785,11 +6785,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -6836,15 +6836,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -6852,11 +6852,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -6919,15 +6919,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -6935,11 +6935,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -6986,15 +6986,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -7002,11 +7002,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -7053,15 +7053,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -7069,11 +7069,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -7120,15 +7120,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -7136,11 +7136,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -7187,15 +7187,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -7203,11 +7203,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -7270,15 +7270,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -7286,11 +7286,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9166,15 +9166,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -9182,11 +9182,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9233,15 +9233,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -9249,11 +9249,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -9300,15 +9300,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -9316,11 +9316,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9367,15 +9367,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -9383,11 +9383,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -9450,15 +9450,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -9466,11 +9466,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9517,15 +9517,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -9533,11 +9533,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -9584,15 +9584,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -9600,11 +9600,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9651,15 +9651,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -9667,11 +9667,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9718,15 +9718,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -9734,11 +9734,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -9785,15 +9785,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -9801,11 +9801,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -9852,15 +9852,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -9868,11 +9868,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -11656,15 +11656,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -11672,11 +11672,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -11723,15 +11723,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -11739,11 +11739,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -11790,15 +11790,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -11806,11 +11806,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -11873,15 +11873,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -11889,11 +11889,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -11940,15 +11940,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -11956,11 +11956,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -12007,15 +12007,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -12023,11 +12023,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -12074,15 +12074,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -12090,11 +12090,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -12141,15 +12141,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -12157,11 +12157,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -12224,15 +12224,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -12240,11 +12240,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14120,15 +14120,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -14136,11 +14136,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14187,15 +14187,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -14203,11 +14203,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -14254,15 +14254,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -14270,11 +14270,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14321,15 +14321,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -14337,11 +14337,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -14404,15 +14404,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -14420,11 +14420,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14471,15 +14471,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -14487,11 +14487,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -14538,15 +14538,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -14554,11 +14554,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14605,15 +14605,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -14621,11 +14621,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14672,15 +14672,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "latency_ms",
-        "source": "pressuposto PoC"
+        "source": "PoC assumption"
        },
        {
         "field": "availability_pct",
@@ -14688,11 +14688,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.9,
@@ -14739,15 +14739,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -14755,11 +14755,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
@@ -14806,15 +14806,15 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "pressuposto PoC: 5QI 82, automa\u00e7\u00e3o com rajadas de 255 bytes"
+        "source": "PoC assumption: 5QI 82 automation with 255-byte bursts"
        },
        {
         "field": "latency_ms",
-        "source": "TS 23.501 5QI 82 (PDB), indicado em NG.116 \u00a74.2"
+        "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
        },
        {
         "field": "availability_pct",
@@ -14822,11 +14822,11 @@
        },
        {
         "field": "isolation",
-        "source": "pressuposto PoC: escala pr\u00f3pria; NG.116 \u00a73.4.9 est\u00e1 FFS"
+        "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
        },
        {
         "field": "priority",
-        "source": "pressuposto PoC: prioridade neutra"
+        "source": "PoC assumption: neutral priority"
        }
       ],
       "availability_pct": 99.999,
