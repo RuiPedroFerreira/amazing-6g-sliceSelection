@@ -122,6 +122,30 @@ The shared extraction prompt in `45b14b2` distinguishes decision preferences fro
 
 Stage 7 uses `claude-sonnet-5-5` with medium effort and the existing rules fallback. The operator opted to select a reference from the available development evidence. Sonnet and Opus both matched all labelled fields on 59/71 requests. Sonnet matched 26/36 fully labelled requests, Opus 25/36 and local Qwen 20/36. Rules led that subset at 29/36 and remain a baseline. Standalone median latencies were 3.2 s for Sonnet and 3.8 s for Opus. The comparison predates the latest prompt changes. Independent engine validation remains future work; the third family can be used to revisit this operational choice.
 
+### Live check of the stage 7 configuration
+
+The stage 7 run used `api-auto`, `claude-sonnet-5-5`, medium effort, and the translator at `b521207` (including the prompt and identifier changes in `45b14b2`). Each of the 71 known requests was evaluated once. The columns below compare this run with the archived **automatic** Sonnet run. They use the same request IDs, labels and evaluation clock.
+
+| Measure | Earlier run | Stage 7 run |
+|---|---:|---:|
+| ORION kind and service class | 15/15 | 15/15 |
+| CAIF annotated change | 18/20 | 18/20 |
+| Generated placement, complete request | 3/9 | 3/9 |
+| Generated modification, complete request | 15/15 | 15/15 |
+| Admission briefs, complete request | 8/12 | 8/12 |
+| All labelled fields correct across all requests | 59/71 | 59/71 |
+| Complete request on the fully labelled subset | 26/36 | 26/36 |
+| Assumption metadata on fully labelled new services | 16/21 | 18/21 |
+
+Sonnet returned 69 structured requests. Two CAIF requests were routed to clarification. The rules supplied zero responses and the traces recorded zero server-side model substitutions. The median time was 2.93 seconds per request. CAIF `5shot/sla_slice_72` became correct; `2shot/sla_slice_39` changed from correct to clarification, and `2shot/sla_slice_61` again required clarification. In the nine generated placements, the six incomplete requests each missed only the expressed decision priority. These are development results. [59 paired requests](etapa7-sonnet/test.jsonl) · [12 admission briefs](etapa7-sonnet/admission.jsonl)
+
+To repeat the two live API runs from the project root:
+
+```sh
+uv run python scripts/stage6_report.py api-auto --model claude-sonnet-5-5 --split test
+uv run python scripts/stage6_report.py api-auto --model claude-sonnet-5-5 --split admission
+```
+
 ## Reproduction
 
 ```sh
