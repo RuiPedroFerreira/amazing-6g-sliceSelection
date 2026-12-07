@@ -11,9 +11,9 @@ echo 'Raise the downlink throughput by 5% on slice 1 in cell 1 within 10 minutes
 
 This produces `kind=modify`, `target_slice_id="1"`, `target_cell_id=1`, `metric=dl_throughput_mbps`, `change_type=increase_percent`, `value=5` and `deadline=PT10M`. A missing deadline stays absent for the operator default at admission. For new services, the reference NEST completes missing requirements and records their sources. A named zone resolves against the Milan catalogue. The default window starts at the supplied request time. The CLI uses the current UTC time when `--at` is omitted.
 
-`--engine ollama` calls the local `qwen2.5:14b` through the Ollama chat API with temperature 0, seed 606 and a JSON schema. The prompt retrieves matching zone, service-class and attribute definitions from the local catalogue. The model first classifies the requested outcome from all turns as `new`, `modify` or `clarify`. It then extracts the fields. On a disagreement, a named modification can be confirmed when the rules independently recover the same target, cell, metric, operation and value. Conflicting change details require clarification. For other disagreements the standalone model rereads the original turns once with a schema restricted to the classified type. Routine translation takes two model calls. A scoped reread takes a third. An unresolved intent at classification returns an English clarification after one call.
+`--engine ollama` calls the local `qwen2.5:14b` through the Ollama chat API with temperature 0, seed 606 and a JSON schema. The prompt retrieves matching zone, service-class and attribute definitions from the local catalogue. The model first classifies the requested outcome from all turns as `new`, `modify` or `clarify`. It then extracts the fields. On a disagreement, a named modification can be confirmed when the rules independently recover the same target, cell, metric, operation and value. Conflicting change details require clarification. For other disagreements the model rereads the original turns once with a schema restricted to the classified type, in standalone and automatic mode alike. Routine translation takes two model calls. A scoped reread takes a third. An unresolved intent at classification returns an English clarification after one call.
 
-A new tenant can ask to use a named host. An instruction to change that host's throughput, latency or device count is a modification. Both translators ground literal scope identifiers in the user turns before validation. On a type disagreement, automatic mode can use a rules translation that matches the classification and labels the result `engine=rules`. On extraction failure, the rules fallback must also respect the established type. If the model is unavailable before classification, automatic mode can use rules alone.
+A new tenant can ask to use a named host. An instruction to change that host's throughput, latency or device count is a modification. Both translators ground literal scope identifiers in the user turns before validation. Since `1c2dd93`, automatic mode uses the rules only when the model fails (transport, invalid output or rejected extraction), labelling the result `engine=rules`. Before, it accepted a matching rules translation on any type disagreement; the results up to `83fdaad` below use that earlier behaviour. The rules fallback must respect the established type. If the model is unavailable before classification, automatic mode can use rules alone.
 
 ## Evaluation design
 
@@ -57,6 +57,31 @@ For each brief the evaluator expands the fixed labels with the standard NEST def
 Automatic mode accepted ten Ollama extractions (four exact) and two rules extractions (neither exact). In `brief-01` and `brief-02` the rules supplied the default device count of 100 despite explicit counts of 16 cameras and eight controllers. In `brief-09` all three modes scored the area incorrectly: the shared cell-list parser read the subsequent device count of 125 as a third cell after 601 and 602.
 
 The 12/12 routing result extends to this new family. The 4/12 complete automatic requests show why the stage 7 case study should display the extracted requirements and assumptions alongside the English input before interpreting a ranking. These twelve authored admission cases cover new services only. The results describe this family and do not estimate accuracy across operator traffic. [Frozen prompts and labels](../scripts/evaluation/stage6_admission_briefs.json) · [Rules scores](etapa6-admission/rules.jsonl) · [Standalone scores](etapa6-admission/ollama.jsonl) · [Automatic scores and engine attribution](etapa6-admission/auto.jsonl)
+
+## After the cell-list and automatic-mode fixes
+
+Commit `1c2dd93` made two changes prompted by the admission briefs:
+
+- **Cell lists:** a number after a cell list that is followed by a word other than a connective (for example "devices", "Mbps" or "%") is a quantity, not a cell. "cells 601 and 602, 125 devices" now gives [601, 602]. The parser is shared by both engines.
+- **Automatic mode:** on a disagreement between the classified type and the extraction, it runs the same scoped re-extraction as the standalone model, instead of accepting the rules translation. The rules remain the fallback when the model fails.
+
+All 59 development requests and the 12 briefs were rerun live in the three modes with the same model digest (`7cdf5a0187d5`).
+
+| Complete request correct | Requests | Rules | Standalone Ollama | Automatic | Automatic before (`83fdaad`) |
+|---|---:|---:|---:|---:|---:|
+| ORION new service and class | 15 | 6 | 14 | 14 | 14 |
+| CAIF annotated change | 20 | 14 | 19 | 19 | 19 |
+| Generated placement, development family | 9 | 9 | 0 | 0 | 9 |
+| Generated modification | 15 | 15 | 15 | 15 | 15 |
+| Admission briefs | 12 | 5 | 5 | 5 | 4 |
+
+- **Automatic mode is now the standalone model with a fallback.** It used Ollama in all 71 requests, so its results equal the standalone column. Its development total falls from 57/59 to 48/59, because the earlier 9/9 on the placement family came from the rules. The standalone model gets the routing of those nine requests right but none of their complete NESTs: the downlink rate is wrong in eight and the assumption metadata in all nine.
+- **Admission briefs:** brief-09 is now correct in all three modes. Rules reach 5/12. In automatic mode brief-01 now keeps the model's 16 devices, but the model recorded incorrect assumption metadata in this run.
+- **Run-to-run variation.** With temperature 0 and a fixed seed, the standalone model still changed between live runs: brief-01 was exact in the run of `83fdaad` and not in this one, and the development placement family went from 1/9 to 0/9. Differences of one request between runs or modes are within this variation.
+- **Rules and model fail on different requests.** Rules are correct on briefs 05, 07, 08, 09 and 12; the model on 04, 05, 07, 09 and 12. The model misses explicit device counts for nouns such as controllers and sensors (02, 06), invents or misses priorities (03, 08, 10) and reports explicit values equal to the default as assumed (08, 10). Rules miss device counts for any noun outside their list and the rates in brief-04.
+- **The briefs are no longer held out.** They guided these two fixes. Choosing between models or engines now needs a new family written and labelled before inspecting any output.
+
+Results: [admission briefs](etapa6-admission-v2/) · [development field counts](etapa6-fields-v2.csv). The earlier files (`etapa6-admission/`, `etapa6-fields.csv`) are kept for the comparison. All 392 tests pass with local Ollama inference enabled.
 
 ## Reproduction
 
