@@ -4,9 +4,13 @@ Novo serviço, para cada slice compatível k (matching.py) mais a criação:
 - **A1 · reutilizar k:** o pedido entra em k como inquilino; a reserva de k não
   muda. Só se a área do pedido ⊆ área de k.
 - **A2 · ajustar k:** o pedido entra como inquilino; a reserva de k passa a
-  cobrir a procura nominal própria + inquilinos, com ρ_max = mínimo do de k e
-  do do pedido; a área de k alarga-se às células do pedido. Num k ``shared``
-  sem alargamento de área, A2 ≡ A1: não se gera.
+  cobrir a procura nominal própria + inquilinos, com o fator por célula dos
+  serviços com tráfego nessa célula; a área de k alarga-se às células do
+  pedido. Só se gera se a área do pedido intersetar a cobertura atual de k
+  (com inquilinos): alargar k a uma zona disjunta é criar, e isso é o A3.
+- Alternativas com o mesmo estado operacional (``physical_signature``)
+  fundem-se, ficando a de menor tempo de implementação (p. ex. A2 ≡ A1 num
+  k ``shared`` que já cobre a área).
 - **A3 · criar:** um slice novo com o NEST do pedido e ``reservation.sizing``.
 
 Modificação de um serviço existente (o alvo): aplica-se a alteração ao NEST
@@ -117,25 +121,39 @@ def _changed(before: TwinState, after: TwinState) -> tuple[int, ...]:
     return tuple(sorted({c for s in (*before.slices, *after.slices) if s.slice_id in changed for c in s.footprint}))
 
 
-def _distinct(nest, alts, skipped, candidates):
-    """Deduplicar estados operacionais, preservando a identidade e colocação de cada serviço."""
-    # Para um mesmo pedido e destino, A1/A2 partem do mesmo estado base.
-    # Ajustar e recriar no próprio anfitrião só coexistem quando está sem inquilinos.
-    # A colocação dos serviços nos restantes anfitriões coincide em ambos os casos.
-    def signature(alt):
-        host = alt.host
-        services = tuple((sv.service_id, sv.nest, sv.sizing, sv.profile) for sv in host.services)
-        reservations = tuple((cell, reservation_per_cell(host, cell)) for cell in host.footprint)
-        return host.slice_id, services, reservations
+def _stable_ids(k: ActiveSlice, cell: int) -> frozenset[str]:
+    """Ids estáveis (independentes do anfitrião) dos serviços de k com tráfego na célula."""
+    ids = [k.slice_id] if cell in k.nest.area else []
+    return frozenset(ids + [t.tenant_id for t in k.tenants if cell in t.nest.area])
 
-    best = {}
+
+def physical_signature(state: TwinState) -> tuple:
+    """Estado operacional por célula, sem ids de slice (revisão externa, ponto 8).
+
+    Em cada célula, cada slice presente dá (isolamento, reserva DL, reserva UL,
+    ids estáveis dos seus serviços com tráfego na célula). Preserva o
+    agrupamento dos serviços em slices; dois clientes com NESTs iguais
+    continuam distintos, porque contam os ids e não os NESTs.
+    """
+    return tuple(
+        (c, tuple(sorted(
+            (k.nest.isolation.value, *(round(x, 9) for x in reservation_per_cell(k, c)), tuple(sorted(_stable_ids(k, c))))
+            for k in state.slices_in(c)
+        )))
+        for c in state.cells
+    )
+
+
+def _distinct(nest, alts, skipped, candidates):
+    """Funde as alternativas com o mesmo estado operacional; fica a de menor tempo de implementação."""
+    best: dict[tuple, Alternative] = {}
     for alt in alts:
-        key = signature(alt)
+        key = physical_signature(alt.after)
         previous = best.get(key)
         if previous is None:
             best[key] = alt
             continue
-        winner, duplicate = sorted((previous, alt), key=lambda a: a.deployment_min)
+        winner, duplicate = sorted((previous, alt), key=lambda a: a.deployment_min)  # estável: empate → o primeiro
         best[key] = winner
         skipped.append(NotGenerated(duplicate.alt_id, f"estado equivalente a {winner.alt_id}"))
     return AlternativeSet(nest, tuple(best.values()), tuple(skipped), tuple(candidates))
@@ -176,6 +194,11 @@ def _host_alternatives(
         else:
             skipped.append(NotGenerated(f"{prefix}A1:{k.slice_id}",
                                         f"área do pedido fora de {k.slice_id}: células {list(c.missing_cells)}"))
+        if not set(nest.area) & set(k.footprint):
+            # alargar k a uma zona disjunta é, na prática, criar um slice: fica representado por A3
+            skipped.append(NotGenerated(f"{prefix}A2:{k.slice_id}",
+                                        f"área do pedido disjunta da cobertura de {k.slice_id}: criar é o A3"))
+            continue
         tenants = tuple(t.model_copy(update={"reserved": True}) for t in k.tenants)
         host = _slice_with(k, tenants=(*tenants, tenant.model_copy(update={"reserved": True})))
         after = base.replacing(host)

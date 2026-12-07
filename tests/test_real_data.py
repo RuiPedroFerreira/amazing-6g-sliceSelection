@@ -73,3 +73,33 @@ def test_real_scenarios_are_reproducible_for_each_level():
         assert a.model_dump_json() == b.model_dump_json()
         assert max(a.background.values()) <= 0.8
         assert a.calibration.cell in a.cells
+
+
+def _processed_ready():
+    from slicesel.datasets import data_dir
+
+    d = data_dir() / "processed"
+    return all((d / f).exists() for f in ("milan_area.csv.gz", "city_internet.csv", "udg_transport.csv.gz"))
+
+
+@pytest.mark.skipif(not _processed_ready(), reason="sem data/processed (scripts/build_processed.py)")
+def test_downtown_urllc_medium_seed2_has_only_a3():
+    """Aceitação do ponto 8: os A2 a zonas disjuntas e as cópias do A3 desaparecem."""
+    from slicesel import constraints
+    from slicesel.datasets import data_dir
+    from slicesel.nest.schema import PartialNEST, SliceType
+    from slicesel.nest.templates import complete_nest
+    from slicesel.twin import scenarios, zones
+    from slicesel.twin.analytic import AnalyticTwin
+    from slicesel.twin.transport import TransportShape
+
+    area, city = scenarios.load_processed()
+    instant = scenarios.level_instants(city)["medium"]
+    shape = TransportShape.load(data_dir() / "processed" / "udg_transport.csv.gz")
+    state = scenarios.generate_scenario(area, "medium", seed=2, instant=instant, transport=shape)
+    zone = next(z for z in zones.load_zones() if z.name == "downtown")
+    nest = complete_nest(PartialNEST(slice_type=SliceType.URLLC, area=zone.cells,
+                                     time_window={"start": instant.to_pydatetime()}))
+    a = constraints.assess_new(nest, state, AnalyticTwin(transport=shape),
+                               profile=scenarios.profile(area, SliceType.URLLC, zone.cells, instant))
+    assert a.feasible == ("A3",)

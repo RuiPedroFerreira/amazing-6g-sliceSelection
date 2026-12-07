@@ -62,7 +62,7 @@ def test_a2_can_extend_the_area_and_a1_cannot():
 
 
 def test_a3_uses_reservation_sizing_and_deployment_times():
-    request = make_nest(slice_type="URLLC", cells=(3,), devices=2, dl=2, ul=2, latency=10, isolation="logical")
+    request = make_nest(slice_type="URLLC", cells=(2, 3), devices=2, dl=2, ul=2, latency=10, isolation="logical")
     alts = {a.alt_id: a for a in A.for_new_service(request, _state(), SHAPE).alternatives}
     a3 = alts["A3"]
     assert a3.host.sizing == reservation.sizing(request, SHAPE) and a3.own_slice
@@ -138,3 +138,35 @@ def test_tenant_can_be_adjusted_migrated_and_created_by_stable_id():
         assert a.replaced == ("u1/guest",)
         assert a.service_nest.dl_throughput_mbps == pytest.approx(4.2)
     assert A.for_modification(_modify(target_slice_id="guest", target_cell_id=3), old, SHAPE).error
+
+
+def test_a2_is_not_generated_for_a_disjoint_area():
+    # u1 cobre 1–2; um pedido só na célula 3 não toca a cobertura: alargar u1 seria criar (A3)
+    request = make_nest(slice_type="URLLC", cells=(3,), devices=2, dl=2, ul=2, latency=10, isolation="logical")
+    alts = A.for_new_service(request, _state(), SHAPE)
+    assert "A2:u1" not in _ids(alts) and "A3" in _ids(alts)
+    assert "disjunta" in {n.alt_id: n.reason for n in alts.not_generated}["A2:u1"]
+    # a cobertura conta com os inquilinos: um inquilino de u1 na célula 3 torna-a sobreposta
+    state = _state()
+    guest = A.Tenant(tenant_id="g", nest=make_nest(slice_type="URLLC", cells=(3,), devices=1, dl=1, ul=1,
+                                                   latency=10, isolation="logical"),
+                     sizing=state.slice("u1").sizing)
+    state = state.replacing(A._slice_with(state.slice("u1"), tenants=(guest,)))
+    assert "A2:u1" in _ids(A.for_new_service(request, state, SHAPE))
+
+
+def test_physical_signature_keeps_distinct_clients_and_ignores_slice_ids():
+    state = _state()
+    nest = make_nest(slice_type="URLLC", cells=(3,), devices=2, dl=2, ul=2, latency=10, isolation="logical")
+    sizing = reservation.sizing(nest, SHAPE)
+    a = state.with_slice(A.ActiveSlice(slice_id="x", nest=nest, sizing=sizing))
+    b = state.with_slice(A.ActiveSlice(slice_id="y", nest=nest, sizing=sizing))
+    assert A.physical_signature(a) != A.physical_signature(b)  # NESTs iguais, clientes diferentes
+    # o mesmo serviço "x" como slice próprio ou como inquilino reservado de um logical h sem tráfego
+    # na célula 3: mesmas reservas, isolamento e agrupamento por célula → mesmo estado
+    h_nest = make_nest(slice_type="URLLC", cells=(2,), devices=2, dl=2, ul=2, latency=10, isolation="logical")
+    h = A.ActiveSlice(slice_id="h", nest=h_nest, sizing=reservation.sizing(h_nest, SHAPE))
+    own = state.with_slice(h).with_slice(A.ActiveSlice(slice_id="x", nest=nest, sizing=sizing))
+    hosted = state.with_slice(A._slice_with(h, tenants=(A.Tenant(tenant_id="x", nest=nest, sizing=sizing,
+                                                                 reserved=True),)))
+    assert A.physical_signature(own) == A.physical_signature(hosted)
