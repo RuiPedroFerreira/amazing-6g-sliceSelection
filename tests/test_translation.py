@@ -287,7 +287,7 @@ def test_conflicting_quantity_cannot_corroborate_a_modification(monkeypatch):
         ollama_translator.translate("Set latency on slice ABC to 6 ms.", now=NOW)
 
 
-@pytest.mark.parametrize("text,cells", [
+CELL_CASES = [
     ("mMTC admission request: cells 601 and 602, 125 devices in total.", [601, 602]),
     ("eMBB service in cells 601, 602 and 603 at the stadium for 20 devices.", [601, 602, 603]),
     ("URLLC service in cell 507, 30 devices.", [507]),
@@ -298,12 +298,37 @@ def test_conflicting_quantity_cannot_corroborate_a_modification(monkeypatch):
     ("Provide eMBB in cells 601, 602 and 603 now.", [601, 602, 603]),
     ("URLLC in cells 601 and 602, 8 controllers.", [601, 602]),
     ("eMBB in cell 40", [40]),
-])
-def test_cell_list_stops_before_a_quantity(text, cells):
+    ("In cell 4088 users need an eMBB service.", [4088]),
+    ("Provide eMBB in cells 601 and 602 and 603.", [601, 602, 603]),
+    ("Provide eMBB in cells 601, 602, 20 mobile devices.", [601, 602]),
+    ("Provide eMBB in cells 601, 602, and 603.", [601, 602, 603]),
+    ("Cells 601 and 602 serve users of an eMBB service.", [601, 602]),
+]
+
+
+def _ollama_new(monkeypatch, slice_type):
+    def chat(turns, instructions, schema, endpoint, timeout):
+        return '{"kind":"new"}' if schema.get("title") == "Route" else json.dumps(
+            {"kind": "new", "nest": {"slice_type": slice_type}})
+    monkeypatch.setattr(ollama_translator, "_chat", chat)
+
+
+@pytest.mark.parametrize("text,cells", CELL_CASES)
+def test_cell_list_reaches_admission_through_every_translator(monkeypatch, text, cells):
+    """The NEST handed to admission covers exactly the named cells, marked as explicit."""
+    slice_type = next(t for t in ("eMBB", "URLLC", "mMTC") if t in text)
+    _ollama_new(monkeypatch, slice_type)
+    for request in (rules_parser.translate(text, now=NOW), ollama_translator.translate(text, now=NOW),
+                    ollama_translator.translate_with_fallback(text, now=NOW)[0]):
+        assert list(request.nest.area) == cells
+        assert "area" not in {a.field for a in request.nest.assumed}
+
+
+def test_cell_reference_without_a_cell_id_requires_clarification():
     from slicesel.intent.translation import area_ids
 
-    assert area_ids(text) == cells
-    assert list(rules_parser.translate(text, now=NOW).nest.area) == cells
+    with pytest.raises(ValueError, match="Clarify which cells"):
+        area_ids("Provide eMBB in cells 12.5 wide.")
 
 
 def test_auto_prefers_model_reextraction_over_rules(monkeypatch):

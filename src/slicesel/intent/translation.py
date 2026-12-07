@@ -39,13 +39,25 @@ DRAFT = TypeAdapter(Annotated[New | Modify, Field(discriminator="kind")])
 ID_MARKER = r"(?:[ _-]+(?:is\s+)?id(?:entifier)?(?:\s+is)?)?"
 SERVICE_ID = re.compile(rf"\b(?:slice|service)({ID_MARKER})[ _:#=]+([\w]+(?:[-/][\w]+)*)", re.I)
 CELL_ID = re.compile(rf"\bcell{ID_MARKER}[ _:#=]+(\d+)\b", re.I)
-# A cell list ends at the first number that is a quantity: a decimal, or a number followed by a
-# unit or a device noun ("cells 10, 11, 40 sensors"). In English the item after "and" closes the
-# list, so "cells 601 and 602, 125 devices" covers two cells whatever the noun after 125.
-CELL_LIST_ITEM = re.compile(r"\s*(,|\band\b)?\s*(\d+(?:\.\d+)?)", re.I)
+# Cell lists. The number after "cell(s)" is always a cell. A later number is a quantity, and ends
+# the list, when it is a decimal or is followed by a unit or by a device noun, possibly after one
+# modifier ("20 mobile devices"). Items joined by "and" continue the list ("601 and 602 and 603");
+# a comma after an "and" item closes it ("cells 601 and 602, 125 devices").
+CELL_LIST_ITEM = re.compile(r"\s*(,\s*and\b|,|\band\b)?\s*(\d+(?:\.\d+)?)", re.I)
+DEVICE_NOUN = (r"(?:devices?|sensors?|endpoints?|users?|cameras?|meters?|controllers?|terminals?|ues?"
+               r"|vehicles?|robots?|phones?|subscribers?|machines?|tenants?)")
+NOT_MODIFIERS = {"need", "needs", "require", "requires", "serve", "serves", "use", "uses", "have", "has",
+                 "are", "is", "will", "must", "should", "can", "and", "or", "for", "with", "in", "at", "of",
+                 "to", "on", "from", "during", "now", "only", "the"}
 QUANTITY_AFTER = re.compile(
-    r"\s*(?:%|(?:[kmg]bps|[kmg]bit/s|ms|milliseconds?|seconds?|minutes?|hours?|devices?|sensors?|endpoints?"
-    r"|users?|cameras?|meters?|controllers?|terminals?|ues?)\b)", re.I)
+    rf"\s*(?:%|(?:[kmg]bps|[kmg]bit/s|ms|milliseconds?|seconds?|minutes?|hours?)\b"
+    rf"|(?:(?P<modifier>[a-z][\w-]*)\s+)?{DEVICE_NOUN}\b)", re.I)
+
+
+def _is_quantity(text, pos):
+    after = QUANTITY_AFTER.match(text, pos)
+    return bool(after) and (after.group("modifier") or "").lower() not in NOT_MODIFIERS
+
 
 NON_IDS = {"is", "in", "within", "has", "located", "at", "of", "to", "for", "needs",
            "should", "must", "requires", "with", "and", "that", "on", "involves", "by", "can", "could", "would",
@@ -64,20 +76,23 @@ def explicit_scope(text):
 
 
 def area_ids(text):
-    """Literal cell list, stopping before a number that is a quantity rather than a cell."""
+    """Literal cell list after "cell(s)"; None if the text names no cell."""
     if (head := re.search(r"\bcells?\s+(?:ids?\s*)?(?=\d)", text, re.I)) is None:
         return None
-    cells, pos, closed = [], head.end(), False
-    while (item := CELL_LIST_ITEM.match(text, pos)) and not closed:
-        separator, number = item.group(1), item.group(2)
-        if cells and separator is None:
+    cells, pos, after_and = [], head.end(), False
+    while item := CELL_LIST_ITEM.match(text, pos):
+        separator, number = (item.group(1) or "").lower(), item.group(2)
+        joined_by_and = separator.endswith("and")
+        if cells and (not separator or (after_and and not joined_by_and)):
             break
-        if "." in number or QUANTITY_AFTER.match(text, item.end()):
+        if "." in number or (cells and _is_quantity(text, item.end())):
             break
         cells.append(int(number))
-        closed = bool(separator) and separator.lower() == "and"
+        after_and = after_and or joined_by_and
         pos = item.end()
-    return cells or None
+    if not cells:
+        raise ValueError("Clarify which cells the service should cover.")
+    return cells
 
 
 def conversation(text: str | Sequence[str]) -> str:
