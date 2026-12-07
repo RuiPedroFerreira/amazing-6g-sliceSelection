@@ -81,12 +81,20 @@ def test_criteria_matrix_and_definitions(twin):
     assert m.loc["A3", Criterion.QOS_FIT] == pytest.approx((20 - after.latency_p90_ms) / 20)
     assert m.loc["A1:u1", Criterion.RESOURCE_COST] == pytest.approx(0.0)  # cabe na reserva ociosa
     assert m.loc["A2:u1", Criterion.RESOURCE_COST] > 0
-    s = A.SETTINGS
     assert m.loc["A3", Criterion.ISOLATION] == 2 + 1  # shared + slice próprio
     assert m.loc["A1:u1", Criterion.ISOLATION] == 4  # logical
-    assert a.power_delta_w["A3"] == pytest.approx(
-        m.loc["A3", Criterion.RESOURCE_COST] * s.energy_w_per_prb + s.slice_instance_w)
     assert list(m[Criterion.DEPLOYMENT_TIME]) == [0, 5, 15]
+
+
+def test_incremental_power_is_reported_for_each_feasible_alternative(twin):
+    state = make_state([_sized("host", isolation="logical")], cells=(1,))
+    result = C.assess_new(_embb(devices=2, dl=1), state, twin)
+    assert set(result.power_delta_w) == set(result.feasible) == {"A1:host", "A2:host", "A3"}
+    for action, watts in result.power_delta_w.items():
+        expected = result.criteria[action][Criterion.RESOURCE_COST] * A.SETTINGS.energy_w_per_prb
+        if action == "A3":
+            expected += A.SETTINGS.slice_instance_w
+        assert watts == pytest.approx(expected)
 
 
 def test_sla_risk_counts_only_slices_sharing_cells(twin):

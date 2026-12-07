@@ -66,8 +66,6 @@ class Priorities(_Model):
     isolation: PriorityLabel = PriorityLabel.NORMAL
     sla_risk: PriorityLabel = PriorityLabel.NORMAL
     deployment_time: PriorityLabel = PriorityLabel.NORMAL
-    energy: PriorityLabel = Field(default=PriorityLabel.NORMAL, exclude=True,
-                                  description="Campo legado de pedidos com seis critérios")
 
 
 _MODIFY_REQUIRED = ("target_slice_id", "metric", "change_type", "value")

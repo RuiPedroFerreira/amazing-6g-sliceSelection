@@ -170,7 +170,7 @@ def test_priorities_default_to_normal(modify_fields):
 
 
 def test_serialized_priorities_cover_exactly_the_five_criteria():
-    assert [c.value for c in Criterion] == list(Priorities(energy="critical").model_dump())
+    assert [c.value for c in Criterion] == list(Priorities().model_dump())
     assert len(Criterion) == 5
 
 
@@ -178,7 +178,14 @@ def test_priority_labels(modify_fields):
     request = IntentRequest(**modify_fields, priorities={"isolation": "critical", "sla_risk": "high"})
     assert request.priorities.isolation is PriorityLabel.CRITICAL
     assert request.priorities.sla_risk is PriorityLabel.HIGH
-    assert request.priorities.energy is PriorityLabel.NORMAL
+
+
+def test_request_rejects_energy_priority(modify_fields):
+    with pytest.raises(ValidationError) as error:
+        IntentRequest(**modify_fields, priorities={"energy": "critical"})
+    assert [(e["loc"], e["type"]) for e in error.value.errors()] == [
+        (("priorities", "energy"), "extra_forbidden")
+    ]
 
 
 @pytest.mark.parametrize(
