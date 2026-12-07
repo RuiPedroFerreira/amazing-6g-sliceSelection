@@ -1,0 +1,69 @@
+{
+  "family": "admission-briefs-v1",
+  "unit": "one admission request for an additional tenant or workload",
+  "contract": "Each expected object lists all and only the explicit NEST fields and non-default criterion priorities. A zone denotes its catalogue cells. Complete omitted NEST fields from the standard references at the evaluation clock and compare the entire IntentRequest, including assumption provenance. Score all cases once with each frozen translator.",
+  "cases": [
+    {
+      "id": "brief-01",
+      "turns": ["A production crew is arriving at the stadium. Put their 16 eMBB cameras on capacity we already pay for, if there is room. Each camera uploads at 12 Mbps."],
+      "nest": {"slice_type": "eMBB", "zone": "stadium", "max_devices": 16, "ul_throughput_mbps": 12}
+    },
+    {
+      "id": "brief-02",
+      "turns": ["At the airport we would like to take a second tenant on the network already in place. The tenant runs a URLLC service for 8 controllers.", "Their latency ceiling is 7 ms and they require logical isolation."],
+      "nest": {"slice_type": "URLLC", "zone": "airport", "max_devices": 8, "latency_ms": 7, "isolation": "logical"}
+    },
+    {
+      "id": "brief-03",
+      "turns": ["Please admit our mMTC water meters under the downtown footprint already in operation. We are bringing 240 meters. The requested service availability is 99.9%."],
+      "nest": {"slice_type": "mMTC", "zone": "downtown", "max_devices": 240, "availability_pct": 99.9}
+    },
+    {
+      "id": "brief-04",
+      "turns": ["We have a broadband video customer joining in cell 507. Can we take this customer on using spare capacity there?", "Budget for 30 devices, each receiving 18 Mbps and sending 4 Mbps."],
+      "nest": {"slice_type": "eMBB", "area": [507], "max_devices": 30, "dl_throughput_mbps": 18, "ul_throughput_mbps": 4}
+    },
+    {
+      "id": "brief-05",
+      "turns": ["Slice s12 has been suggested as a home for a new URLLC tenant downtown. The application specifies a latency of 9 ms. Please assess the tenant for admission under the present configuration."],
+      "nest": {"slice_type": "URLLC", "zone": "downtown", "latency_ms": 9}
+    },
+    {
+      "id": "brief-06",
+      "turns": ["There are 75 parking sensors to bring online at the airport. We would like them carried alongside the traffic already there.", "It is an mMTC service. Resource cost is high priority for us."],
+      "nest": {"slice_type": "mMTC", "zone": "airport", "max_devices": 75},
+      "priorities": {"resource_cost": "high"}
+    },
+    {
+      "id": "brief-07",
+      "turns": ["I'd like a place for an eMBB tenant on the network serving the train station. The booking starts at 2030-04-03T08:00:00Z and ends at 2030-04-03T10:00:00Z. We need 25 Mbps downlink per device."],
+      "nest": {"slice_type": "eMBB", "zone": "train_station", "dl_throughput_mbps": 25, "time_window": {"start": "2030-04-03T08:00:00Z", "end": "2030-04-03T10:00:00Z"}}
+    },
+    {
+      "id": "brief-08",
+      "turns": ["Our remote surgery team needs a service at the hospital. Is there room on the infrastructure in place?", "We require dedicated isolation. Latency must stay within 5 ms."],
+      "nest": {"slice_type": "URLLC", "zone": "hospital", "isolation": "dedicated", "latency_ms": 5}
+    },
+    {
+      "id": "brief-09",
+      "turns": ["Take the following mMTC admission request against whatever spare capacity we have: cells 601 and 602, 125 devices in total. The per-device uplink requirement is 0.25 Mbps."],
+      "nest": {"slice_type": "mMTC", "area": [601, 602], "max_devices": 125, "ul_throughput_mbps": 0.25}
+    },
+    {
+      "id": "brief-10",
+      "turns": ["Could another eMBB customer share the network at the shopping mall? Their NEST priority is 4. They are asking for shared isolation and 99.95% availability."],
+      "nest": {"slice_type": "eMBB", "zone": "shopping_mall", "priority": 4, "isolation": "shared", "availability_pct": 99.95}
+    },
+    {
+      "id": "brief-11",
+      "turns": ["Our client wants to join the service footprint around the stadium with a URLLC workload. Six milliseconds is their latency limit.", "Please treat isolation as critical when comparing offers."],
+      "nest": {"slice_type": "URLLC", "zone": "stadium", "latency_ms": 6},
+      "priorities": {"isolation": "critical"}
+    },
+    {
+      "id": "brief-12",
+      "turns": ["Can you find space for our new mMTC service on infrastructure that is already running? We need to connect 52 devices. We have no preferred location yet."],
+      "nest": {"slice_type": "mMTC", "max_devices": 52}
+    }
+  ]
+}
