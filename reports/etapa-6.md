@@ -83,6 +83,32 @@ All 59 development requests and the 12 briefs were rerun live in the three modes
 
 Results: [admission briefs](etapa6-admission-v2/) · [development field counts](etapa6-fields-v2.csv). The earlier files (`etapa6-admission/`, `etapa6-fields.csv`) are kept for the comparison. All 404 tests pass with local Ollama inference enabled.
 
+## Anthropic API engine compared with the local model
+
+Commit `cb02c75` added a second engine that calls the Anthropic API with the same prompts, schema and routing; only the model call changes. The current models refuse sampling parameters, so the API runs with a fixed `effort` (medium) and no temperature. The schema sent to the API has its references expanded and the constraints it does not accept removed; pydantic still validates the full schema. The server-side model fallback was enabled and never triggered. Each result now stores the returned values, the raw model responses and the time per request.
+
+The 59 development requests and the 12 admission briefs were run once per engine and mode on 7 December 2026: `claude-opus-5-5` and `claude-sonnet-5-5` through the API, `qwen2.5:14b` through local Ollama (digest `7cdf5a0187d5`), and the rules. **None of these 71 requests is held out**: the development set and the briefs both guided changes to the translator. The table describes the engines; the choice of the reference engine is left to a third family written and labelled before running any model.
+
+| Complete request correct | Requests | Rules | Qwen | Qwen auto | Sonnet 5.5 | Sonnet 5.5 auto | Opus 5.5 | Opus 5.5 auto |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ORION new service and class | 15 | 6 | 14 | 14 | 15 | 15 | 15 | 15 |
+| CAIF annotated change | 20 | 14 | 19 | 19 | 18 | 18 | 19 | 19 |
+| Generated placement | 9 | 9 | 0 | 0 | 3 | 3 | 3 | 3 |
+| Generated modification | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 |
+| Admission briefs | 12 | 5 | 5 | 5 | 8 | 8 | 7 | 7 |
+| **Total** | 71 | 49 | 53 | 53 | **59** | **59** | **59** | **59** |
+| Assumption metadata correct (new services with full NEST) | 21 | 14 | 5 | 5 | 15 | 16 | 13 | 11 |
+| Rejections | 71 | 10 | 0 | 0 | 1 | 1 | 1 | 0 |
+| Median seconds per request | | 0.0 | 5.5 | 5.7 | 3.2 | 3.0 | 3.8 | 3.9 |
+
+- **Both API models complete six more requests than Qwen** (59 against 53): all 15 ORION classes, 3 of the 9 placement requests instead of 0, and 7–8 of the 12 briefs instead of 5. They also record the assumed fields correctly much more often (11–16 of 21 against 5). Sonnet 5.5 loses one CAIF conversation (`2shot/sla_slice_61`), which it routes to clarification.
+- **Opus 5.5 is not better than Sonnet 5.5 here.** It omits explicit values more often: the 99.95 % availability in three placement requests, the uplink rate and device count in brief-09, and the availability in brief-10. Its two rejections (test-1-0 in standalone mode, ORION 41 in automatic mode, where the rules then answered) did not repeat when rerun; their cause was not recorded, and the engine now records the stop reason before rejecting.
+- **Errors common to the API models:** they rarely return the `priorities` block. "Deployment time is high priority" is dropped, and "Isolation is critical" is read as a dedicated isolation level instead of a critical isolation priority. The CAIF target "slice one" in `5shot/sla_slice_72` is returned as "one" by every model. No engine completes briefs 03, 06 and 11. These are the errors to target with the prompt, but only after the third family is fixed, so that the family stays independent.
+- **Run-to-run variation:** each API model ran twice on the same inputs (standalone and automatic mode, both using the API). The returned values differed in 1 request for Sonnet 5.5 and 3 for Opus 5.5. The two Qwen runs, in the same server session, returned identical values in all 71.
+- **Privacy:** with the API engine the requests leave the operator's infrastructure (declared assumption in CLAUDE.md). The stored results contain the model's JSON outputs and per-field scores, not the ORION request texts.
+
+Per-request results with returned values and raw responses: [etapa6-api/](etapa6-api/).
+
 ## Reproduction
 
 ```sh
@@ -93,6 +119,8 @@ uv run python scripts/stage6_report.py auto > /tmp/stage6-auto.jsonl
 uv run python scripts/stage6_report.py rules --full > /tmp/stage6-census.jsonl
 uv run python scripts/stage6_report.py table /tmp/stage6-rules.jsonl /tmp/stage6-ollama.jsonl /tmp/stage6-census.jsonl /tmp/stage6-auto.jsonl
 ```
+
+For the API engine use `api` or `api-auto` with `--model claude-sonnet-5-5` or `--model claude-opus-5-5`; the key is read from `~/.config/slicesel/anthropic_api_key` or `SLICESEL_ANTHROPIC_API_KEY`.
 
 To reproduce the held-out experiment, run the three engines separately. The output files can be compared with the checked-in per-request results.
 
