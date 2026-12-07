@@ -4,6 +4,10 @@ Partilhada pelo gerador de cenários e pelas restrições rígidas da etapa 4. C
 procura **nominal** (perfil 1) de todos os serviços e o fundo do instante, em
 cada célula pedida:
 - as reservas cabem na capacidade (DL e UL);
+- conservação (revisão externa, ponto 3): fundo + Σ max(reserva, procura
+  nominal) ≤ capacidade em cada sentido (``free ≥ 0`` em ``cell_usage``). O
+  fundo representa utilizadores sem slice e não é expulso para dar lugar a
+  reservas;
 - os dispositivos mMTC ligados não passam MMTC_DEVICES_PER_CELL;
 - o ρ de cada slice, em cada sentido, fica ≤ o menor ρ_max desse sentido dos
   seus serviços na célula (``inventory.rho_limit``; sem inquilinos, o do slice).
@@ -20,7 +24,7 @@ from slicesel.twin.inventory import TwinState, cell_usage, exceeds, rho_limit, s
 @dataclass(frozen=True)
 class AdmissionFailure:
     cell: int
-    rule: str  # "reserva DL", "reserva UL", "dispositivos mMTC", "ρ DL > ρ_max", "ρ UL > ρ_max"
+    rule: str  # "reserva DL/UL", "ocupação DL/UL (fundo + slices)", "dispositivos mMTC", "ρ DL/UL > ρ_max"
     value: float
     limit: float
     slice_id: str | None = None
@@ -35,10 +39,12 @@ def admission_failures(state: TwinState, cells, first_only: bool = False) -> lis
     nominal = {s.slice_id: slice_nominal(s) for s in state.slices}
     failures: list[AdmissionFailure] = []
     for c in cells:
-        u = cell_usage(state, c)
+        u = cell_usage(state, c, demands=nominal)
         checks = [
             ("reserva DL", u.reserved_dl, u.capacity_dl),
             ("reserva UL", u.reserved_ul, u.capacity_ul),
+            ("ocupação DL (fundo + slices)", u.capacity_dl - u.free_dl, u.capacity_dl),
+            ("ocupação UL (fundo + slices)", u.capacity_ul - u.free_ul, u.capacity_ul),
             ("dispositivos mMTC", u.mmtc_devices, config.MMTC_DEVICES_PER_CELL),
         ]
         for rule, value, limit in checks:

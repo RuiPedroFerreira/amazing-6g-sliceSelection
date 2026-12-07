@@ -52,3 +52,21 @@ def test_admission_and_violation_share_the_numeric_tolerance():
     kpi = SliceKPI("s", 0.5, 1, 9.000000000000002, 1, 1, 0.5, 1.0, 10.000000000000002, 10.0)
     assert not kpi.violation
     assert SliceKPI("s", 0.5, 1, 9, 1, 1, 0.5, 1.0, 10.0 * (1 + 10 * NUMERIC_TOL), 10.0).violation
+
+
+def test_background_is_not_evicted_by_reservations():
+    from slicesel.twin import config as cfg
+    from slicesel.twin.admission import admission_failures
+    from slicesel.twin.inventory import cell_usage
+
+    cap = cfg.CellConfig().dl_capacity_mbps
+    # dedicated de 300 Mbps DL de reserva com 80 % de fundo: antes passava com free_dl < 0
+    big = make_slice("d1", slice_type="URLLC", devices=1, dl=300 / 1.25, ul=0.1, latency=10.0,
+                     isolation="dedicated", sizing=ReservationSizing.symmetric(0.8))
+    state = make_state([big], background=0.8)
+    assert cell_usage(state, 1).free_dl < 0
+    rules = {f.rule for f in admission_failures(state, (1,))}
+    assert "ocupação DL (fundo + slices)" in rules and "reserva DL" not in rules
+    small = make_slice("d1", slice_type="URLLC", devices=1, dl=0.1 * cap / 1.25, ul=0.1, latency=10.0,
+                       isolation="dedicated", sizing=ReservationSizing.symmetric(0.8))
+    assert not admission_failures(make_state([small], background=0.8), (1,))
