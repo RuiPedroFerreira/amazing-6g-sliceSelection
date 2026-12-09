@@ -20,7 +20,7 @@ Os pares em falta valem atividade 0, a regra que o carregador já aplica a campo
 | Instante de carga média | dom 10 nov 19h30 | ter 12 nov 22h00 |
 | Instante de carga alta | qua 6 nov 16h00 | qua 13 nov 17h20 |
 
-O pico das três semanas é 10 % mais alto, por isso o fundo de cada célula desce na mesma proporção para a mesma atividade.
+O pico das três semanas é 10,4 % mais alto. Como a escala varia com o inverso do pico, a mesma atividade dá um fundo 9,4 % mais baixo.
 
 ## Preditor contra o estado verdadeiro
 
