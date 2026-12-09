@@ -41,6 +41,19 @@ LATENCY_RELAX_MAX = 10.0  # a contraproposta de latência procura até 10 × a p
 
 # --- restrições ---------------------------------------------------------------------------
 
+def _capacity_failures(alt, cell_config, first_only=False):
+    # Background is the last available estimate. The service calendar is known.
+    now = alt.before.time
+    transitions = {now} | alt.before.transitions() | alt.after.transitions()
+    for instant in sorted(transitions):
+        before, after = alt.before.at(instant), alt.after.at(instant)
+        cells = alt.changed_cells if before is alt.before and after is alt.after else alt_mod._changed(before, after)
+        for failure in admission_failures(after, cells, first_only=first_only, cell_config=cell_config):
+            yield instant, failure
+            if first_only:
+                return
+
+
 def violations(alt: Alternative, deadline: timedelta | None = None, first_only: bool = False, *, cell_config=NOMINAL_CELL) -> tuple[str, ...]:
     """Motivos por que a alternativa é inviável (vazio = viável)."""
     found: list[str] = []
@@ -60,19 +73,20 @@ def violations(alt: Alternative, deadline: timedelta | None = None, first_only: 
     if found and first_only:
         return tuple(found)
     request_cells = set(alt.service_nest.area)
-    for f in admission_failures(alt.after, alt.changed_cells, first_only=first_only, cell_config=cell_config):
+    for instant, f in _capacity_failures(alt, cell_config, first_only):
         if f.slice_id is None:
             who = "célula"
         elif f.slice_id == alt.host_id and f.cell in request_cells:
             who = "pedido"
         else:
             who = "slice ativo"
-        found.append(f"{who}: {f}")
+        when = f" em {instant.isoformat()}" if instant != alt.before.time else ""
+        found.append(f"{who}{when}: {f}")
     return tuple(found)
 
 
 def failing_cells(alt: Alternative, cell_config=NOMINAL_CELL) -> set[int]:
-    return {f.cell for f in admission_failures(alt.after, alt.changed_cells, cell_config=cell_config)}
+    return {f.cell for _, f in _capacity_failures(alt, cell_config)}
 
 
 # --- critérios ----------------------------------------------------------------------------
@@ -97,6 +111,8 @@ QOS_FIT_FLOOR = -1.0  # p90 previsto = 2 × latência (revisão externa, ponto 2
 
 def criteria(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Settings = SETTINGS
              ) -> dict[Criterion, float]:
+    if alt.service_nest.time_window.start > alt.before.time:
+        before_kpi = twin.predict(alt.before.at(alt.service_nest.time_window.start))
     return _score(alt, twin, before_kpi, settings)[0]
 
 
@@ -108,12 +124,14 @@ def _score(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Set
     infinito com a carga do instante: continua viável, o qos_fit fica no piso
     QOS_FIT_FLOOR e a explicação marca-a como "saturada no instante".
     """
-    after_kpi = twin.predict(alt.after)
+    instant = max(alt.before.time, alt.service_nest.time_window.start)
+    before, after = alt.before.at(instant), alt.after.at(instant)
+    after_kpi = twin.predict(after)
     kpi = after_kpi[alt.service_id]
     lat = alt.service_nest.latency_ms
-    old_areas = _service_areas(alt.before)
+    old_areas = _service_areas(before)
     touched = set(alt.changed_cells) | {c for sid in alt.replaced for c in old_areas.get(sid, ())}
-    delta_prb = occupied_prb(alt.after, touched, twin.cell) - occupied_prb(alt.before, touched, twin.cell)
+    delta_prb = occupied_prb(after, touched, twin.cell) - occupied_prb(before, touched, twin.cell)
     changed = set(alt.changed_cells)
     risks = [
         after_kpi[sid].p_violation - before_kpi[sid].p_violation
@@ -187,7 +205,7 @@ def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> t
             eliminated[a.alt_id] = v
             continue
         if before_kpi is None:
-            before_kpi = twin.predict(a.before)
+            before_kpi = twin.predict(a.before.at(max(a.before.time, a.service_nest.time_window.start)))
         crit[a.alt_id], sat = _score(a, twin, before_kpi, settings)
         if sat:
             saturated.append(a.alt_id)

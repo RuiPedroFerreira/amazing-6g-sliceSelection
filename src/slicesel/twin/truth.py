@@ -81,9 +81,11 @@ class TruthModel:
         mean = max(self.hidden.radio_base_ms * rho / (1 - rho), 1e-9)
         return stats.gamma(a, loc=fixed_ms, scale=mean / a)
 
-    def observe(self, state: TwinState, rng: np.random.Generator, *, paired_key: tuple[int, int] | None = None,
+    def observe(self, state: TwinState, rng: np.random.Generator, *, paired_key: tuple[int, ...] | None = None,
                 overhead: float = 0.14, wide_embb: bool = False) -> dict[str, SliceKPI]:
         """Optional independent streams keep shared services paired after admission or migration."""
+        state = state.at(state.time)
+
         def stream(service_id, cell=0):
             if paired_key is None:
                 return rng

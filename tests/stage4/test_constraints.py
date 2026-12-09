@@ -361,3 +361,40 @@ def test_distinct_actions_keep_their_own_deadlines(twin):
     for minutes in (10, 16):
         a = C.assess_modification(_modify(deadline=timedelta(minutes=minutes)), state, twin, settings)
         assert "ajustar:e1" in a.feasible and ("criar" in a.feasible) == (minutes == 16)
+
+
+def test_future_booking_survives_and_conflicts_only_in_its_window(twin):
+    from slicesel.twin.inventory import cell_usage
+
+    base = make_state()
+    now = base.time
+    start, end = now + timedelta(hours=1), now + timedelta(hours=2)
+    request = _embb(devices=1, dl=300, isolation="dedicated")
+
+    def book(state, first, last, name):
+        nest = C._with(request, time_window={"start": first, "end": last})
+        return C.assess_new(nest, state, twin, request_id=name, counterproposal=False)
+
+    future = book(base, start, end, "booked").alternatives.alternatives[0].after
+    ledger = future.at(now + timedelta(minutes=10), keep_scheduled=True)
+    assert "booked" in ledger.service_names and twin.predict(ledger) == {}
+    assert cell_usage(ledger, 1).reserved_dl == 0
+    assert cell_usage(ledger.at(start), 1).reserved_dl == 300
+    assert book(ledger, ledger.time, start, "early").feasible == ("A3",)
+    conflict = book(ledger, ledger.time, end, "overlap")
+    assert not conflict.feasible and any(start.isoformat() in m for m in conflict.eliminated["A3"])
+    assert book(ledger, end, end + timedelta(hours=1), "late").feasible == ("A3",)
+    assert not ledger.at(end, keep_scheduled=True).slices
+
+
+def test_future_tenant_activates_without_losing_its_booking(twin):
+    base = make_state([_sized("host")])
+    start = base.time + timedelta(hours=1)
+    end = start + timedelta(hours=1)
+    request = C._with(_embb(devices=1, dl=1), time_window={"start": start, "end": end})
+    a = C.assess_new(request, base, twin, request_id="guest", counterproposal=False)
+    reuse = next(alt for alt in a.alternatives.alternatives if alt.alt_id == "A1:host")
+    ledger = reuse.after.at(base.time, keep_scheduled=True)
+    assert set(twin.predict(ledger)) == {"host"}
+    assert set(twin.predict(ledger.at(start))) == {"host", "host/guest"}
+    assert ledger.at(end, keep_scheduled=True).service_names == {"host"}

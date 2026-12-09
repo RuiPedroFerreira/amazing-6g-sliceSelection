@@ -153,7 +153,9 @@ def _distinct(nest, alts, skipped, candidates, settings):
         return AlternativeSet(nest, tuple(alts), tuple(skipped), tuple(candidates))
     best: dict[tuple, Alternative] = {}
     for alt in alts:
-        key = physical_signature(alt.after)
+        # Equivalent at booking time need not mean equivalent when a tenant starts or expires.
+        times = sorted({alt.after.time} | alt.after.transitions())
+        key = tuple((time, physical_signature(alt.after.at(time))) for time in times)
         previous = best.get(key)
         if previous is None:
             best[key] = alt

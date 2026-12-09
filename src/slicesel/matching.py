@@ -58,7 +58,21 @@ def requirement_gaps(offered: NEST, requested: NEST) -> tuple[str, ...]:
 
 
 def candidate(request: NEST, k: ActiveSlice) -> Candidate:
+    window = request.time_window
+    # A1 needs existing coverage throughout the booking, including after a tenant expires.
+    times = {window.start}
+    for tenant in k.tenants:
+        for t in (tenant.nest.time_window.start, tenant.nest.time_window.end):
+            if t and t > window.start and (window.end is None or t < window.end):
+                times.add(t)
     area = set(k.footprint)
+    for instant in times:
+        covered = set(k.nest.area)
+        for tenant in k.tenants:
+            tw = tenant.nest.time_window
+            if tw.start <= instant and (tw.end is None or instant < tw.end):
+                covered.update(tenant.nest.area)
+        area.intersection_update(covered)
     return Candidate(
         slice_id=k.slice_id,
         incompatible=requirement_gaps(k.nest, request),

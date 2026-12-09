@@ -146,6 +146,29 @@ class TwinState(_Model):
                 raise ValueError(f"{s.slice_id}: células fora do estado: {sorted(outside)}")
         return self
 
+    def at(self, instant, *, keep_scheduled=False) -> "TwinState":
+        """Project the ledger at an instant. Retain future bookings only in a continuing ledger."""
+        def included(service):
+            window = service.nest.time_window
+            return (window.end is None or instant < window.end) and (keep_scheduled or window.start <= instant)
+
+        hosts = []
+        for host in self.slices:
+            tenants = tuple(t for t in host.tenants if included(t))
+            if included(host):
+                hosts.append(host if len(tenants) == len(host.tenants) else host.model_copy(update={"tenants": tenants}))
+            elif tenants:
+                raise ValueError(f"{host.slice_id}: janela de inquilino fora da janela do anfitrião")
+        if instant == self.time and len(hosts) == len(self.slices) and all(a is b for a, b in zip(hosts, self.slices)):
+            return self
+        return self.model_copy(update={"time": instant, "slices": tuple(hosts)})
+
+    def transitions(self):
+        """Future instants where the set of active contracts can change."""
+        return {stamp for host in self.slices for service in host.services
+                for stamp in (service.nest.time_window.start, service.nest.time_window.end)
+                if stamp is not None and stamp > self.time}
+
     def with_slice(self, new: ActiveSlice) -> "TwinState":
         return TwinState.model_validate({**dict(self), "slices": (*self.slices, new)})
 
@@ -322,6 +345,7 @@ def cell_usage(
     cell_config: CellConfig = NOMINAL_CELL,
     demands: Demands | None = None,
 ) -> CellUsage:
+    state = state.at(state.time)
     slices = state.slices_in(cell)
     d = _demands(state, cell, demands)
     u = state.background[cell]
@@ -374,6 +398,7 @@ def utilizations(
     shared:    carga comum (fundo + shared + excesso dos logical sobre a reserva)
                sobre o conjunto comum menos o que os logical usam da sua garantia.
     """
+    state = state.at(state.time)
     slices = state.slices_in(cell)
     d = _demands(state, cell, demands)
     u = state.background[cell]

@@ -39,6 +39,7 @@ class AdmissionFailure:
 
 def admission_failures(state: TwinState, cells, first_only: bool = False, *, cell_config=NOMINAL_CELL) -> list[AdmissionFailure]:
     """Todas as falhas da regra de admissão nas ``cells`` (ou só a primeira)."""
+    state = state.at(state.time)
     nominal = {s.slice_id: slice_nominal(s) for s in state.slices}
     failures: list[AdmissionFailure] = []
     for c in cells:

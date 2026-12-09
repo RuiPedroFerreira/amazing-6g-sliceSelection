@@ -21,6 +21,7 @@ FEATURES = (
 
 def features(state: TwinState) -> pd.DataFrame:
     """One row per service. Use projected cell allocations, including reservations and background."""
+    state = state.at(state.time)
     cells = {c for host in state.slices for c in host.footprint}
     usage = {c: cell_usage(state, c) for c in cells}
     rho = {c: utilizations(state, c) for c in cells}

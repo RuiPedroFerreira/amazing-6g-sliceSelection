@@ -82,6 +82,7 @@ class AnalyticTwin:
         return _radio_delay(fixed_ms, self.radio_base_ms, rho)
 
     def predict(self, state: TwinState) -> dict[str, SliceKPI]:
+        state = state.at(state.time)
         rho = {c: utilizations(state, c, self.cell) for c in state.cells}
         result = {}
         for s in state.slices:
