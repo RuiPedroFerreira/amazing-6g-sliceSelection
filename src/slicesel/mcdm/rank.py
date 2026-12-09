@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from slicesel.twin.inventory import NOMINAL_CELL
 from slicesel.constraints import BENEFIT, Assessment
 from slicesel.intent.request import Criterion, Priorities
 from slicesel.mcdm import scales
@@ -102,7 +103,7 @@ def _methods(values: np.ndarray, w: np.ndarray, ids) -> dict[str, MethodResult]:
 
 
 def rank_matrix(raw: pd.DataFrame, anchors: scales.Anchors, weights: dict[Criterion, float],
-                n_scenario_cells: int) -> Ranking:
+                n_scenario_cells: int, cell=NOMINAL_CELL) -> Ranking:
     ids = tuple(raw.index)
     raw = raw[list(CRITERIA)]
     rows, outside = [], {}
@@ -119,7 +120,7 @@ def rank_matrix(raw: pd.DataFrame, anchors: scales.Anchors, weights: dict[Criter
     _, active = minmax(values, column_tols(values))
 
     sens = {}
-    for name, a in (("âncoras largas", scales.wide_anchors(n_scenario_cells)),
+    for name, a in (("âncoras largas", scales.wide_anchors(n_scenario_cells, cell=cell)),
                     ("isolamento equidistante", scales.Anchors(anchors.qos_headroom, anchors.resource_prb,
                                                                isolation=dict(scales.ISOLATION_EVEN)))):
         vv = np.array([[scales.values(raw.loc[alt].to_dict(), a)[0][c] for c in CRITERIA] for alt in ids])
@@ -145,4 +146,4 @@ def rank(assessment: Assessment, twin, priorities: Priorities = Priorities(), ah
     nest = assessment.alternatives.request_nest
     anchors = scales.request_anchors(nest, twin)
     n_cells = len(assessment.alternatives.alternatives[0].before.cells)
-    return rank_matrix(assessment.matrix(), anchors, reference_weights(priorities, ahp), n_cells)
+    return rank_matrix(assessment.matrix(), anchors, reference_weights(priorities, ahp), n_cells, twin.cell)

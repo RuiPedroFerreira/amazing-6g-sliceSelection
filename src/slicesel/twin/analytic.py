@@ -73,6 +73,10 @@ class AnalyticTwin:
         default_factory=lambda: dict(config.RADIO_FIXED_MS)
     )
 
+    def sizing(self, nest):
+        from slicesel.twin.reservation import sizing
+        return sizing(nest, self.transport, radio_base_ms=self.radio_base_ms, radio_fixed_ms=self.radio_fixed_ms)
+
     def radio_delay(self, fixed_ms: float, rho: float):
         """Distribuição do atraso rádio numa célula: F + exponencial de média base × ρ/(1 − ρ)."""
         return _radio_delay(fixed_ms, self.radio_base_ms, rho)

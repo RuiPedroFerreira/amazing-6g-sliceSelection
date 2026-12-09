@@ -266,11 +266,16 @@ def reservation_per_cell(s: ActiveSlice, cell: int) -> Demand:
         return 0.0, 0.0
     services = [sv for sv in s.services if sv.reserved and cell in sv.nest.area]
     demand = [nominal_per_cell(sv.nest) for sv in services]
-    return tuple(
+    reserved = tuple(
         sum(d[i] for d in demand) * max((sv.sizing.factor[i] for sv, d in zip(services, demand) if d[i] > 0),
                                          default=1.0)
-        for i in (0, 1)
-    )
+        for i in (0, 1))
+    if s.nest.isolation is IsolationLevel.DEDICATED:
+        # A dedicated partition cannot borrow unused capacity outside it.
+        peak_dl = max((sv.nest.dl_throughput_mbps for sv in services), default=0.0)
+        peak_ul = max((sv.nest.ul_throughput_mbps for sv in services), default=0.0)
+        return max(reserved[0], peak_dl), max(reserved[1], peak_ul)
+    return reserved
 
 
 def rho_limit(s: ActiveSlice, cell: int) -> tuple[float, float]:
@@ -280,9 +285,9 @@ def rho_limit(s: ActiveSlice, cell: int) -> tuple[float, float]:
                      default=1.0) for i in (0, 1))
 
 
-def background_mbps(u: float) -> Demand:
+def background_mbps(u: float, cell_config: CellConfig = NOMINAL_CELL) -> Demand:
     """Fundo em Mbps a partir da fração u dos PRB DL: UL = DL × 10/90 (nunca a mesma fração)."""
-    dl = u * NOMINAL_CELL.dl_capacity_mbps
+    dl = u * cell_config.dl_capacity_mbps
     return dl, dl * config.BACKGROUND_UL_PER_DL
 
 
@@ -320,7 +325,7 @@ def cell_usage(
     slices = state.slices_in(cell)
     d = _demands(state, cell, demands)
     u = state.background[cell]
-    bg = background_mbps(u)
+    bg = background_mbps(u, cell_config)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
     res = {s.slice_id: reservation_per_cell(s, cell) for s in slices}
     reserved = [sum(r[i] for r in res.values()) for i in (0, 1)]
@@ -360,6 +365,7 @@ def utilizations(
     cell: int,
     cell_config: CellConfig = NOMINAL_CELL,
     demands: Demands | None = None,
+    *, background_cell: CellConfig | None = None,
 ) -> dict[str, tuple[float, float]]:
     """ρ de cada slice na célula, por sentido (DL, UL); 0 num sentido sem tráfego do slice.
 
@@ -372,7 +378,7 @@ def utilizations(
     d = _demands(state, cell, demands)
     u = state.background[cell]
     result = {s.slice_id: [0.0, 0.0] for s in slices}
-    background = background_mbps(u)
+    background = background_mbps(u, background_cell or cell_config)
     caps = (cell_config.dl_capacity_mbps, cell_config.ul_capacity_mbps)
     for i in (0, 1):
         res = {s.slice_id: reservation_per_cell(s, cell)[i] for s in slices}

@@ -41,17 +41,26 @@ LATENCY_RELAX_MAX = 10.0  # a contraproposta de latência procura até 10 × a p
 
 # --- restrições ---------------------------------------------------------------------------
 
-def violations(alt: Alternative, deadline: timedelta | None = None, first_only: bool = False) -> tuple[str, ...]:
+def violations(alt: Alternative, deadline: timedelta | None = None, first_only: bool = False, *, cell_config=NOMINAL_CELL) -> tuple[str, ...]:
     """Motivos por que a alternativa é inviável (vazio = viável)."""
     found: list[str] = []
     gaps = requirement_gaps(alt.host.nest, alt.service_nest)
     found += [f"slice {alt.host_id}: {g}" for g in gaps]
+    for tenant in alt.host.tenants:
+        if f"{alt.host_id}/{tenant.tenant_id}" == alt.service_id:
+            continue
+        remaining = alt_mod.remaining_contract(tenant.nest, alt.before)
+        if remaining is not None:
+            found.extend(f"inquilino {tenant.tenant_id}: {gap}" for gap in requirement_gaps(alt.host.nest, remaining))
+    end = alt.service_nest.time_window.end
+    if end is not None and alt.before.time + timedelta(minutes=alt.deployment_min) >= end:
+        found.append("a implementação termina após o último instante útil da janela")
     if deadline is not None and alt.deployment_min > deadline.total_seconds() / 60:
         found.append(f"prazo: {alt.deployment_min:g} min > {deadline.total_seconds() / 60:g} min")
     if found and first_only:
         return tuple(found)
     request_cells = set(alt.service_nest.area)
-    for f in admission_failures(alt.after, alt.changed_cells, first_only=first_only):
+    for f in admission_failures(alt.after, alt.changed_cells, first_only=first_only, cell_config=cell_config):
         if f.slice_id is None:
             who = "célula"
         elif f.slice_id == alt.host_id and f.cell in request_cells:
@@ -62,19 +71,19 @@ def violations(alt: Alternative, deadline: timedelta | None = None, first_only: 
     return tuple(found)
 
 
-def failing_cells(alt: Alternative) -> set[int]:
-    return {f.cell for f in admission_failures(alt.after, alt.changed_cells)}
+def failing_cells(alt: Alternative, cell_config=NOMINAL_CELL) -> set[int]:
+    return {f.cell for f in admission_failures(alt.after, alt.changed_cells, cell_config=cell_config)}
 
 
 # --- critérios ----------------------------------------------------------------------------
 
-def occupied_prb(state: TwinState, cells) -> float:
+def occupied_prb(state: TwinState, cells, cell_config=NOMINAL_CELL) -> float:
     """PRB ocupados ou reservados (capacidade − livre), DL + UL, somados pelas células."""
     total = 0.0
-    dl_prb = NOMINAL_CELL.dl_capacity_mbps / NOMINAL_CELL.prb
-    ul_prb = NOMINAL_CELL.ul_capacity_mbps / NOMINAL_CELL.prb
+    dl_prb = cell_config.dl_capacity_mbps / cell_config.prb
+    ul_prb = cell_config.ul_capacity_mbps / cell_config.prb
     for c in cells:
-        u = cell_usage(state, c)
+        u = cell_usage(state, c, cell_config)
         total += (u.capacity_dl - u.free_dl) / dl_prb + (u.capacity_ul - u.free_ul) / ul_prb
     return total
 
@@ -104,7 +113,7 @@ def _score(alt: Alternative, twin: AnalyticTwin, before_kpi: dict, settings: Set
     lat = alt.service_nest.latency_ms
     old_areas = _service_areas(alt.before)
     touched = set(alt.changed_cells) | {c for sid in alt.replaced for c in old_areas.get(sid, ())}
-    delta_prb = occupied_prb(alt.after, touched) - occupied_prb(alt.before, touched)
+    delta_prb = occupied_prb(alt.after, touched, twin.cell) - occupied_prb(alt.before, touched, twin.cell)
     changed = set(alt.changed_cells)
     risks = [
         after_kpi[sid].p_violation - before_kpi[sid].p_violation
@@ -173,7 +182,7 @@ def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> t
     eliminated, crit, saturated = {}, {}, []
     before_kpi = None
     for a in alts.alternatives:
-        v = violations(a, deadline)
+        v = violations(a, deadline, cell_config=twin.cell)
         if v:
             eliminated[a.alt_id] = v
             continue
@@ -185,8 +194,8 @@ def _evaluate(alts: AlternativeSet, twin: AnalyticTwin, deadline, settings) -> t
     return eliminated, crit, tuple(saturated)
 
 
-def _feasible_ids(alts: AlternativeSet, deadline) -> tuple[str, ...]:
-    return tuple(a.alt_id for a in alts.alternatives if not violations(a, deadline, first_only=True))
+def _feasible_ids(alts: AlternativeSet, deadline, cell_config=NOMINAL_CELL) -> tuple[str, ...]:
+    return tuple(a.alt_id for a in alts.alternatives if not violations(a, deadline, first_only=True, cell_config=cell_config))
 
 
 def _finish(kind, alts, twin, deadline, assumed, settings, relax: Callable[[], tuple[Relaxation, ...]]):
@@ -195,7 +204,7 @@ def _finish(kind, alts, twin, deadline, assumed, settings, relax: Callable[[], t
     if len(crit) == 1:
         choice = next(iter(crit))
         reason = "única alternativa viável"
-    elif not crit:
+    elif not crit and not alts.invalid_request:
         counter = relax()
     power = {
         a.alt_id: crit[a.alt_id][Criterion.RESOURCE_COST] * settings.energy_w_per_prb
@@ -215,10 +224,10 @@ def assess_new(
     counterproposal: bool = True,
 ) -> Assessment:
     def build(n: NEST) -> AlternativeSet:
-        return alt_mod.for_new_service(n, state, twin.transport, request_id, profile, settings)
+        return alt_mod.for_new_service(n, state, twin.transport, request_id, profile, settings, sizing_fn=twin.sizing)
 
     alts = build(nest)
-    relax = (lambda: relax_new(nest, build, alts)) if counterproposal else (lambda: ())
+    relax = (lambda: relax_new(nest, build, alts, twin.cell)) if counterproposal else (lambda: ())
     return _finish(IntentKind.NEW, alts, twin, None, (), settings, relax)
 
 
@@ -233,7 +242,7 @@ def assess_modification(
     if request.deadline is None:
         assumed.append(Assumption(field="deadline", source=DEADLINE_SOURCE))
     deadline = request.deadline or settings.default_deadline
-    alts = alt_mod.for_modification(request, state, twin.transport, settings)
+    alts = alt_mod.for_modification(request, state, twin.transport, settings, sizing_fn=twin.sizing)
     relax = (lambda: relax_modification(request, state, twin, deadline, settings)) if counterproposal else (lambda: ())
     return _finish(IntentKind.MODIFY, alts, twin, deadline, assumed, settings, relax)
 
@@ -272,10 +281,10 @@ def _with(nest: NEST, **fields) -> NEST:
     return NEST.model_validate({**dict(nest), **fields})
 
 
-def _relax_rates(nest: NEST, feasible: Callable[[NEST], tuple[str, ...]]) -> Relaxation:
+def _relax_rates(nest: NEST, feasible: Callable[[NEST], tuple[str, ...]], cell_config=NOMINAL_CELL) -> Relaxation:
     requested = (nest.dl_throughput_mbps, nest.ul_throughput_mbps)
-    upper = (min(requested[0], NOMINAL_CELL.dl_capacity_mbps),
-             min(requested[1], NOMINAL_CELL.ul_capacity_mbps))
+    upper = (min(requested[0], cell_config.dl_capacity_mbps),
+             min(requested[1], cell_config.ul_capacity_mbps))
     dimension = "débito por dispositivo (DL, UL) Mbps"
 
     def admitted(pair):
@@ -324,13 +333,13 @@ def _relax_rates(nest: NEST, feasible: Callable[[NEST], tuple[str, ...]]) -> Rel
     return Relaxation(dimension, requested, pair, admitted(pair))
 
 
-def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: AlternativeSet) -> tuple[Relaxation, ...]:
+def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: AlternativeSet, cell_config=NOMINAL_CELL) -> tuple[Relaxation, ...]:
     """Relaxa uma dimensão de cada vez: débito, dispositivos, latência, área."""
 
     def feasible(n: NEST) -> tuple[str, ...]:
-        return _feasible_ids(build(n), None)
+        return _feasible_ids(build(n), None, cell_config)
 
-    out = [_relax_rates(nest, feasible)]
+    out = [_relax_rates(nest, feasible, cell_config)]
     # n.º de dispositivos (inteiro)
     d = _bisect_max(lambda x: bool(feasible(_with(nest, max_devices=max(1, int(x))))), 1, nest.max_devices, 1.0)
     dev = None if d is None else max(1, int(d))
@@ -342,11 +351,11 @@ def relax_new(nest: NEST, build: Callable[[NEST], AlternativeSet], alts: Alterna
     out.append(Relaxation("latência ms", nest.latency_ms, lat,
                           () if lat is None else feasible(_with(nest, latency_ms=lat)),
                           f"procura até {LATENCY_RELAX_MAX:g} × a pedida"))
-    out.append(_relax_area(nest, build, alts))
+    out.append(_relax_area(nest, build, alts, cell_config))
     return tuple(out)
 
 
-def _relax_area(nest: NEST, build, alts: AlternativeSet) -> Relaxation:
+def _relax_area(nest: NEST, build, alts: AlternativeSet, cell_config=NOMINAL_CELL) -> Relaxation:
     """Área: para cada alternativa, retira as células do pedido em que **ela** falha, até ficar viável.
 
     Revisão externa, ponto 1: antes juntavam-se as células que falhavam em
@@ -370,12 +379,12 @@ def _relax_area(nest: NEST, build, alts: AlternativeSet) -> Relaxation:
     for start in alts.alternatives:
         area, current = list(nest.area), start
         while True:
-            bad = failing_cells(current) & set(area)
+            bad = failing_cells(current, cell_config) & set(area)
             kept = [c for c in area if c not in bad]
             if not bad or not kept or (best is not None and len(kept) <= best[0]):
                 break
             trial = built(kept)
-            ids = _feasible_ids(trial, None)
+            ids = _feasible_ids(trial, None, cell_config)
             if start.alt_id in ids:
                 best = (len(kept), kept, ids)
                 break
@@ -416,15 +425,15 @@ def relax_modification(request: IntentRequest, state: TwinState, twin: AnalyticT
             return ()
         try:
             r = request.model_copy(update={"value": value})
-            alts = alt_mod.for_modification(r, state, twin.transport, settings)
+            alts = alt_mod.for_modification(r, state, twin.transport, settings, sizing_fn=twin.sizing)
         except ValueError:
             return ()
-        return _feasible_ids(alts, dl)
+        return _feasible_ids(alts, dl, twin.cell)
 
     out = []
     upper = 1.0
-    peak = {Metric.DL_THROUGHPUT_MBPS: NOMINAL_CELL.dl_capacity_mbps,
-            Metric.UL_THROUGHPUT_MBPS: NOMINAL_CELL.ul_capacity_mbps}.get(request.metric)
+    peak = {Metric.DL_THROUGHPUT_MBPS: twin.cell.dl_capacity_mbps,
+            Metric.UL_THROUGHPUT_MBPS: twin.cell.ul_capacity_mbps}.get(request.metric)
     if peak is not None:
         if request.change_type is ChangeType.INCREASE_PERCENT and current > 0:
             upper = min(1.0, max(0.0, peak / current - 1) * 100 / request.value)
@@ -439,8 +448,8 @@ def relax_modification(request: IntentRequest, state: TwinState, twin: AnalyticT
         note = f"{devices} dispositivos"
     out.append(Relaxation(f"valor da alteração ({request.change_type.value} {request.metric.value})",
                           request.value, value, () if t is None else feasible_at(t), note))
-    no_deadline = alt_mod.for_modification(request, state, twin.transport, settings)
-    times = {a.alt_id: a.deployment_min for a in no_deadline.alternatives if not violations(a, None, first_only=True)}
+    no_deadline = alt_mod.for_modification(request, state, twin.transport, settings, sizing_fn=twin.sizing)
+    times = {a.alt_id: a.deployment_min for a in no_deadline.alternatives if not violations(a, None, first_only=True, cell_config=twin.cell)}
     best = min(times.values(), default=None)
     out.append(Relaxation("prazo (min)", deadline.total_seconds() / 60, best,
                           tuple(a for a, m in times.items() if m == best)))

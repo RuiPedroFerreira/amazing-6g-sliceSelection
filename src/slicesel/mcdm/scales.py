@@ -28,7 +28,6 @@ import numpy as np
 
 from slicesel.intent.request import Criterion
 from slicesel.nest.schema import NEST, IsolationLevel
-from slicesel.twin import reservation
 from slicesel.twin.analytic import AnalyticTwin
 from slicesel.twin.inventory import NOMINAL_CELL, nominal_per_cell, traffic_directions
 
@@ -39,10 +38,10 @@ ISOLATION_EVEN = {k: (k - 2) / 5 for k in range(2, 8)}
 MIN_RESOURCE_ANCHOR = 1.0  # PRB equivalentes
 
 
-def prb_equivalents(dl_mbps: float, ul_mbps: float) -> float:
+def prb_equivalents(dl_mbps: float, ul_mbps: float, cell=NOMINAL_CELL) -> float:
     """Mbps → PRB equivalentes com as capacidades por sentido de ``constraints.occupied_prb``."""
-    return dl_mbps / (NOMINAL_CELL.dl_capacity_mbps / NOMINAL_CELL.prb) + ul_mbps / (
-        NOMINAL_CELL.ul_capacity_mbps / NOMINAL_CELL.prb)
+    return dl_mbps / (cell.dl_capacity_mbps / cell.prb) + ul_mbps / (
+        cell.ul_capacity_mbps / cell.prb)
 
 
 @dataclass(frozen=True)
@@ -61,15 +60,17 @@ def request_anchors(nest: NEST, twin: AnalyticTwin) -> Anchors:
     h = (nest.latency_ms - fixed - t90) / nest.latency_ms
     demand = list(nominal_per_cell(nest))
     if nest.isolation is not IsolationLevel.SHARED:
-        factor = reservation.sizing(nest, twin.transport).factor
+        factor = twin.sizing(nest).factor
         demand = [d * f for d, f in zip(demand, factor)]
-    b = prb_equivalents(*demand) * len(nest.area)
+    if nest.isolation is IsolationLevel.DEDICATED:
+        demand = [max(demand[0], nest.dl_throughput_mbps), max(demand[1], nest.ul_throughput_mbps)]
+    b = prb_equivalents(*demand, cell=twin.cell) * len(nest.area)
     return Anchors(qos_headroom=h, resource_prb=max(MIN_RESOURCE_ANCHOR, b))
 
 
-def wide_anchors(n_cells: int, isolation: dict[int, float] | None = None) -> Anchors:
+def wide_anchors(n_cells: int, isolation: dict[int, float] | None = None, *, cell=NOMINAL_CELL) -> Anchors:
     """Âncoras largas do diagnóstico: B = capacidade DL + UL das ``n_cells`` da área do cenário."""
-    return Anchors(qos_headroom=1.0, resource_prb=float(n_cells * 2 * NOMINAL_CELL.prb), wide=True,
+    return Anchors(qos_headroom=1.0, resource_prb=float(n_cells * 2 * cell.prb), wide=True,
                    isolation=dict(isolation or ISOLATION_VALUE))
 
 

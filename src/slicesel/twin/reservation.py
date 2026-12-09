@@ -37,9 +37,11 @@ def rho_max(
     return q / (q + mm1_percentile(radio_base_ms, 0.9))
 
 
-def sizing(nest: NEST, transport: TransportShape) -> ReservationSizing:
+def sizing(nest: NEST, transport: TransportShape, *, radio_base_ms=config.RADIO_BASE_MS,
+           radio_fixed_ms=None) -> ReservationSizing:
     t90 = transport.predict(nest.slice_type, len(nest.area))[1]
     dirs = traffic_directions(nest)
-    rho = tuple(rho_max(nest.latency_ms, t90, f) if i in dirs else 1.0
-                for i, f in enumerate(config.RADIO_FIXED_MS[nest.slice_type]))
+    fixed = (config.RADIO_FIXED_MS if radio_fixed_ms is None else radio_fixed_ms)[nest.slice_type]
+    rho = tuple(rho_max(nest.latency_ms, t90, f, radio_base_ms) if i in dirs else 1.0
+                for i, f in enumerate(fixed))
     return ReservationSizing(rho_max=rho, factor=tuple(max(1 / r, config.MIN_RESERVATION_FACTOR) for r in rho))

@@ -29,6 +29,7 @@ from slicesel.twin import config
 from slicesel.twin.config import CellConfig
 from slicesel.twin.delay import end_to_end_p90, lognormal_from_percentiles, mixture_quantile
 from slicesel.twin.inventory import (
+    NOMINAL_CELL,
     SliceKPI,
     TwinState,
     service_demand,
@@ -98,7 +99,8 @@ class TruthModel:
         }
         demands = {s.slice_id: slice_demand(s, activity) for s in state.slices}
         rho = {
-            c: utilizations(state, c, CellConfig(se_factor=self.hidden.se_factor.get(c, 1.0), overhead=overhead), demands)
+            c: utilizations(state, c, CellConfig(se_factor=self.hidden.se_factor.get(c, 1.0), overhead=overhead), demands,
+                            background_cell=NOMINAL_CELL)
             for c in state.cells
         }
         result = {}

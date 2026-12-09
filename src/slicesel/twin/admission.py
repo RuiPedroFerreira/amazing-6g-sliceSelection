@@ -18,7 +18,10 @@ Usa só a física partilhada (inventory); não importa o preditor nem o estado v
 from dataclasses import dataclass
 
 from slicesel.twin import config
-from slicesel.twin.inventory import TwinState, cell_usage, exceeds, rho_limit, slice_nominal, utilizations
+from slicesel.nest.schema import IsolationLevel
+from slicesel.twin.inventory import (
+    NOMINAL_CELL, TwinState, cell_usage, exceeds, reservation_per_cell, rho_limit, slice_nominal, utilizations,
+)
 
 
 @dataclass(frozen=True)
@@ -34,18 +37,23 @@ class AdmissionFailure:
         return f"{who}célula {self.cell}: {self.rule} {self.value:.4g} > {self.limit:.4g}"
 
 
-def admission_failures(state: TwinState, cells, first_only: bool = False) -> list[AdmissionFailure]:
+def admission_failures(state: TwinState, cells, first_only: bool = False, *, cell_config=NOMINAL_CELL) -> list[AdmissionFailure]:
     """Todas as falhas da regra de admissão nas ``cells`` (ou só a primeira)."""
     nominal = {s.slice_id: slice_nominal(s) for s in state.slices}
     failures: list[AdmissionFailure] = []
     for c in cells:
-        u = cell_usage(state, c, demands=nominal)
-        for host in state.slices_in(c):
+        u = cell_usage(state, c, cell_config, demands=nominal)
+        hosts = state.slices_in(c)
+        dedicated = {h.slice_id: reservation_per_cell(h, c) for h in hosts if h.nest.isolation is IsolationLevel.DEDICATED}
+        common = tuple(cap - sum(res[i] for res in dedicated.values())
+                       for i, cap in enumerate((u.capacity_dl, u.capacity_ul)))
+        for host in hosts:
+            partition = dedicated.get(host.slice_id, common)
             for service in host.services:
                 if c not in service.nest.area:
                     continue
                 rates = (service.nest.dl_throughput_mbps, service.nest.ul_throughput_mbps)
-                for direction, rate, capacity in zip(("DL", "UL"), rates, (u.capacity_dl, u.capacity_ul)):
+                for direction, rate, capacity in zip(("DL", "UL"), rates, partition):
                     if exceeds(rate, capacity):
                         failures.append(AdmissionFailure(c, f"débito {direction} por dispositivo ({service.service_id})",
                                                          rate, capacity, host.slice_id))
@@ -64,7 +72,7 @@ def admission_failures(state: TwinState, cells, first_only: bool = False) -> lis
                 if first_only:
                     return failures
         limit = {s.slice_id: rho_limit(s, c) for s in state.slices_in(c)}
-        for k, rho in utilizations(state, c, demands=nominal).items():
+        for k, rho in utilizations(state, c, cell_config, demands=nominal).items():
             for i, direction in enumerate(("DL", "UL")):
                 if exceeds(rho[i], limit[k][i]):
                     failures.append(AdmissionFailure(c, f"ρ {direction} > ρ_max", rho[i], limit[k][i], k))

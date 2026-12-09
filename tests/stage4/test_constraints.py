@@ -177,11 +177,11 @@ def test_area_counterproposal_is_searched_per_alternative(monkeypatch):
 
     fails = {"X": {1}, "Y": {2}}  # cada alternativa falha numa célula diferente
 
-    def failing(a):
+    def failing(a, cell_config=None):
         return fails[a.alt_id] & set(a.area)
 
     monkeypatch.setattr(C, "failing_cells", failing)
-    monkeypatch.setattr(C, "_feasible_ids", lambda alts, dl: tuple(a.alt_id for a in alts.alternatives if not failing(a)))
+    monkeypatch.setattr(C, "_feasible_ids", lambda alts, dl, cell_config: tuple(a.alt_id for a in alts.alternatives if not failing(a)))
 
     def build(n):
         return NS(alternatives=tuple(NS(alt_id=i, area=n.area) for i in ("X", "Y")))
@@ -272,7 +272,7 @@ def test_risk_on_tenant_adjustment_includes_host_and_siblings_and_excludes_targe
     for host_risk, sibling_risk in ((.3, .1), (.1, .3)):
         risks = {"e1": host_risk, "e1/guest": .9, "e1/sibling": sibling_risk}
         prediction = {k: replace(v, p_violation=risks[k]) for k, v in after.items()}
-        score = C.criteria(adjustment, Mock(predict=lambda _: prediction), before)
+        score = C.criteria(adjustment, Mock(cell=twin.cell, predict=lambda _: prediction), before)
         assert score[Criterion.SLA_RISK] == pytest.approx(.3)
 
 
@@ -284,3 +284,80 @@ def test_modification_with_extreme_per_device_rate_returns_an_admissible_rate(tw
     proposal = next(r for r in a.counterproposal if r.dimension.startswith("valor"))
     assert not a.feasible and proposal.proposed == pytest.approx(CAP)
     assert C.assess(_modify(change_type="set_absolute", value=proposal.proposed), state, twin).feasible
+
+
+def test_host_modification_preserves_tenant_contracts(twin):
+    state = make_state([_sized("e1")])
+    a = C.assess_new(_embb(devices=1), state, twin, request_id="guest")
+    state = next(alt.after for alt in a.alternatives.alternatives if alt.alt_id == "A1:e1")
+    for metric, value in (("availability_pct", 90), ("latency_ms", 40)):
+        result = C.assess_modification(_modify(metric=metric, value=value, change_type="set_absolute"), state, twin)
+        assert not result.feasible
+        assert any("inquilino guest" in reason for reason in result.eliminated["ajustar:e1"])
+    guest = C.assess_modification(_modify(target_slice_id="e1/guest"), state, twin)
+    assert "ajustar:guest" in guest.feasible
+
+
+def test_peak_tracks_the_dedicated_partition_and_the_predictors_cell(twin):
+    from dataclasses import replace
+    from slicesel.twin.inventory import reservation_per_cell
+
+    state = make_state([_sized("e1", devices=1, dl=20, ul=0, isolation="dedicated")])
+    nest = _embb(devices=1, dl=100, isolation="dedicated")
+    a = C.assess_new(nest, state, twin)
+    assert "A1:e1" in a.eliminated and set(a.feasible) == {"A2:e1", "A3"}
+    for alt in a.alternatives.alternatives:
+        if alt.alt_id in a.feasible:
+            assert reservation_per_cell(alt.host, 1)[0] >= 100
+    small = replace(twin, cell=config.CellConfig(bandwidth_mhz=10, prb=24))
+    a = C.assess_new(nest, make_state(), small)
+    assert not a.feasible
+    proposal = a.counterproposal[0]
+    assert proposal.proposed[0] == pytest.approx(small.cell.dl_capacity_mbps)
+    admitted = C.assess_new(C._with(nest, dl_throughput_mbps=proposal.proposed[0]), make_state(), small)
+    assert admitted.feasible == proposal.feasible
+
+
+def test_remaining_window_in_migration_and_preview(twin):
+    from slicesel.actuation.preview import camara_booking
+
+    original = _sized("e1")
+    now = original.nest.time_window.start + timedelta(days=2)
+    end = now + timedelta(hours=4)
+    window = original.nest.time_window.model_copy(update={"end": end})
+    original = original.model_copy(update={"nest": C._with(original.nest, time_window=window)})
+    newer = _sized("s2")
+    newer = newer.model_copy(update={"nest": C._with(newer.nest, time_window=window.model_copy(update={"start": now}))})
+    state = make_state([original, newer]).model_copy(update={"time": now})
+    result = C.assess_modification(_modify(), state, twin)
+    assert "migrar-A1:s2" in result.feasible
+    for alt in result.alternatives.alternatives:
+        assert alt.service_nest.time_window.start == now and alt.service_nest.time_window.end == end
+        assert camara_booking(alt.service_nest, {})["body"]["serviceTime"] == {
+            "startDate": now.isoformat(), "endDate": end.isoformat(),
+        }
+    adjust = next(a for a in result.alternatives.alternatives if a.action == "ajustar")
+    assert adjust.host.nest.time_window == window
+
+
+def test_invalid_scope_expiry_and_deployment_at_end(twin):
+    state = make_state()
+    expired = _embb().time_window.model_copy(update={"start": state.time - timedelta(hours=1), "end": state.time})
+    for a in (C.assess_new(C._with(_embb(), time_window=expired), state, twin),
+              C.assess_new(_embb(cells=(2,)), state, twin),
+              C.assess_modification(_modify(), state, twin)):
+        assert a.alternatives.invalid_request and a.alternatives.error
+        assert not a.feasible and not a.counterproposal
+    short = expired.model_copy(update={"end": state.time + timedelta(minutes=15)})
+    result = C.assess_new(C._with(_embb(), time_window=short), state, twin, counterproposal=False)
+    assert not result.feasible and "janela" in result.eliminated["A3"][0]
+
+
+def test_distinct_actions_keep_their_own_deadlines(twin):
+    from dataclasses import replace
+
+    settings = replace(A.SETTINGS, merge_equivalent=False)
+    state = _mod_state()
+    for minutes in (10, 16):
+        a = C.assess_modification(_modify(deadline=timedelta(minutes=minutes)), state, twin, settings)
+        assert "ajustar:e1" in a.feasible and ("criar" in a.feasible) == (minutes == 16)

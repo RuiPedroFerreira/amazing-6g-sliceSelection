@@ -59,6 +59,7 @@ class Settings:
     energy_w_per_prb: float = 0.7
     slice_instance_w: float = 50.0
     default_deadline: timedelta = timedelta(minutes=30)  # só intents gerados; assumido
+    merge_equivalent: bool = True
 
 
 SETTINGS = Settings()
@@ -97,11 +98,13 @@ class NotGenerated:
 
 @dataclass(frozen=True)
 class AlternativeSet:
-    request_nest: NEST  # o NEST pedido (numa modificação, o do alvo já alterado)
+    request_nest: NEST | None  # o NEST pedido (numa modificação, o do alvo já alterado)
     alternatives: tuple[Alternative, ...]
     not_generated: tuple[NotGenerated, ...]
     candidates: tuple[Candidate, ...]
     error: str | None = None  # o pedido não se pode dimensionar (p. ex. latência impossível)
+
+    invalid_request: bool = False
 
     @property
     def k(self) -> int:
@@ -144,8 +147,10 @@ def physical_signature(state: TwinState) -> tuple:
     )
 
 
-def _distinct(nest, alts, skipped, candidates):
+def _distinct(nest, alts, skipped, candidates, settings):
     """Funde as alternativas com o mesmo estado operacional; fica a de menor tempo de implementação."""
+    if not settings.merge_equivalent:
+        return AlternativeSet(nest, tuple(alts), tuple(skipped), tuple(candidates))
     best: dict[tuple, Alternative] = {}
     for alt in alts:
         key = physical_signature(alt.after)
@@ -223,6 +228,19 @@ def _create(before, base, nest, sizing, profile, slice_id, settings, alt_id="A3"
     )
 
 
+def _invalid(nest, reason):
+    return AlternativeSet(nest, (), (), (), error=reason, invalid_request=True)
+
+
+def remaining_contract(nest: NEST, state: TwinState) -> NEST | None:
+    window = nest.time_window
+    if window.end is not None and window.end <= state.time:
+        return None
+    if window.start >= state.time:
+        return nest
+    return nest.model_copy(update={"time_window": window.model_copy(update={"start": state.time})})
+
+
 def for_new_service(
     nest: NEST,
     state: TwinState,
@@ -230,6 +248,7 @@ def for_new_service(
     request_id: str | None = None,
     profile: float = 1.0,
     settings: Settings = SETTINGS,
+    *, sizing_fn=None,
 ) -> AlternativeSet:
     """A1 e A2 para cada slice compatível, mais A3 (2K+1 no máximo).
 
@@ -241,14 +260,21 @@ def for_new_service(
     request_id = request_id or state.fresh_id()
     if request_id in state.service_names:
         raise ValueError(f"id do pedido já em uso no estado: {request_id} (usar state.fresh_id())")
+    outside = sorted(set(nest.area) - set(state.cells))
+    if outside:
+        return _invalid(nest, f"células fora do inventário: {outside}")
+    remaining = remaining_contract(nest, state)
+    if remaining is None:
+        return _invalid(nest, "janela de serviço expirada")
+    nest = remaining
     candidates = match(nest, state)
     try:
-        sizing = reservation.sizing(nest, transport)
+        sizing = sizing_fn(nest) if sizing_fn else reservation.sizing(nest, transport)
     except ValueError as e:
         return AlternativeSet(nest, (), (), tuple(candidates), error=f"pedido impossível de dimensionar: {e}")
     alts, skipped = _host_alternatives(state, state, nest, sizing, profile, request_id, candidates, settings)
     alts.append(_create(state, state, nest, sizing, profile, request_id, settings))
-    return _distinct(nest, alts, skipped, candidates)
+    return _distinct(nest, alts, skipped, candidates, settings)
 
 
 def modified_nest(nest: NEST, metric: Metric, change_type: ChangeType, value: float) -> NEST:
@@ -271,34 +297,43 @@ def for_modification(
     state: TwinState,
     transport: TransportShape,
     settings: Settings = SETTINGS,
+    *, sizing_fn=None,
 ) -> AlternativeSet:
     """Ajustar o alvo, migrar para outro slice compatível (A1/A2) ou criar um slice novo."""
     if request.kind is not IntentKind.MODIFY:
         raise ValueError("for_modification só aceita kind=modify")
-    host, tenant = state.locate_service(request.target_slice_id)
+    try:
+        host, tenant = state.locate_service(request.target_slice_id)
+    except KeyError:
+        return _invalid(None, f"serviço inexistente: {request.target_slice_id}")
     target = tenant or host
     if request.target_cell_id is not None and request.target_cell_id not in target.nest.area:
-        return AlternativeSet(target.nest, (), (), (), error=f"serviço fora da célula {request.target_cell_id}")
+        return _invalid(target.nest, f"serviço fora da célula {request.target_cell_id}")
     name = tenant.tenant_id if tenant else host.slice_id
     old_key = f"{host.slice_id}/{name}" if tenant else name
     try:
         nest = modified_nest(target.nest, request.metric, request.change_type, request.value)
     except ValueError as e:
         return AlternativeSet(target.nest, (), (), (), error=f"alteração inválida: {e}")
+    remaining = remaining_contract(nest, state)
+    if remaining is None:
+        return _invalid(nest, "janela de serviço expirada")
+    nest = remaining
     candidates = match(nest, state, exclude=(host.slice_id,))
     try:
-        sizing = reservation.sizing(nest, transport)
+        sizing = sizing_fn(nest) if sizing_fn else reservation.sizing(nest, transport)
     except ValueError as e:
         return AlternativeSet(nest, (), (), tuple(candidates), error=f"pedido impossível de dimensionar: {e}")
 
     alts: list[Alternative] = []
     tenants = tuple(t.model_copy(update={"reserved": True}) for t in host.tenants)
+    in_place = nest.model_copy(update={"time_window": target.nest.time_window})
     if tenant:
-        tenants = tuple(t.model_copy(update={"nest": nest, "sizing": sizing}) if t.tenant_id == name else t
+        tenants = tuple(t.model_copy(update={"nest": in_place, "sizing": sizing}) if t.tenant_id == name else t
                         for t in tenants)
         adjusted = _slice_with(host, tenants=tenants)
     else:
-        adjusted = _slice_with(host, nest=nest, sizing=sizing, tenants=tenants)
+        adjusted = _slice_with(host, nest=in_place, sizing=sizing, tenants=tenants)
     after = state.replacing(adjusted)
     alts.append(Alternative(
         alt_id=f"ajustar:{name}", kind=Kind.ADJUST, action="ajustar", host_id=host.slice_id,
@@ -312,7 +347,7 @@ def for_modification(
     elif host.tenants:
         reason = f"{name} serve outros serviços (inquilinos): migrar ou recriar ficam fora desta etapa"
         skipped += [NotGenerated("migrar", reason), NotGenerated("criar", reason)]
-        return _distinct(nest, alts, skipped, candidates)
+        return _distinct(nest, alts, skipped, candidates, settings)
     else:
         base = state.without_slice(name)
     extra = settings.migration_extra_min
@@ -324,4 +359,4 @@ def for_modification(
     skipped += not_moved
     alts.append(_create(state, base, nest, sizing, target.profile, name, settings,
                         alt_id="criar", action="criar", extra_min=extra, replaced=(old_key,)))
-    return _distinct(nest, alts, skipped, candidates)
+    return _distinct(nest, alts, skipped, candidates, settings)
