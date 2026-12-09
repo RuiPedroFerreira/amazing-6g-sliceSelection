@@ -1,28 +1,30 @@
 # Etapa 4 · Matching, viabilidade e critérios
 
-**A regra de paragem da etapa 4 disparou.** Com carga média, a mediana é de uma alternativa viável por pedido, abaixo do limiar de 2. A contraproposta fica em 12 de 99 pedidos (abaixo dos 50 %), e com carga alta há contraproposta (13 pedidos). Os números são do código com o ponto 8 da revisão externa completo (`7198fed`).
+**A regra de paragem da etapa 4 disparou.** Com carga média, a mediana é de uma alternativa viável por pedido, abaixo do limiar de 2. A contraproposta fica em 11 de 99 pedidos (abaixo dos 50 %), e com carga alta há contraproposta (11 pedidos). Os números são do código com o ponto 8 da revisão externa completo (`7198fed`).
+
+**Revisão de 9 dez 2026 (calibração no mês).** Os números passam a usar a calibração das três semanas de 4–24 nov 2013 (relatório da etapa 3 recalibrada) e os respetivos instantes de carga. A regra de paragem continua a disparar pelo mesmo motivo. Com carga média, as alternativas viáveis passaram de 169 para 172, os pedidos com pelo menos duas de 42 para 43 e os pedidos sem nenhuma de 12 para 11. K não muda, porque o matching só compara requisitos. A secção «Efeito do ponto 8» conserva os números da semana original, porque compara commits anteriores.
 
 Cada nível cruza os três NESTs de referência com as onze zonas Milan e as seeds de inventário 1, 2 e 3: 99 pedidos de criação por nível. Os critérios usam o perfil temporal do serviço na respetiva zona. K conta os anfitriões compatíveis antes das restrições. Em cada nível, K tomou os valores 2, 5, 6, 7, 8, 9 e 10 em onze pedidos cada, e 11 em 22 pedidos. O matching só compara requisitos, por isso K não depende da carga.
 
 | Carga | Pedidos | Geradas | Viáveis no total | Mediana por pedido | Uma só viável | Com ≥ 2 viáveis | Sem viável (contraproposta) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Baixa | 99 | 207 | 173 | 1 | 46 | 43 | 10 (10,1 %) |
-| Média | 99 | 207 | 169 | 1 | 45 | 42 | 12 (12,1 %) |
-| Alta | 99 | 207 | 166 | 1 | 45 | 41 | 13 (13,1 %) |
+| Baixa | 99 | 207 | 176 | 1 | 45 | 44 | 10 (10,1 %) |
+| Média | 99 | 207 | 172 | 1 | 45 | 43 | 11 (11,1 %) |
+| Alta | 99 | 207 | 172 | 1 | 45 | 43 | 11 (11,1 %) |
 
 Em todos os pedidos sem alternativa viável, a contraproposta encontrou pelo menos uma relaxação que torna alguma alternativa viável.
 
 Distribuição do número de alternativas viáveis. Cada entrada conta pedidos.
 
-| Carga | 0 | 1 | 2 | 3 | 5 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Baixa | 10 | 46 | 10 | 29 | 4 |
-| Média | 12 | 45 | 10 | 28 | 4 |
-| Alta | 13 | 45 | 10 | 27 | 4 |
+| Carga | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baixa | 10 | 45 | 10 | 29 | 1 | 4 |
+| Média | 11 | 45 | 10 | 29 | 0 | 4 |
+| Alta | 11 | 45 | 10 | 29 | 0 | 4 |
 
-Alternativas viáveis por tipo, no total dos 99 pedidos: A1 50 / 48 / 47, A2 35 / 34 / 33, A3 88 / 87 / 86 (baixa / média / alta).
+Alternativas viáveis por tipo, no total dos 99 pedidos: A1 52 / 50 / 50, A2 35 / 34 / 34, A3 89 / 88 / 88 (baixa / média / alta).
 
-## Efeito do ponto 8
+## Efeito do ponto 8 (semana original, 4–10 nov)
 
 Duas alterações, no mesmo commit: (1) A2 só se gera quando a área do pedido interseta a cobertura atual do anfitrião, incluindo a dos seus inquilinos; alargar um slice a uma zona disjunta é, na prática, criar, e fica representado pelo A3; (2) alternativas com o mesmo estado físico por célula (isolamento, reservas DL/UL e serviços agrupados por slice, identificados pelo id estável) fundem-se, ficando a de menor tempo.
 
@@ -40,7 +42,7 @@ A tabela mede, nos mesmos 99 pedidos por nível, o código anterior (`dfea99f`),
 
 ## Causa de fundo
 
-Com o filtro, 56 a 58 dos 99 pedidos por nível não têm nenhum A1 viável (mediana 0). As zonas não se sobrepõem, os pedidos coincidem com zonas inteiras e cada cenário tem 9 a 11 slices para 11 zonas × 3 tipos. A compatibilidade por requisitos (ponto 2) aumentou K, mas a sobreposição de áreas continua rara. Decidir como mudar os cenários (áreas parciais, slices em várias zonas, mais slices por zona, intents de reutilização) fica para o Rui.
+Com o filtro, 55 a 56 dos 99 pedidos por nível não têm nenhum A1 viável (mediana 0). As zonas não se sobrepõem, os pedidos coincidem com zonas inteiras e cada cenário tem 9 a 11 slices para 11 zonas × 3 tipos. A compatibilidade por requisitos (ponto 2) aumentou K, mas a sobreposição de áreas continua rara. Decidir como mudar os cenários (áreas parciais, slices em várias zonas, mais slices por zona, intents de reutilização) fica para o Rui.
 
 ## Critérios constantes
 
@@ -48,9 +50,9 @@ Cada célula conta as matrizes com amplitude ≤ 10⁻⁹ × max(1, maior valor 
 
 | Carga | Matrizes | Adequação do QoS | Custo em PRB | Isolamento | Risco | Tempo |
 |---|---:|---:|---:|---:|---:|---:|
-| Baixa | 43 | 13 (30 %) | 12 (28 %) | 0 | 39 (91 %) | 0 |
-| Média | 42 | 11 (26 %) | 11 (26 %) | 0 | 19 (45 %) | 0 |
-| Alta | 41 | 14 (34 %) | 11 (27 %) | 0 | 14 (34 %) | 0 |
+| Baixa | 44 | 13 (30 %) | 12 (27 %) | 0 | 39 (89 %) | 0 |
+| Média | 43 | 12 (28 %) | 12 (28 %) | 0 | 24 (56 %) | 0 |
+| Alta | 43 | 13 (30 %) | 12 (28 %) | 0 | 15 (35 %) | 0 |
 
 ## Exemplos
 
@@ -60,9 +62,9 @@ Exemplo com escolha: pedido eMBB em downtown, carga média, seed 1 (K = 7).
 
 | Alternativa | Adequação do QoS | Δ PRB | Isolamento | Δ risco | Tempo (min) |
 |---|---:|---:|---:|---:|---:|
-| A1:s04 | 0,23290 | 858,54 | 4 | 0,00000 | 0 |
-| A2:s04 | 0,23290 | 2 374,23 | 4 | 0,00000 | 5 |
-| A3 | 0,23146 | 1 312,95 | 3 | 0,00000 | 15 |
+| A1:s04 | 0,23435 | 742,48 | 4 | 0,00000 | 0 |
+| A2:s04 | 0,23435 | 2 374,23 | 4 | 0,00000 | 5 |
+| A3 | 0,23256 | 1 281,12 | 3 | 0,00000 | 15 |
 
 O anfitrião s04 é `logical` e o pedido é `shared` (eMBB de referência), por isso A1 e A2 têm isolamento 4 e o A3 tem 3 (`shared` próprio). A potência incremental está em `Assessment.power_delta_w` e não entra na matriz.
 
