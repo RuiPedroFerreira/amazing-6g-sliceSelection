@@ -6,7 +6,10 @@ idênticas; as respostas guardam-se na avaliação (``ollama_translator.TRANSCRI
 Pressuposto declarado: com a API, os intents saem da infraestrutura do operador.
 
 A chave nunca vem de ``ANTHROPIC_API_KEY`` (o Claude Code também a lê): primeiro
-``SLICESEL_ANTHROPIC_API_KEY``, depois ``~/.config/slicesel/anthropic_api_key``.
+``SLICESEL_ANTHROPIC_API_KEY``, depois ``~/.config/slicesel/anthropic_api_key`` (permissões 600,
+verificadas). O endereço é ``https://api.anthropic.com``, salvo ``SLICESEL_ANTHROPIC_BASE_URL``; o
+``ANTHROPIC_BASE_URL`` do Claude Code é ignorado. O modelo é fixo: a resposta de outro modelo
+fica registada e conta como API indisponível.
 """
 import os
 from functools import lru_cache
@@ -21,7 +24,9 @@ EFFORT = "medium"
 MAX_TOKENS = 16000
 KEY_ENV = "SLICESEL_ANTHROPIC_API_KEY"
 KEY_FILE = Path.home() / ".config" / "slicesel" / "anthropic_api_key"
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
+# The SDK would otherwise read ANTHROPIC_BASE_URL, which Claude Code may point at a proxy.
+BASE_URL_ENV = "SLICESEL_ANTHROPIC_BASE_URL"
+DEFAULT_BASE_URL = "https://api.anthropic.com"
 
 # Subconjunto de JSON Schema aceite pela saída estruturada da API.
 KEEP = {"type", "properties", "required", "items", "enum", "const", "anyOf", "allOf", "description"}
@@ -36,14 +41,18 @@ class ModelUnavailable(ConnectionError):
 def api_key():
     if key := os.environ.get(KEY_ENV, "").strip():
         return key
-    if KEY_FILE.is_file() and (key := KEY_FILE.read_text(encoding="utf-8").strip()):
-        return key
+    if KEY_FILE.is_file():
+        if KEY_FILE.stat().st_mode & 0o077:
+            raise RuntimeError(f"{KEY_FILE} must be readable only by its owner: chmod 600 {KEY_FILE}")
+        if key := KEY_FILE.read_text(encoding="utf-8").strip():
+            return key
     raise RuntimeError(f"Define {KEY_ENV} or write the API key to {KEY_FILE}")
 
 
 @lru_cache(maxsize=1)
 def client():
-    return anthropic.Anthropic(api_key=api_key())
+    # An explicit key stops the SDK from reading ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN.
+    return anthropic.Anthropic(api_key=api_key(), base_url=os.environ.get(BASE_URL_ENV) or DEFAULT_BASE_URL)
 
 
 def inline_refs(node, defs=None):
@@ -98,8 +107,6 @@ def make_chat(model=MODEL, effort=EFFORT):
                 system=instructions,
                 messages=[{"role": "user", "content": text}],
                 output_config={"effort": effort, "format": {"type": "json_schema", "schema": api_schema(schema)}},
-                betas=[FALLBACK_BETA],
-                fallbacks="default",
             )
         except anthropic.APIError as exc:  # network, limits, 4xx/5xx and malformed responses
             raise ModelUnavailable(str(exc)) from exc
@@ -107,8 +114,10 @@ def make_chat(model=MODEL, effort=EFFORT):
             if ollama_translator.TRANSCRIPT is not None:
                 ollama_translator.TRANSCRIPT.append({"schema": "stop", "content": response.stop_reason})
             raise ValueError(f"Clarify the request: the model stopped with {response.stop_reason}.")
-        if response.model != model and ollama_translator.TRANSCRIPT is not None:
-            ollama_translator.TRANSCRIPT.append({"schema": "fallback", "content": response.model})
+        if response.model != model:  # the model is fixed by ID: another model's answer is not used
+            if ollama_translator.TRANSCRIPT is not None:
+                ollama_translator.TRANSCRIPT.append({"schema": "fallback", "content": response.model})
+            raise ModelUnavailable(f"The API answered with {response.model} instead of {model}.")
         text = next((block.text for block in response.content if block.type == "text"), None)
         if text is None:
             raise ValueError("The model returned no text block.")

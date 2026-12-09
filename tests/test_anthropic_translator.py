@@ -44,6 +44,7 @@ def test_key_comes_from_project_variable_or_file_never_anthropic_api_key(monkeyp
     with pytest.raises(RuntimeError, match=at.KEY_ENV):
         at.api_key()
     (tmp_path / "key").write_text("from-file\n")
+    (tmp_path / "key").chmod(0o600)
     monkeypatch.setattr(at, "KEY_FILE", tmp_path / "key")
     assert at.api_key() == "from-file"
     monkeypatch.setenv(at.KEY_ENV, "from-env")
@@ -75,15 +76,48 @@ def test_api_engine_uses_shared_routing_and_records_responses(monkeypatch):
     assert [c["model"] for c in messages.calls] == [at.MODEL, at.MODEL]
     for call in messages.calls:
         assert "temperature" not in call and call["output_config"]["effort"] == at.EFFORT
-        assert call["fallbacks"] == "default" and call["output_config"]["format"]["type"] == "json_schema"
+        assert "fallbacks" not in call and not call.get("betas") and call["output_config"]["format"]["type"] == "json_schema"
     assert [t["schema"] for t in ollama_translator.TRANSCRIPT] == ["Route", "draft"]
 
 
-def test_fallback_model_is_recorded(monkeypatch):
+def test_answer_from_another_model_is_recorded_and_refused(monkeypatch):
     _fake(monkeypatch, ['{"kind":"new"}', '{"kind":"new","nest":{"slice_type":"mMTC"}}'], served_by="other-model")
     monkeypatch.setattr(ollama_translator, "TRANSCRIPT", [])
-    at.translate("mMTC meters downtown", now=NOW)
+    with pytest.raises(at.ModelUnavailable, match="other-model"):
+        at.translate("mMTC meters downtown", now=NOW)
     assert {"schema": "fallback", "content": "other-model"} in ollama_translator.TRANSCRIPT
+    request, engine = at.translate_with_fallback("Create an eMBB service downtown for 20 devices.", now=NOW)
+    assert engine == "rules"
+
+
+def test_key_file_must_be_private(monkeypatch, tmp_path):
+    monkeypatch.delenv(at.KEY_ENV, raising=False)
+    key = tmp_path / "key"
+    key.write_text("secret\n")
+    key.chmod(0o644)
+    monkeypatch.setattr(at, "KEY_FILE", key)
+    with pytest.raises(RuntimeError, match="chmod 600") as info:
+        at.api_key()
+    assert "secret" not in str(info.value)
+    key.chmod(0o600)
+    assert at.api_key() == "secret"
+
+
+def test_client_ignores_base_url_and_credentials_from_the_environment(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://example.invalid")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "claude-code-token")
+    monkeypatch.delenv(at.BASE_URL_ENV, raising=False)
+    monkeypatch.setenv(at.KEY_ENV, "project-key")
+    at.client.cache_clear()
+    try:
+        api = at.client()
+        assert str(api.base_url).rstrip("/") == "https://api.anthropic.com"
+        assert api.api_key == "project-key" and api.auth_token is None
+        monkeypatch.setenv(at.BASE_URL_ENV, "https://gateway.operator.example")
+        at.client.cache_clear()
+        assert str(at.client().base_url).startswith("https://gateway.operator.example")
+    finally:
+        at.client.cache_clear()
 
 
 def test_unavailable_api_falls_back_to_rules_in_auto_mode(monkeypatch):
