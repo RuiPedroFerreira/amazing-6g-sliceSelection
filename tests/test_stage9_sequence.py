@@ -133,6 +133,8 @@ def test_hourly_samples_are_paired_and_reproduce_the_reference_measurement(study
         timestamps = [pd.Timestamp(point["time"]) for point in row["telemetry"]]
         assert timestamps == [pd.Timestamp(row["time"]) + pd.Timedelta(hours=i)
                               for i in range(1, len(timestamps) + 1)]
+        # The next arrival owns its own instant: samples stay before it.
+        assert len(timestamps) < study.ARRIVAL_HOURS
         reference = row["telemetry"][1]["services"]
         assert len(reference) == row["services"]
         assert sum(obs["violation"] for obs in reference.values()) == row["violations"]

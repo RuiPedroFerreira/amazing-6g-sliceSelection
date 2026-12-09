@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = data_dir() / "processed/stage9-sequence"
 POLICIES = ("mavt", "create", "reuse", "rules", "sonnet")
 SEEDS = (14, 15, 16)
+ARRIVAL_HOURS = 6  # hours between arrivals; hourly samples stay in [arrival, next arrival)
 STEPS = 12
 
 
@@ -97,7 +98,7 @@ def arrival(base, step, *, independent=False):
     """Use only the initial inventory to construct the offered request."""
     seed = base.seed
     rng = np.random.default_rng([9, seed, step])
-    time = TEST + pd.Timedelta(hours=6 * step)
+    time = TEST + pd.Timedelta(hours=ARRIVAL_HOURS * step)
     host = base.slices[rng.integers(len(base.slices))]
     name = f"n{step:02d}"
     priorities = {list(Criterion)[step % len(Criterion)].value: "critical"}
@@ -591,7 +592,8 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
                         or any(shocks[c] < pct / 100 for c in k.per_cell_rho)
                         for k in obs.values()
                     )
-        for hour in (3, 4, 5, 6):
+        # The next arrival takes the instant at ARRIVAL_HOURS: half-open interval.
+        for hour in range(3, ARRIVAL_HOURS):
             if time + pd.Timedelta(hours=hour) in network.hours:
                 sample(hour)
         rows.append(row)
