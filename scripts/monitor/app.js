@@ -10,7 +10,9 @@ const names = {
 const phases = {
   arrival: "Chegada",
   decision: "Decisão",
-  observation: "Medição",
+  observation: "Medição de referência",
+  telemetry: "Amostra de SLA",
+  reservation: "Reserva",
   finish: "Concluída",
   error: "Erro",
   interrupted: "Interrompida",
@@ -100,6 +102,32 @@ function formatDecision(row) {
   if (!row.feasible?.length) return "Recusado · sem ação viável";
   return "Recusado pela política";
 }
+const bookingStates = {scheduled: "Agendada", active: "Ativa", expired: "Expirada", rejected: "Recusada"};
+function comparable(row) {
+  const x = row?.comparison;
+  if (!x || !row.service_class || row.scenario === "reservations") return [];
+  const distance = (h) => {
+    const y = h.comparison;
+    return Math.abs(row.load - h.load)
+      + Math.abs(Math.log((1 + row.devices) / (1 + h.devices)))
+      + Math.abs(Math.log((1 + row.cells) / (1 + h.cells)))
+      + Math.abs((x.best_headroom ?? 0) - (y.best_headroom ?? 0))
+      + Math.abs(Math.log((1 + (x.deadline_min ?? 0)) / (1 + (y.deadline_min ?? 0))));
+  };
+  return historyRows.filter(h => h.seed !== row.seed && h.a3_min === row.a3_min
+    && h.policy === row.policy && h.kind === row.kind && h.service_class === row.service_class
+    && h.comparison?.isolation === x.isolation && h.comparison.actions.join() === x.actions.join()
+    && Date.parse(h.time) + 7200000 < Date.parse(row.time)).sort((a,b) => distance(a) - distance(b));
+}
+function similarTable(row) {
+  if (!row?.comparison) return empty("A aguardar a avaliação das alternativas.");
+  const cases = comparable(row);
+  if (!cases.length) return empty("0 casos anteriores com estas condições.");
+  return "<p>" + cases.length + " casos comparáveis · até três mais próximos</p>" + table(
+    ["Inventário / pedido", "Escolha", "Folga QoS", "Prazo (min)", "SLA às 2 h"],
+    cases.slice(0,3).map(h => [h.seed + " / " + h.step, formatDecision(h), number(h.comparison.best_headroom),
+      number(h.comparison.deadline_min), h.target_violation == null ? "Sem medição" : h.target_violation ? "Violação" : "Cumprido"]));
+}
 function eventTable(events) {
   const visible = events
     .filter((e) => e.step)
@@ -112,7 +140,9 @@ function eventTable(events) {
       e.step,
       shortTime(e.time),
       phases[e.phase],
-      e.phase === "observation"
+      e.phase === "reservation" ? e.target + " · " + bookingStates[e.reservation_status]
+        : e.phase === "telemetry" ? Object.keys(e.services).length + " serviços medidos"
+        : e.phase === "observation"
         ? e.violations + " violações / " + e.services + " serviços"
         : e.phase === "decision"
           ? formatDecision(e)
@@ -133,14 +163,16 @@ function drawLive(run) {
       " · " +
       names[run.meta.policy] +
       " · " +
-      run.meta.seed
+      (run.meta.scenario === "reservations" ? "célula 5060" : "inventário " + run.meta.seed)
     : "Em espera";
+  if (run?.meta.scenario === "reservations")
+    byId("status").textContent += " · reservas · 10 min simulados/s";
   if (run?.meta.policy === "sonnet")
     byId("status").textContent +=
       run.meta.sonnet_mode === "api" ? " · API" : " · resposta guardada";
   byId("status").classList.toggle("running", run?.status === "running");
   byId("liveStats").innerHTML = metrics([
-    [arrivals.length + " / 12", "Pedidos recebidos"],
+    [arrivals.length + " / " + (run?.meta.steps || 12), "Pedidos recebidos"],
     [decisions.filter((e) => e.accepted).length, "Pedidos aceites"],
     [obs.reduce((s, e) => s + e.violations, 0), "Violações acumuladas"],
     [obs.at(-1)?.services ?? "—", "Serviços na última medição"],
@@ -182,41 +214,9 @@ function drawLive(run) {
         ],
       )
     : empty("Sem pedido em curso.");
-  const similar = current?.service_class
-    ? historyRows.filter(
-        (h) =>
-          h.seed !== run.meta.seed &&
-          h.a3_min === 15 &&
-          h.policy === run.meta.policy &&
-          h.kind === current.kind &&
-          h.service_class === current.service_class &&
-          Date.parse(h.time) + 7200000 < Date.parse(current.time),
-      )
-    : [];
-  function distance(h) {
-    return (
-      Math.abs(h.load - current.load) +
-      Math.abs(Math.log((1 + h.devices) / (1 + current.devices))) +
-      Math.abs(Math.log((1 + h.cells) / (1 + current.cells)))
-    );
-  }
-  similar.sort((a, b) => distance(a) - distance(b));
-  byId("similar").innerHTML = similar.length
-    ? table(
-        ["Rede / pedido", "Escolha", "SLA do pedido"],
-        similar
-          .slice(0, 3)
-          .map((h) => [
-            h.seed + " / " + h.step,
-            formatDecision(h),
-            h.target_violation == null
-              ? "Sem medição"
-              : h.target_violation
-                ? "Violação"
-                : "Cumprido",
-          ]),
-      )
-    : empty("Ainda não há medições anteriores comparáveis.");
+  const decision = decisions.find(e => e.step === current?.step);
+  byId("similar").innerHTML = similarTable(decision && {...current, ...decision, ...run.meta});
+
 }
 function drawHistory() {
   const policies = ["mavt", "create", "reuse", "rules", "sonnet"];
@@ -296,21 +296,23 @@ const number = (v) =>
 function inspectEvents(prefix, run) {
   const steps = new Map();
   for (const event of run?.events || []) {
-    if (event.step)
-      steps.set(event.step, {
-        ...steps.get(event.step),
-        ...event,
-        policy: run.meta.policy,
-        decisionSeen:
-          event.phase === "decision" || steps.get(event.step)?.decisionSeen,
-      });
+    if (!event.step) continue;
+    const prev = steps.get(event.step) || {telemetry: []};
+    if (event.phase === "telemetry") {
+      prev.telemetry.push(event);
+      continue;
+    }
+    steps.set(event.step, {
+      ...prev, ...event, time: prev.time || event.time, scenario: run.meta.scenario,
+      policy: run.meta.policy, seed: run.meta.seed, a3_min: run.meta.a3_min,
+    });
   }
   bindInspection(prefix, [...steps.values()], run?.id || "");
 }
 function bindInspection(prefix, rows, key) {
   const select = byId(prefix + "Step"),
     detail = byId(prefix + "Detail");
-  const tag = key + "/" + rows.length + "/" + (rows.at(-1)?.phase || "");
+  const tag = key + "/" + rows.map(r => [r.step, r.phase, r.telemetry?.length, r.reservation_status].join(":")).join("/");
   if (inspection[prefix] === tag) return;
   const previous = select.value,
     sameSeries = select.dataset.series === key;
@@ -327,13 +329,13 @@ function bindInspection(prefix, rows, key) {
         ? rows.at(-1)
         : rows.find((x) => String(x.step) === select.value);
     detail.innerHTML = row
-      ? decisionDetail(row)
+      ? decisionDetail(row, rows)
       : empty("Sem pedido disponível.");
   }
   select.onchange = paint;
   paint();
 }
-function decisionDetail(row) {
+function decisionDetail(row, rows) {
   const req = row.offered ? JSON.parse(row.offered) : {},
     useful = Object.entries(req.priorities || {}).filter(
       ([, v]) => v !== "normal",
@@ -449,12 +451,24 @@ function decisionDetail(row) {
         rejected.map(([k, v]) => [k, Array.isArray(v) ? v.join(" · ") : v]),
       ) +
       "</details>";
+  if (row.reservation_status)
+    html += "<p><b>Reserva · " + escapeText(bookingStates[row.reservation_status]) + "</b></p>";
+  if (req.nest?.time_window) {
+    const w = req.nest.time_window;
+    html += "<p>Janela pedida · " + escapeText(shortTime(w.start)) + " a " + escapeText(w.end ? shortTime(w.end) : "fim em aberto") + "</p>";
+  }
+  if (row.preview) {
+    const c = row.preview.camara;
+    const status = c?.status === "representable" ? "Campos da reserva representáveis"
+      : c?.warnings?.length || row.preview.warning ? "Pedido requer adaptação" : "Validação indisponível neste histórico";
+    html += "<p><b>CAMARA · " + status + "</b></p>";
+    if (row.accepted && !(row.kind === "new" && row.choice === "A3"))
+      html += "<p>A operação selecionada requer atuação no anfitrião. O corpo CAMARA descreve a reserva do serviço.</p>";
+    for (const warning of c?.warnings || []) html += '<p class="warn">' + escapeText(warning) + '</p>';
+  }
   if (row.preview)
     html +=
       "<details><summary>Atuação simulada · TMF921 / CAMARA</summary>" +
-      (row.preview.camara?.warnings || [])
-        .map((w) => '<p class="warn">' + escapeText(w) + "</p>")
-        .join("") +
       "<pre>" +
       escapeText(JSON.stringify(row.preview, null, 2)) +
       "</pre></details>";
@@ -469,6 +483,28 @@ function decisionDetail(row) {
       " ms" +
       (row.lost ? " · perda total" : "") +
       "</p>";
+  if (row.accepted && row.predicted_p90) {
+    const target = row.target.split("/").at(-1);
+    html += "<h3>Acompanhamento do SLA</h3><p>p90 previsto para " + escapeText(target) + " · "
+      + escapeText(number(row.predicted_p90[target])) + " ms</p>";
+    const measured = [], affected = [];
+    for (const later of rows.filter(other => other.step >= row.step)) {
+      for (const sample of later.telemetry || []) {
+        const value = sample.services[target];
+        if (value) measured.push([shortTime(sample.time), number(value.p90),
+          value.violation ? "Violação" : "Cumprido", later.step === row.step ? number(value.without_action) : "—"]);
+        if (later.step === row.step) for (const [id, obs] of Object.entries(sample.services)) {
+          if (id !== target && Object.hasOwn(row.predicted_p90, id))
+            affected.push([shortTime(sample.time), id, number(row.predicted_p90[id]), number(obs.p90), number(obs.without_action)]);
+        }
+      }
+    }
+    html += measured.length ? table(["Hora", "p90 (ms)", "SLA", "Sem esta ação (ms)"], measured) : empty("Sem amostra do serviço nesta janela.");
+    if (affected.length) html += "<details><summary>Serviços nas células afetadas</summary>"
+      + table(["Hora", "Serviço", "Previsto (ms)", "Observado (ms)", "Sem esta ação (ms)"], affected) + "</details>";
+  }
+  if (row.comparison && row.scenario !== "reservations")
+    html += "<details><summary>Histórico comparável</summary>" + similarTable(row) + "</details>";
   return html;
 }
 function drawExpert() {
@@ -504,7 +540,7 @@ async function refreshArchive() {
         r.id,
         names[r.meta.policy] +
           " · " +
-          r.meta.seed +
+          (r.meta.scenario === "reservations" ? "reservas concorrentes" : "inventário " + r.meta.seed) +
           " · " +
           new Date(r.meta.recorded_at * 1000).toLocaleString("pt-PT") +
           " · " +
@@ -554,6 +590,7 @@ byId("start").onclick = async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         policy: byId("policy").value,
+        scenario: byId("scenario").value,
         seed: Number(byId("seed").value),
         sonnet_mode: byId("mode").value,
       }),
@@ -573,6 +610,12 @@ byId("policy").innerHTML = ["mavt", "rules", "create", "reuse", "sonnet"]
 byId("policy").value = "sonnet";
 byId("policy").onchange = () => {
   byId("modeLabel").hidden = byId("policy").value !== "sonnet";
+};
+byId("scenario").onchange = () => {
+  const demo = byId("scenario").value === "reservations";
+  byId("policy").disabled = byId("seed").disabled = demo;
+  byId("policy").value = demo ? "mavt" : "sonnet";
+  byId("policy").onchange();
 };
 byId("series").onchange = drawSeries;
 byId("archive").onchange = () => drawArchive().catch(showError);

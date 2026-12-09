@@ -15,3 +15,9 @@ The three networks and one traffic week support descriptive comparisons. No tuni
 ## Post-review implementation amendment
 
 The repeat uses the same arrivals and seeds. Admission checks every tenant's remaining contract and the peak throughput of one device per cell and radio partition. A modification uses the remaining service window at decision time. Action-specific policies see each operation with its deployment time. MAVT and entropy retain the fastest operation for equivalent physical states. Keep the original expert ballot and report results separately for identical cases and cases with corrected windows.
+
+### Operator follow-up
+
+Retain the two-hour endpoint and original seeds for the policy comparison. Additionally sample active services hourly within the Friday–Sunday window, before the next intervention. For each interval, compare the installed action with the same starting state and no action, using shared per-service and per-cell draws. Respect the deployment delay and half-open service windows. Distinguish an unavailable counterfactual for a newly created service from a measured zero. The history lookup uses only outcomes observed before the decision time.
+
+For a separate blind operator ballot, offer the twelve independent arrivals to each initial inventory 20–22. Select cases with opposing latency headroom and resource cost, or opposing isolation and deployment time, among feasible options. Record all feasible branches and rejection at two hours with paired draws. Keep these outcomes and policy first sets separate from the operator's packet. This targeted selection tests tradeoffs and does not estimate their frequency in an operational network.

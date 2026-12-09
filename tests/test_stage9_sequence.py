@@ -58,6 +58,13 @@ def test_expired_service_releases_its_reservation_at_end(study):
     assert network.snapshot(base, now, now).service_names == {"expired"}
     assert not network.snapshot(base, later, later).slices
 
+    pending = host.model_copy(update={"nest": nest.model_copy(update={
+        "time_window": nest.time_window.model_copy(update={"start": later, "end": None})
+    })})
+    calendar = network.snapshot(base.replacing(pending), now, now)
+    assert calendar.service_names == {"expired"} and not calendar.at(now).slices
+    assert network.snapshot(calendar, later, later).at(later).service_names == {"expired"}
+
 
 def test_reviewed_trajectories_keep_valid_durations_and_explicit_rejections(study):
     from datetime import datetime
@@ -87,3 +94,53 @@ def test_unknown_cell_is_rejected_before_profile_lookup(study):
     network = SimpleNamespace(twin=study.AnalyticTwin(Mock(spec=study.TransportShape)))
     assessment = study.assess(network, state, IntentRequest(kind="new", nest=nest), "new", study.SETTINGS)
     assert assessment.alternatives.invalid_request and "fora do inventário" in assessment.alternatives.error
+
+
+def test_operator_reservation_exercise(study, monkeypatch):
+    from stage9_reservations import exercise
+    from slicesel.twin.transport import TransportShape
+
+    flows = pd.DataFrame([(t, 1., 1.5) for t in ("URLLC", "eMBB", "mMTC")],
+                         columns=["slice_type", "p50n", "p90n"])
+    shape = TransportShape(flows, {t: 0. for t in flows.slice_type}, {t: 1. for t in flows.slice_type}).with_mixture()
+    monkeypatch.setattr(study, "cell_polygons", lambda: {5060: ((0,0), (0,1), (1,1), (1,0), (0,0))})
+    log = list(exercise(study.AnalyticTwin(shape), study.TEST))
+    decisions = [e for phase, e in log if phase == "decision"]
+    assert [d["accepted"] for d in decisions] == [True, False, True]
+    assert decisions[0]["preview"]["camara"]["status"] == "representable"
+    assert any("00:30" in why for why in decisions[1]["eliminated"]["A3"])
+    assert [(e["target"], e["reservation_status"]) for p, e in log if p == "reservation"] == [
+        ("reserva-1", "active"), ("reserva-1", "expired"), ("seguinte", "active"), ("seguinte", "expired")]
+
+
+def test_tradeoff_cases_are_blind_and_all_feasible_branches_are_measured(study):
+    from stage9_tradeoffs import conflict
+
+    folder = study.ROOT / "reports" / "etapa9-tradeoffs"
+    cases = json.loads((folder / "cases.json").read_text())
+    results = json.loads((folder / "outcomes.json").read_text())
+    assert cases and len(cases) == len(results)
+    for case, result in zip(cases, results, strict=True):
+        assert case["case"] == result["case"] and "mavt" not in json.dumps(case)
+        assert conflict(case["options"])
+        assert set(result["paired"]) == {a["id"] for a in case["options"]} | {"reject"}
+        assert len({o["other_services"] for o in result["paired"].values()}) == 1
+
+
+def test_hourly_samples_are_paired_and_reproduce_the_reference_measurement(study):
+    rows = json.loads((study.ROOT / "reports" / "etapa9-sequence.json").read_text())
+    for row in rows:
+        timestamps = [pd.Timestamp(point["time"]) for point in row["telemetry"]]
+        assert timestamps == [pd.Timestamp(row["time"]) + pd.Timedelta(hours=i)
+                              for i in range(1, len(timestamps) + 1)]
+        reference = row["telemetry"][1]["services"]
+        assert len(reference) == row["services"]
+        assert sum(obs["violation"] for obs in reference.values()) == row["violations"]
+        if row["accepted"]:
+            target = reference[row["target"]]
+            assert target["p90"] == row["observed_p90"]
+            assert target["violation"] == row["target_violation"]
+            if row["kind"] == "new":
+                assert target["without_action"] is None
+        else:
+            assert all(obs["p90"] == obs["without_action"] for obs in reference.values())

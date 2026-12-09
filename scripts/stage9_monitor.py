@@ -98,6 +98,10 @@ class Monitor(BaseHTTPRequestHandler):
             )
         elif path == "/api/history":
             self.send(200, (REPORTS / "etapa9-sequence.json").read_bytes())
+        elif path in ("/review/cases.json", "/review/blank.csv"):
+            name = path.split("/")[-1]
+            mime = "text/csv" if name.endswith(".csv") else "application/json"
+            self.send(200, (REPORTS / "etapa9-tradeoffs" / name).read_bytes(), mime + "; charset=utf-8")
         elif path == "/api/experts":
             self.send(200, (REPORTS / "etapa9-experts" / "agreement.json").read_bytes())
         else:
@@ -122,8 +126,11 @@ class Monitor(BaseHTTPRequestHandler):
             params = json.loads(self.rfile.read(size))
             policy, seed = params["policy"], int(params["seed"])
             mode = params.get("sonnet_mode", "recorded")
+            scenario = params.get("scenario", "sequence")
             if (
-                policy not in POLICIES
+                scenario not in ("sequence", "reservations")
+                or (scenario == "reservations" and policy != "mavt")
+                or policy not in POLICIES
                 or seed not in SEEDS
                 or mode not in ("api", "recorded")
             ):
@@ -146,7 +153,7 @@ class Monitor(BaseHTTPRequestHandler):
                         self.server.output,
                         policy == "sonnet" and mode == "api",
                     ),
-                    run_id,
+                    run_id, scenario,
                 )
             finally:
                 launch_lock.release()

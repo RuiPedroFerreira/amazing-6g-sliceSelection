@@ -16,6 +16,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from slicesel import constraints
+from slicesel.actuation.area import booking_area
 from slicesel.actuation.preview import mock_actuation
 from slicesel.datasets.milan import load_grid
 from slicesel.alternatives import Kind, SETTINGS
@@ -69,9 +70,7 @@ class Network:
         return total / scale if scale else total * 0
 
     def snapshot(self, state, time, feature):
-        def active(service):
-            window = service.nest.time_window
-            return window.start <= time and (window.end is None or time < window.end)
+        state = state.at(time, keep_scheduled=True)
 
         def refresh(service):
             return float(
@@ -83,16 +82,8 @@ class Network:
             tenants = tuple(
                 t.model_copy(update={"profile": refresh(t)})
                 for t in host.tenants
-                if active(t)
             )
-            if active(host):
-                hosts.append(
-                    host.model_copy(
-                        update={"tenants": tenants, "profile": refresh(host)}
-                    )
-                )
-            elif tenants:
-                raise ValueError("An active tenant outlived its host")
+            hosts.append(host.model_copy(update={"tenants": tenants, "profile": refresh(host)}))
         return state.model_copy(
             update={
                 "time": time,
@@ -194,7 +185,7 @@ def sonnet_choice(req, assessment, cache, live):
     alts = assessment.alternatives.alternatives
     if not alts:
         return "reject"
-    before = alts[0].before
+    before = alts[0].before.at(assessment.alternatives.request_nest.time_window.start)
     case["hosts"] = [
         dict(
             id=h.slice_id,
@@ -301,22 +292,8 @@ def cell_polygons():
 
 
 def actuation_preview(alt):
-    polygons = cell_polygons()
-    if any(c not in polygons for c in alt.service_nest.area):
-        return {"warning": "Grelha geográfica indisponível para gerar a área CAMARA."}
-    points = [p for c in alt.service_nest.area for p in polygons[c]]
-    lon, lat = zip(*points)
-    corners = [
-        (min(lat), min(lon)),
-        (min(lat), max(lon)),
-        (max(lat), max(lon)),
-        (max(lat), min(lon)),
-    ]
-    area = {
-        "areaType": "POLYGON",
-        "boundary": [{"latitude": y, "longitude": x} for y, x in corners],
-    }
-    return mock_actuation(alt, area)
+    area, issue = booking_area(alt.service_nest.area, cell_polygons())
+    return mock_actuation(alt, area, area_issue=issue)
 
 
 def ranking_trace(ranking, policy):
@@ -336,6 +313,42 @@ def ranking_trace(ranking, policy):
     )
 
 
+def delay_value(kpi):
+    return float(kpi.latency_p90_ms) if np.isfinite(kpi.latency_p90_ms) else "∞"
+
+
+def sla_sample(network, truth, before, alt, time, seed, step, hour):
+    """One paired observation while the action is the latest intervention."""
+    instant = time + pd.Timedelta(hours=hour)
+    installed = alt and instant >= time + pd.Timedelta(minutes=alt.deployment_min)
+    actual = network.snapshot(alt.after if installed else before, instant, instant)
+    key = (seed, step) if hour == 2 else (seed, step, hour)
+    def observe(state):
+        return truth.observe(state, np.random.default_rng(0), paired_key=key)
+    observed = observe(actual)
+    control = observe(network.snapshot(before, instant, instant)) if installed else observed
+    by_name = {sid.split("/")[-1]: kpi for sid, kpi in control.items()}
+    services = {}
+    for sid, kpi in observed.items():
+        name = sid.split("/")[-1]
+        baseline = by_name.get(name)
+        services[name] = dict(p90=delay_value(kpi), violation=bool(kpi.violation),
+                              without_action=delay_value(baseline) if baseline else None,
+                              without_violation=bool(baseline.violation) if baseline else None)
+    return actual, observed, dict(time=instant.isoformat(), services=services)
+
+
+def decision_profile(assessment):
+    nest = assessment.alternatives.request_nest
+    feasible = set(assessment.feasible)
+    return dict(
+        isolation=nest.isolation.value if nest else None,
+        deadline_min=assessment.deadline.total_seconds() / 60 if assessment.deadline else None,
+        best_headroom=max((v[Criterion.QOS_FIT] for v in assessment.criteria.values()), default=None),
+        actions=sorted({alt.action for alt in assessment.alternatives.alternatives if alt.alt_id in feasible}),
+    )
+
+
 def monitor_event(stream, phase, **fields):
     stream.write(
         json.dumps(
@@ -346,7 +359,7 @@ def monitor_event(stream, phase, **fields):
     stream.flush()
 
 
-def run(job, run_id=None):
+def run(job, run_id=None, scenario="sequence"):
     seed, policy, minutes, output, live = job
     directory = output / "runs"
     directory.mkdir(parents=True, exist_ok=True)
@@ -360,10 +373,23 @@ def run(job, run_id=None):
             policy=policy,
             a3_min=minutes,
             pid=os.getpid(),
+            scenario=scenario,
+            steps=3 if scenario == "reservations" else STEPS,
             sonnet_mode=("api" if live else "recorded") if policy == "sonnet" else None,
         )
         try:
-            simulate(seed, policy, minutes, output, live, events, run_id)
+            if scenario == "reservations":
+                from stage9_reservations import exercise
+                shape = TransportShape.load(data_dir() / "processed/udg_transport.csv.gz")
+                previous = TEST
+                for phase, fields in exercise(AnalyticTwin(shape), TEST):
+                    instant = pd.Timestamp(fields["time"])
+                    if run_id:
+                        clock.sleep((instant - previous).total_seconds() / 600)
+                    previous = instant
+                    monitor_event(events, phase, **fields)
+            else:
+                simulate(seed, policy, minutes, output, live, events, run_id)
         except Exception as exc:
             monitor_event(events, "error", message=type(exc).__name__)
             raise
@@ -449,6 +475,7 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
             accepted=bool(alt),
             reason=reason,
             criteria=a.criteria,
+            comparison=decision_profile(a),
             ranking=ranking_trace(r, policy),
             admission_error=a.alternatives.error,
             skipped={x.alt_id: x.reason for x in a.alternatives.not_generated},
@@ -457,6 +484,14 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
             preview=actuation_preview(alt) if alt else None,
             eliminated=a.eliminated,
         )
+        if alt:
+            projected = alt.after.at(max(time, alt.service_nest.time_window.start))
+            forecast = network.twin.predict(projected)
+            touched = set(alt.changed_cells)
+            details["predicted_p90"] = {
+                service.service_id.split("/")[-1]: delay_value(forecast[service.service_id])
+                for host in projected.slices for service in host.services if touched.intersection(service.nest.area)
+            }
         monitor_event(
             events,
             "decision",
@@ -465,8 +500,17 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
             **context,
             **details,
         )
+        before = state
         later = time + pd.Timedelta(hours=2)
-        state = network.snapshot(alt.after if alt else state, later, later)
+        samples = []
+        def sample(hour):
+            sampled, obs, point = sla_sample(network, truth, before, alt, time, seed, step, hour)
+            samples.append(point)
+            monitor_event(events, "telemetry", step=step + 1, **point)
+            return sampled, obs
+
+        sample(1)
+        state, reference_obs = sample(2)
         row = dict(
             seed=seed,
             policy=policy,
@@ -481,9 +525,10 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
             reconfigured=int(
                 bool(alt and (alt.kind == Kind.ADJUST or req.kind == "modify"))
             ),
-            services=len(state.service_names),
-            slices=len(state.slices),
+            services=len(state.at(later).service_names),
+            slices=len(state.at(later).slices),
             spearman=spearman,
+            telemetry=samples,
         )
         params = [("violations", truth, {})]
         if policy in POLICIES and minutes == 15:
@@ -494,7 +539,7 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
                 ("biased_base", biased, {}),
             ]
         for field, observer, kw in params:
-            obs = observer.observe(
+            obs = reference_obs if field == "violations" else observer.observe(
                 state, np.random.default_rng(0), paired_key=(seed, step), **kw
             )
             row[field] = sum(v.violation for v in obs.values())
@@ -540,6 +585,9 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
                         or any(shocks[c] < pct / 100 for c in k.per_cell_rho)
                         for k in obs.values()
                     )
+        for hour in (3, 4, 5, 6):
+            if time + pd.Timedelta(hours=hour) in network.hours:
+                sample(hour)
         rows.append(row)
     if interactive_run:
         return
