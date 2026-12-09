@@ -39,6 +39,23 @@ def normalise_quantities(text):
     return re.sub(r"(\d)-(?=minute|hour|second|percent)", r"\1 ", text)
 
 
+# Minutes per unit of a stated deadline.
+DEADLINE_UNITS = {"se": 1 / 60, "mi": 1, "hr": 60, "ho": 60, "da": 1440}
+DEADLINE = re.compile(r"(?:(?<![\d.])(\d+(?:\.\d+)?)\s*|\b(an?)\s+)"
+                      r"(sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?|days?)\b")
+DEADLINE_CUE = re.compile(r"\b(?:within|deadline|no later than)\b[^.;\n]{0,30}?\b(?:sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?|days?)\b")
+
+
+def stated_deadline(text):
+    """ISO 8601 duration of the first stated deadline; None only if the text states none."""
+    if match := DEADLINE.search(text):
+        seconds = round(float(match[1] or 1) * DEADLINE_UNITS[match[3][:2]] * 60, 6)
+        return f"PT{seconds / 60:g}M" if seconds % 60 == 0 else f"PT{seconds:g}S"
+    if DEADLINE_CUE.search(text):
+        raise ValueError("Clarify the deadline as a number of seconds, minutes, hours or days.")
+    return None
+
+
 def number(token):
     return float(token.replace(",", ""))
 
@@ -97,7 +114,8 @@ def new_request(original, text):
         fields["availability_pct"] = number(avail[1] or avail[2])
     if priority := re.search(r"\bpriority\s*([1-5])\b", text):
         fields["priority"] = int(priority[1])
-    dates = re.findall(r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)?", original)
+    dates = [re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", d) for d in re.findall(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?(?![\d:])", original)]
     if dates:
         if len(dates) > 2:
             raise ValueError("Ambiguous time window")
@@ -137,9 +155,7 @@ def modification(original, text):
         value = number(match[1])
         if metric in (Metric.DL_THROUGHPUT_MBPS, Metric.UL_THROUGHPUT_MBPS):
             value = rate_mbps(value, match[2])
-    deadline = None
-    if match := re.search(r"\b(\d+)\s*(min(?:ute)?s?|hours?|seconds?)\b", text):
-        deadline = f"PT{match[1]}{match[2][0].upper()}"
+    deadline = stated_deadline(text)
     return Modify(kind="modify", target_slice_id=target, target_cell_id=cell,
                   metric=metric, change_type=change, value=value, deadline=deadline, priorities=priorities(text))
 

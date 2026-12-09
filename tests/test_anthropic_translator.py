@@ -113,3 +113,38 @@ def test_stop_reason_is_recorded_before_rejecting(monkeypatch):
     with pytest.raises(ValueError, match="max_tokens"):
         at.translate("mMTC meters downtown", now=NOW)
     assert {"schema": "stop", "content": "max_tokens"} in ollama_translator.TRANSCRIPT
+
+
+def _raising_client(monkeypatch, exc):
+    def create(**kwargs):
+        raise exc
+    monkeypatch.setattr(at, "client", lambda: SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create))))
+
+
+def _status_error(cls, status):
+    import httpx2 as httpx
+    request = httpx.Request("POST", "https://api.invalid/v1/messages")
+    return cls("rejected", response=httpx.Response(status, request=request), body=None)
+
+
+@pytest.mark.parametrize("error", ["bad_request", "auth", "missing_key"])
+def test_any_api_failure_falls_back_to_rules_in_auto_mode(monkeypatch, error):
+    import anthropic
+    if error == "missing_key":
+        def no_key():
+            raise RuntimeError(f"Define {at.KEY_ENV}")
+        monkeypatch.setattr(at, "client", no_key)
+    else:
+        cls = anthropic.BadRequestError if error == "bad_request" else anthropic.AuthenticationError
+        _raising_client(monkeypatch, _status_error(cls, 400 if error == "bad_request" else 401))
+    request, engine = at.translate_with_fallback("Create an eMBB service downtown for 20 devices.", now=NOW)
+    assert engine == "rules" and request.kind == "new"
+    with pytest.raises(at.ModelUnavailable):
+        at.translate("Create an eMBB service downtown for 20 devices.", now=NOW)
+
+
+def test_response_without_text_is_an_extraction_failure(monkeypatch):
+    monkeypatch.setattr(at, "client", lambda: SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(
+        create=lambda **kw: SimpleNamespace(stop_reason="end_turn", model=at.MODEL, content=[])))))
+    request, engine = at.translate_with_fallback("Create an eMBB service downtown for 20 devices.", now=NOW)
+    assert engine == "rules"

@@ -29,7 +29,8 @@ FORMATS = {"date-time", "time", "date", "duration", "email", "hostname", "uri", 
 
 
 class ModelUnavailable(ConnectionError):
-    """A API não respondeu (rede, limite de pedidos ou erro do servidor depois das repetições do SDK)."""
+    """A API não pode ser usada: falta a chave, ou a API respondeu com erro (rede, limites, 4xx ou 5xx,
+    depois das repetições do SDK)."""
 
 
 def api_key():
@@ -87,7 +88,11 @@ def _supported(node):
 def make_chat(model=MODEL, effort=EFFORT):
     def chat(text, instructions, schema, endpoint, timeout):
         try:
-            response = client().beta.messages.create(
+            api = client()
+        except RuntimeError as exc:  # missing key: the API cannot be used
+            raise ModelUnavailable(str(exc)) from exc
+        try:
+            response = api.beta.messages.create(
                 model=model,
                 max_tokens=MAX_TOKENS,
                 system=instructions,
@@ -96,7 +101,7 @@ def make_chat(model=MODEL, effort=EFFORT):
                 betas=[FALLBACK_BETA],
                 fallbacks="default",
             )
-        except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as exc:
+        except anthropic.APIError as exc:  # network, limits, 4xx/5xx and malformed responses
             raise ModelUnavailable(str(exc)) from exc
         if response.stop_reason in ("refusal", "max_tokens"):
             if ollama_translator.TRANSCRIPT is not None:
@@ -104,7 +109,10 @@ def make_chat(model=MODEL, effort=EFFORT):
             raise ValueError(f"Clarify the request: the model stopped with {response.stop_reason}.")
         if response.model != model and ollama_translator.TRANSCRIPT is not None:
             ollama_translator.TRANSCRIPT.append({"schema": "fallback", "content": response.model})
-        return next(block.text for block in response.content if block.type == "text")
+        text = next((block.text for block in response.content if block.type == "text"), None)
+        if text is None:
+            raise ValueError("The model returned no text block.")
+        return text
     return chat
 
 

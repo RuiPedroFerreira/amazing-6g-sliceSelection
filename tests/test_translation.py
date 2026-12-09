@@ -488,3 +488,30 @@ def test_prohibition_with_multiple_possible_levels_requires_clarification():
 def test_compact_cell_and_slice_identifiers(scope):
     request = rules(scope, "Increase downlink throughput by 5% within 30 minutes.")
     assert (request.target_slice_id, request.target_cell_id) == ("1", 1)
+
+
+MODIFY = "Increase DL throughput by 5% for slice 1 in cell 1 "
+
+
+@pytest.mark.parametrize("words,minutes", [
+    ("within 1.5 hours", 90), ("within 2.5 minutes", 2.5), ("within an hour", 60), ("within a minute", 1),
+    ("within 1 hr", 60), ("within 2 hrs", 120), ("within 45 secs", .75), ("within 2 days", 2880),
+    ("within 30 min", 30), ("within 10 minutes", 10), ("within half an hour", 30),
+])
+def test_stated_deadlines_are_read_exactly(words, minutes):
+    assert rules(MODIFY + words).deadline == timedelta(minutes=minutes)
+
+
+@pytest.mark.parametrize("words", ["within a few minutes", "within the hour", "deadline: soon-ish hours"])
+def test_unreadable_deadline_requires_clarification_instead_of_the_default(words):
+    with pytest.raises(ValueError, match="Clarify the deadline"):
+        rules(MODIFY + words)
+
+
+@pytest.mark.parametrize("stamp,expected", [
+    ("2026-12-10T10:00:00.000+01:00", datetime(2026, 12, 10, 9, tzinfo=timezone.utc)),
+    ("2026-12-10T10:00+0100", datetime(2026, 12, 10, 9, tzinfo=timezone.utc)),
+    ("2026-12-10T10:00:00.5Z", datetime(2026, 12, 10, 10, 0, 0, 500000, tzinfo=timezone.utc)),
+])
+def test_iso_8601_start_variants(stamp, expected):
+    assert rules("Provide eMBB downtown starting " + stamp).nest.time_window.start == expected
