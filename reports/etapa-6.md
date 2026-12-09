@@ -2,6 +2,30 @@
 
 The translator reads an English request or an ordered sequence of English user turns and returns the existing `IntentRequest`. A new service may ask to reuse coverage. It still enters matching as a new service. An existing-service change carries the target, optional cell, metric, operation, value and optional deadline. Both paths use English field names, enum values, validation messages and default-value provenance.
 
+## Revision of 9 December 2026
+
+This revision checks the translators at `b47b271`, with the eMBB reference source cited in `2a5a4fe` and the API client in `bb8c20b`. It uses the same requests, labels and evaluation clock as the earlier tables. The new data calibration of stages 3–5 does not reach this stage: the translators read only the zone catalogue and the intent datasets.
+
+| All labelled fields correct | Requests | Rules | Sonnet 5.5 auto, stage 7 archive | Archive replayed by current translator | Sonnet 5.5 auto, live rerun |
+|---|---:|---:|---:|---:|---:|
+| ORION new service and class | 15 | 6 | 15 | 15 | 15 |
+| CAIF annotated change | 20 | 19 | 18 | 18 | 19 |
+| Generated placement | 9 | 9 | 3 | 3 | 3 |
+| Generated modification | 15 | 15 | 15 | 15 | 15 |
+| Admission briefs | 12 | 5 | 8 | 8 | 9 |
+| **Total** | 71 | **54** | **59** | **59** | **61** |
+| Complete request, fully labelled subset | 36 | 29 | 26 | 26 | 27 |
+| Assumption metadata correct (new services with full NEST) | 21 | 14 | 18 | 18 | 17 |
+| Rejections | 71 | 10 | 2 | 2 | 1 |
+
+- **Rules.** The current parser matches 54/71 requests, up from the 50/71 of the last documented check. The four extra requests are CAIF conversations that now carry the deadline as written (for example “half an hour” in `2shot/sla_slice_94`). The identifier case `5shot/sla_slice_72` was already counted in the 50/71. On the complete public collections the rules match 360/500 CAIF cases (113 rejections), up from 311/500, and 48/100 ORION cases (50 rejections), unchanged.
+- **Archive replay.** The stage 7 Sonnet responses (`etapa7-sonnet/`, translator `b521207`) were fed to the current translator in their original order. Every request kept its archived result field by field, none needed the rules fallback, and the translator asked for exactly the archived sequence of model calls. In five new services the reported source of the eMBB reference throughput changed to ITU-R M.2410, which the labels share. The replay checks the post-processing of valid model responses, such as resolving areas and identifiers. It does not check the model's answers to the current prompts.
+- **Live rerun.** Since `b521207` the prompt adds the resolved coverage and the extraction schema omits the mandatory-start flag. The live rerun used `api-auto`, `claude-sonnet-5-5`, medium effort, once per request, on 9 December 2026. It matched 61/71. CAIF `2shot/sla_slice_39` and `brief-01` became correct. CAIF `2shot/sla_slice_61` again routed to clarification. In generated modification `test-3-0` the model returned a clarification at extraction; automatic mode used the rules, which matched the request. Median time was 2.6 s per request. These remain development results on requests that guided the corrections.
+
+The tables below are dated historical comparisons. Sonnet with the rules fallback remains the reference engine. The independent scenarios are the place to test translation on requests that did not guide the corrections. [Rules: paired](etapa6-revision/rules-test.jsonl), [admission](etapa6-revision/rules-admission.jsonl), [census](etapa6-revision/rules-census.jsonl) · [Replay](etapa6-revision/sonnet-replay-test.jsonl), [admission](etapa6-revision/sonnet-replay-admission.jsonl) · [Live rerun](etapa6-revision/sonnet-live-test.jsonl), [admission](etapa6-revision/sonnet-live-admission.jsonl)
+
+To repeat the replay, from `scripts/`: `uv run python stage6_replay.py test ../reports/etapa7-sonnet/test.jsonl out.jsonl` (and `admission`).
+
 ## Running the translators
 
 ```sh
