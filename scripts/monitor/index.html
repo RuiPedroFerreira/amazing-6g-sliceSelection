@@ -13,7 +13,8 @@
     <nav aria-label="Vistas">
       <button data-page="live" aria-current="page">Ao vivo</button
       ><button data-page="history">Histórico</button
-      ><button data-page="expert">Revisão técnica</button>
+      ><button data-page="expert">Revisão técnica</button
+      ><button data-page="operator">Sessão do operador</button>
     </nav>
   </header>
   <main>
@@ -125,6 +126,29 @@
         >
         <div id="expertTable"></div>
       </article>
+    </section>
+    <section id="operator" hidden>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Casos de compromisso · dezembro</p>
+          <h1>Sessão do operador</h1>
+        </div>
+        <span id="operatorProgress" class="pill"></span>
+      </div>
+      <article id="operatorStart">
+        <h2>Antes de começar</h2>
+        <p>Vais ver cinco pedidos, um de cada vez. Para cada um, escolhe a ação que tomarias e explica-a.
+          A recomendação do sistema, o voto do revisor de IA e o resultado simulado só aparecem
+          depois de gravares a resposta. Uma resposta gravada não se altera.</p>
+        <div class="controls">
+          <label>Identificador (opcional, sem nome real)<input id="operatorAlias" maxlength="80" /></label>
+          <button id="operatorBegin" class="primary">Iniciar sessão</button>
+        </div>
+        <p id="operatorResume" class="hint"></p>
+      </article>
+      <article id="operatorCase" hidden></article>
+      <article id="operatorReveal" hidden></article>
+      <article id="operatorDone" hidden></article>
     </section>
   </main>
   <script src="/app.js" defer></script>

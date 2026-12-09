@@ -358,3 +358,31 @@ figcaption {
 .trend small {
   color: var(--muted);
 }
+#operator textarea,
+#operator input {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 6px;
+}
+#operator textarea {
+  min-height: 4.2rem;
+  resize: vertical;
+}
+#operator .field {
+  display: block;
+  margin: 0.8rem 0;
+}
+#operator .critical {
+  font-weight: 600;
+}
+#operator .choices label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}

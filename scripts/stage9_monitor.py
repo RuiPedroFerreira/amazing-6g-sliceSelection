@@ -12,6 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 from urllib.parse import urlsplit
 
+from operator_session import Packet, Sessions
 from stage9_sequence import EXPERTS_PACKET, OUT, POLICIES, ROOT, SEEDS, TRADEOFFS_PACKET, run
 
 ASSETS = Path(__file__).parent / "monitor"
@@ -104,18 +105,64 @@ class Monitor(BaseHTTPRequestHandler):
             self.send(200, (REPORTS / TRADEOFFS_PACKET / name).read_bytes(), mime + "; charset=utf-8")
         elif path == "/api/experts":
             self.send(200, (REPORTS / EXPERTS_PACKET / "agreement.json").read_bytes())
+        elif match := re.fullmatch(r"/api/operator/([a-f0-9]{32})(/next|\.csv)?", path):
+            sid, suffix = match.groups()
+            try:
+                sessions = self.server.sessions
+                if suffix == "/next":
+                    self.send(200, {"shown": sessions.show(sid)})
+                elif suffix == ".csv":
+                    self.send(200, sessions.ballot_csv(sid).encode(), "text/csv; charset=utf-8")
+                else:
+                    self.send(200, sessions.state(sid))
+            except KeyError:
+                self.send(404, {"error": "Sessão desconhecida"})
+            except ValueError as error:
+                self.send(409, {"error": str(error)})
         else:
             self.send(404, {"error": "Recurso desconhecido"})
 
-    def do_POST(self):
-        if self.path != "/api/start":
-            return self.send(404, {"error": "Recurso desconhecido"})
+    def local_origin(self):
         host = self.headers.get("Host", "")
-        if host not in (
+        return host in (
             f"localhost:{self.server.server_port}",
             f"127.0.0.1:{self.server.server_port}",
-        ) or (self.headers.get("Origin") not in (None, "http://" + host)):
+        ) and self.headers.get("Origin") in (None, "http://" + host)
+
+    def read_json(self, limit):
+        size = int(self.headers["Content-Length"])
+        if not 0 < size <= limit or self.headers.get_content_type() != "application/json":
+            raise ValueError()
+        return json.loads(self.rfile.read(size))
+
+    def operator_post(self, path):
+        sessions = self.server.sessions
+        try:
+            params = self.read_json(16384)
+            if not isinstance(params, dict):
+                raise TypeError()
+        except (ValueError, KeyError, TypeError):
+            return self.send(400, {"error": "Pedido inválido"})
+        if path == "/api/operator/start":
+            return self.send(HTTPStatus.CREATED, {"id": sessions.start(params.get("alias", ""))})
+        sid = path.split("/")[3]
+        try:
+            fields = {k: params.get(k, "") for k in ("decisive_constraint", "tradeoff", "missing_info")}
+            self.send(200, {"reveal": sessions.answer(sid, params.get("case"), params.get("choice"), **fields)})
+        except KeyError:
+            self.send(404, {"error": "Sessão desconhecida"})
+        except ValueError as error:
+            self.send(409, {"error": str(error)})
+
+    def do_POST(self):
+        path = urlsplit(self.path).path
+        operator = path == "/api/operator/start" or re.fullmatch(r"/api/operator/[a-f0-9]{32}/answer", path)
+        if path != "/api/start" and not operator:
+            return self.send(404, {"error": "Recurso desconhecido"})
+        if not self.local_origin():
             return self.send(403, {"error": "Origem desconhecida"})
+        if operator:
+            return self.operator_post(path)
         try:
             size = int(self.headers["Content-Length"])
             if (
@@ -173,5 +220,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Monitor)
     server.output = args.output
+    server.sessions = Sessions(Packet(REPORTS / TRADEOFFS_PACKET), args.output / "operator")
     print(f"Monitor disponível em http://127.0.0.1:{server.server_port}", flush=True)
     server.serve_forever()

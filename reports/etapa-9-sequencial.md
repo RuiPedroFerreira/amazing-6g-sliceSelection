@@ -86,6 +86,10 @@ A escolha do Opus pertenceu ao conjunto dos primeiros do MAVT em **18 dos 20 cas
 
 [Casos](etapa9-tradeoffs-dez/cases.json) · [Boletim em branco](etapa9-tradeoffs-dez/blank.csv) · [Boletim do Opus](etapa9-tradeoffs-dez/ai-review/ai-ballot.csv) · [Pedidos e respostas da API](etapa9-tradeoffs-dez/ai-review/responses.json) · [Concordância e resultados emparelhados](etapa9-tradeoffs-dez/ai-review/agreement.json)
 
+### Sessão do operador
+
+O separador **Sessão do operador** do monitor serve para testar a decisão com quem gere a rede. Apresenta, um de cada vez, cinco casos do pacote de dezembro: T21-8 e T22-4, onde o MAVT e o Opus divergiram, e T20-11, T21-7 e T22-7, onde concordaram e um critério crítico decide de forma clara. Para cada caso, o operador vê o pedido, as prioridades do cliente e as opções viáveis. Regista a escolha, a restrição decisiva, o compromisso que pesou mais e a informação que lhe faltou. Só depois de a resposta estar gravada vê a recomendação do MAVT, o voto e a justificação do Opus e a medição simulada às +2 h de todas as opções. Uma resposta gravada não se altera, e as respostas seguem a ordem fixa dos casos. Cada sessão fica em `data/processed/stage9-sequence/operator/<id>.jsonl`, fora do Git, com o SHA-256 da versão dos casos e o instante em que cada caso foi mostrado e respondido. O boletim da sessão descarrega-se em CSV. O identificador da sessão é opcional e não deve ser o nome real. Ainda não houve nenhuma sessão com um operador.
+
 ## Reprodução
 
 Na raiz do projeto, com os dados processados de Milão e UdG, executar:

@@ -83,7 +83,7 @@ async function json(url, options) {
 }
 function showPage(page) {
   view = page;
-  for (const item of ["live", "history", "expert"])
+  for (const item of ["live", "history", "expert", "operator"])
     byId(item).hidden = item !== page;
   for (const button of document.querySelectorAll("nav button")) {
     if (button.dataset.page === page)
@@ -91,6 +91,7 @@ function showPage(page) {
     else button.removeAttribute("aria-current");
   }
   if (page === "history") refreshArchive().catch(showError);
+  if (page === "operator") operatorResume().catch(showError);
 }
 function showError(error) {
   byId("notice").textContent = error.message;
@@ -638,6 +639,175 @@ byId("start").onclick = async () => {
   } catch (e) {
     showError(e);
     byId("start").disabled = false;
+  }
+};
+const criteriaNames = {
+  qos_fit: "Folga de latência",
+  resource_cost: "Custo em recursos",
+  isolation: "Isolamento",
+  sla_risk: "Risco de SLA para outros",
+  deployment_time: "Tempo de implementação",
+};
+const priorityNames = { normal: "normal", high: "alta", critical: "crítica" };
+const num = (v, digits = 3) =>
+  typeof v === "number" ? v.toLocaleString("pt-PT", { maximumFractionDigits: digits }) : v;
+let operatorId = localStorage.getItem("operatorSession") || "",
+  operatorCase = null;
+function operatorShow(part) {
+  for (const id of ["operatorStart", "operatorCase", "operatorReveal", "operatorDone"])
+    byId(id).hidden = id !== part;
+}
+function requestSummary(request) {
+  const s = request.requested_service || request.nest || {};
+  const rows = [
+    ["Tipo de pedido", request.kind === "modify" ? "Modificação de um serviço existente" : "Serviço novo"],
+  ];
+  if (request.target_slice_id) rows.push(["Serviço alvo", request.target_slice_id]);
+  if (request.metric)
+    rows.push(["Alteração pedida", request.metric + " · " + request.change_type + " · " + request.value]);
+  rows.push(
+    ["Tipo de slice", s.slice_type],
+    ["Débito por dispositivo (DL / UL)", num(s.dl_throughput_mbps) + " / " + num(s.ul_throughput_mbps) + " Mbps"],
+    ["Latência alvo", num(s.latency_ms) + " ms"],
+    ["Disponibilidade", num(s.availability_pct) + " %"],
+    ["Dispositivos", num(s.max_devices, 0)],
+    ["Área", (s.area || []).length + " células"],
+    ["Janela", s.time_window ? contractTime(s.time_window.start) + " → " + contractTime(s.time_window.end) : "—"],
+    ["Isolamento pedido", s.isolation],
+  );
+  return table(["Campo", "Valor"], rows);
+}
+function prioritiesTable(priorities) {
+  return '<div class="tablewrap"><table><thead><tr><th>Critério</th><th>Importância para o cliente</th></tr></thead><tbody>' +
+    Object.entries(priorities || {})
+      .map(([k, v]) => '<tr><td>' + escapeText(criteriaNames[k] || k) + '</td><td class="' +
+        (v === "critical" ? "critical" : "") + '">' + escapeText(priorityNames[v] || v) + "</td></tr>")
+      .join("") + "</tbody></table></div>";
+}
+function optionsTable(options) {
+  return table(
+    ["Opção", "Ação", "Folga de latência", "PRB adicionais", "Isolamento (2–7)", "Δ risco de outros", "Minutos"],
+    options.map((o) => [o.id, o.kind, num(o.qos_fit), num(o.resource_cost, 1), num(o.isolation, 0),
+      num(o.sla_risk, 4), num(o.deployment_time, 1)]),
+  );
+}
+function drawOperatorCase(shown) {
+  const c = shown.case;
+  operatorCase = c.case;
+  byId("operatorProgress").textContent = "Caso " + shown.position + " de " + shown.total;
+  const choices = c.options.map((o) => o.id).concat(["reject"]);
+  byId("operatorCase").innerHTML =
+    "<h2>Caso " + escapeText(c.case) + "</h2>" +
+    '<p class="hint">Todas as opções cumprem as restrições rígidas. Folga de latência: (alvo − p90 previsto) / alvo. ' +
+    "Isolamento: 2 shared inquilino, 3 shared próprio, 4 logical inquilino, 5 logical próprio, 6 dedicated inquilino, 7 dedicated próprio. " +
+    "A1 reutiliza, A2 ajusta, A3 cria; numa modificação, ajustar, migrar ou criar.</p>" +
+    "<h3>Pedido</h3>" + requestSummary(c.request) +
+    "<h3>Prioridades do cliente</h3>" + prioritiesTable(c.request.priorities) +
+    "<h3>Opções viáveis</h3>" + (c.options.length ? optionsTable(c.options) : empty("Nenhuma opção viável.")) +
+    '<h3>A tua decisão</h3><div class="choices">' +
+    choices.map((id) => '<label><input type="radio" name="operatorChoice" value="' + escapeText(id) + '" />' +
+      escapeText(id === "reject" ? "Recusar o pedido" : id) + "</label>").join("") +
+    "</div>" +
+    '<label class="field">Restrição ou critério que decidiu a escolha<textarea id="opConstraint" maxlength="2000"></textarea></label>' +
+    '<label class="field">Compromisso que pesou mais (o que ganhas e o que perdes)<textarea id="opTradeoff" maxlength="2000"></textarea></label>' +
+    '<label class="field">Informação que te faltou para decidir (deixa vazio se nenhuma)<textarea id="opMissing" maxlength="2000"></textarea></label>' +
+    '<button id="operatorSubmit" class="primary">Gravar e ver a recomendação</button>';
+  byId("operatorSubmit").onclick = () => operatorSubmit().catch(showError);
+  operatorShow("operatorCase");
+}
+function revealHtml(answer, reveal) {
+  const firsts = reveal.mavt_firsts || [];
+  const pairedRows = Object.entries(reveal.paired).map(([action, r]) => [
+    action === "reject" ? "Recusar" : action,
+    r.target_p90 === null ? "—" : num(r.target_p90, 2),
+    r.target_violation === null ? "—" : r.target_violation ? "Viola" : "Cumpre",
+    r.other_violations + " / " + r.other_services,
+  ]);
+  return "<h2>Caso " + escapeText(reveal.case) + " · recomendação</h2>" +
+    metrics([
+      [answer.choice, "A tua escolha"],
+      [firsts.join(" ou "), "MAVT"],
+      [reveal.opus ? reveal.opus.choice : "—", "Revisor de IA (Opus)"],
+    ]) +
+    (firsts.includes(answer.choice) ? '<p class="ok">Coincide com o MAVT.</p>' : '<p class="warn">Diverge do MAVT.</p>') +
+    (reveal.opus ? "<h3>Justificação do revisor de IA</h3><p>" + escapeText(reveal.opus.reason) + "</p>" +
+      (reveal.opus.missing_preference ? "<p class=\"hint\">Preferência em falta indicada: " + escapeText(reveal.opus.missing_preference) + "</p>" : "") : "") +
+    "<h3>Medição simulada às +2 h (mesmo estado e sorteios)</h3>" +
+    table(["Ação", "p90 do serviço (ms)", "SLA do serviço", "Violações / outros serviços"], pairedRows);
+}
+async function operatorResume() {
+  if (!operatorId) {
+    byId("operatorProgress").textContent = "";
+    byId("operatorResume").textContent = "";
+    return operatorShow("operatorStart");
+  }
+  let state;
+  try {
+    state = await json("/api/operator/" + operatorId);
+  } catch (e) {
+    localStorage.removeItem("operatorSession");
+    operatorId = "";
+    return operatorResume();
+  }
+  if (!state.next) return drawOperatorDone(state);
+  const { shown } = await json("/api/operator/" + operatorId + "/next");
+  drawOperatorCase(shown);
+}
+async function operatorSubmit() {
+  const picked = document.querySelector('input[name="operatorChoice"]:checked');
+  if (!picked) throw Error("Escolhe uma opção ou a recusa.");
+  const answer = {
+    case: operatorCase,
+    choice: picked.value,
+    decisive_constraint: byId("opConstraint").value,
+    tradeoff: byId("opTradeoff").value,
+    missing_info: byId("opMissing").value,
+  };
+  byId("operatorSubmit").disabled = true;
+  try {
+    const { reveal } = await json("/api/operator/" + operatorId + "/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(answer),
+    });
+    byId("notice").textContent = "";
+    byId("operatorReveal").innerHTML = revealHtml(answer, reveal) +
+      '<button id="operatorNext" class="primary">Continuar</button>';
+    byId("operatorNext").onclick = () => operatorResume().catch(showError);
+    operatorShow("operatorReveal");
+  } finally {
+    if (byId("operatorSubmit")) byId("operatorSubmit").disabled = false;
+  }
+}
+function drawOperatorDone(state) {
+  byId("operatorProgress").textContent = "Concluída";
+  const rows = state.answered.map(({ answer, reveal }) => [
+    answer.case, answer.choice, reveal.mavt_firsts.join(" ou "), reveal.opus ? reveal.opus.choice : "—",
+    reveal.mavt_firsts.includes(answer.choice) ? "sim" : "não", answer.missing_info || "—",
+  ]);
+  byId("operatorDone").innerHTML = "<h2>Sessão concluída</h2>" +
+    table(["Caso", "Tua escolha", "MAVT", "Opus", "Coincide com MAVT", "Informação em falta"], rows) +
+    '<p><a href="/api/operator/' + escapeText(state.id) + '.csv" download="sessao-operador.csv">Descarregar o boletim desta sessão</a></p>' +
+    '<button id="operatorNew">Nova sessão</button>';
+  byId("operatorNew").onclick = () => {
+    localStorage.removeItem("operatorSession");
+    operatorId = "";
+    operatorResume().catch(showError);
+  };
+  operatorShow("operatorDone");
+}
+byId("operatorBegin").onclick = async () => {
+  try {
+    const started = await json("/api/operator/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alias: byId("operatorAlias").value }),
+    });
+    operatorId = started.id;
+    localStorage.setItem("operatorSession", operatorId);
+    await operatorResume();
+  } catch (e) {
+    showError(e);
   }
 };
 document
