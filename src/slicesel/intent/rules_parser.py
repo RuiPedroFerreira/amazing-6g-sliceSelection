@@ -94,10 +94,6 @@ def new_request(original, text):
         fields["availability_pct"] = number(avail[1] or avail[2])
     if priority := re.search(r"\bpriority\s*([1-5])\b", text):
         fields["priority"] = int(priority[1])
-    for level in ("dedicated", "logical", "shared"):
-        if re.search(rf"\b{level}\b", text):
-            fields["isolation"] = level
-            break
     dates = re.findall(r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)?", original)
     if dates:
         if len(dates) > 2:

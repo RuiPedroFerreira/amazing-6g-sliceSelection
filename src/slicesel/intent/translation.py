@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from slicesel.intent.request import ChangeType, IntentRequest, Metric, Priorities
 from slicesel.nest.schema import PartialNEST, TimeWindow
 from slicesel.nest.templates import complete_nest
-from slicesel.twin.zones import resolve_area, scenario_area
+from slicesel.twin.zones import load_zones, resolve_area, scenario_area
 
 
 class Extraction(BaseModel):
@@ -120,6 +120,20 @@ def conversation(text: str | Sequence[str]) -> str:
     return "\n".join(turns)
 
 
+def stated_isolation(text):
+    """Ground explicit isolation levels, including simple exclusions."""
+    positive, excluded = set(), set()
+    for clause in re.split(r"[;,.!?\n]|\bbut\b", text.lower()):
+        for level in re.finditer(r"\b(shared|logical|dedicated)\b", clause):
+            before, after = clause[:level.start()], clause[level.end():]
+            negated = (re.search(r"\b(?:not|no|never|avoid|without)(?:\s+(?:use|using|require|need|a|the))*\s*$", before)
+                       or re.match(r"(?:\s+isolation)?\s+(?:is\s+)?(?:not (?:allowed|required)|forbidden)", after))
+            (excluded if negated else positive).add(level.group())
+    if excluded & positive or len(positive) > 1 or (excluded and not positive):
+        raise ValueError("Clarify which isolation level the service requires.")
+    return next(iter(positive), None)
+
+
 def finish(draft: New | Modify, text: str, now: datetime) -> IntentRequest:
     if isinstance(draft, Modify):
         if re.search(r"\bby\s+\d+(?:[.,]\d+)?\s*[kmg](?:bps|bit/s)\b", text, re.I):
@@ -135,14 +149,20 @@ def finish(draft: New | Modify, text: str, now: datetime) -> IntentRequest:
             fields["target_slice_id"] = literal.group()
         else:
             fields["target_slice_id"] = service
-        if cell is not None:
-            fields["target_cell_id"] = cell
+        fields["target_cell_id"] = cell
         return IntentRequest.model_validate(fields)
     fields = draft.nest.model_dump(exclude_none=True)
+    if level := stated_isolation(text):
+        fields["isolation"] = level
     area = resolve_area(text)
     fields.pop("area", None)
     if explicit := area_ids(text):
         fields["area"] = explicit
+        if not area.assumed:
+            aliases = (re.escape(alias) for zone in load_zones() for alias in zone.synonyms)
+            additional_area = rf"\b(?:and|plus)\s+(?:the\s+)?(?:cells?|{'|'.join(aliases)})\b"
+            if re.search(additional_area, text, re.I):
+                fields["area"] = sorted(set(explicit).union(area.cells))
     elif not area.assumed:
         fields["area"] = area.cells
     partial = PartialNEST.model_validate(fields)

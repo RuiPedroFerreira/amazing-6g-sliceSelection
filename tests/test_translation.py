@@ -388,3 +388,27 @@ def test_auto_prefers_model_reextraction_over_rules(monkeypatch):
     request, engine = ollama_translator.translate_with_fallback(text, now=NOW)
     assert engine == "ollama" and len(calls) == 3
     assert request.nest.max_devices == 16 and request.nest.ul_throughput_mbps == 12
+
+
+def test_grounding_multizone_and_negated_isolation():
+    from slicesel.intent.translation import New, finish
+    from slicesel.nest.schema import PartialNEST
+
+    text = "Provide eMBB in downtown and the university campus. Shared isolation is enough; do not use dedicated isolation."
+    area = set(resolve_area("downtown").cells) | set(resolve_area("campus").cells)
+    draft = New(kind="new", nest=PartialNEST(slice_type="eMBB", isolation="dedicated", area=[1]))
+    for req in (rules(text), finish(draft, text, NOW)):
+        assert len(req.nest.area) == 34 and set(req.nest.area) == area
+        assert req.nest.isolation == "shared"
+    assert resolve_area("industrial park").zone == "industrial_zone"
+    for text in ("Provide eMBB in downtown or the campus.", "Provide eMBB without dedicated isolation."):
+        with pytest.raises(ValueError, match="Clarify"):
+            rules(text)
+
+
+def test_model_cannot_supply_an_unmentioned_target_cell():
+    from slicesel.intent.translation import Modify, finish
+
+    draft = Modify(kind="modify", target_slice_id="A", target_cell_id=77, metric="latency_ms",
+                   change_type="set_absolute", value=20)
+    assert finish(draft, "Set latency on slice A to 20 ms.", NOW).target_cell_id is None

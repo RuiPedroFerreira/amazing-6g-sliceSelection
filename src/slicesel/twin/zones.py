@@ -76,25 +76,26 @@ def scenario_area() -> tuple[int, ...]:
     return tuple(sorted({c for zone in load_zones() for c in zone.cells}))
 
 
-def _mentions(text: str, phrase: str) -> int | None:
-    match = re.search(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", text)
-    return match.start() if match else None
-
-
 def resolve_area(text: str) -> ResolvedArea:
-    """Primeira zona mencionada no texto; sem zona, a área do cenário (assumida).
-
-    "city-wide" pede explicitamente a área toda, por isso não é assumida.
-    """
+    """Resolve named coverage, giving longer overlapping aliases precedence."""
     lowered = text.lower()
-    hits = []
-    for zone in load_zones():
-        for phrase in zone.synonyms:
-            if (pos := _mentions(lowered, phrase)) is not None:
-                # a frase mais longa ganha no mesmo sítio ("city park" vs "park")
-                hits.append((pos, -len(phrase), zone))
-    if hits:
-        zone = min(hits, key=lambda h: (h[0], h[1]))[2]
-        return ResolvedArea(cells=zone.cells, zone=zone.name, assumed=False)
-    explicit = any(_mentions(lowered, p) is not None for p in _config()["scenario_area_synonyms"])
-    return ResolvedArea(cells=scenario_area(), zone=None, assumed=not explicit)
+    aliases = {phrase: zone for zone in load_zones() for phrase in zone.synonyms}
+    phrases = sorted((*aliases, *_config()["scenario_area_synonyms"]), key=len, reverse=True)
+    pattern = r"(?<![\w-])(?:" + "|".join(map(re.escape, phrases)) + r")(?![\w-])"
+    zones = {}
+    citywide = False
+    last_end = 0
+    for hit in re.finditer(pattern, lowered):
+        context = lowered[last_end:hit.start()]
+        if re.search(r"\b(?:not|except|excluding|outside|instead of|or|without)\s+(?:(?:in|at|around|the)\s+)*$", context):
+            raise ValueError("Clarify which areas must be included in the service coverage.")
+        zone = aliases.get(hit.group())
+        if zone is None:
+            citywide = True
+        else:
+            zones[zone.name] = zone
+        last_end = hit.end()
+    if citywide or not zones:
+        return ResolvedArea(scenario_area(), None, not citywide)
+    cells = tuple(sorted({c for zone in zones.values() for c in zone.cells}))
+    return ResolvedArea(cells, next(iter(zones)) if len(zones) == 1 else None, False)

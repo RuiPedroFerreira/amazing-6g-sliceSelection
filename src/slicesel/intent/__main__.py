@@ -9,8 +9,8 @@ from slicesel.intent import anthropic_translator, ollama_translator, rules_parse
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", choices=("rules", "ollama", "auto", "api", "api-auto"), default="auto",
-                        help="auto runs locally; api and api-auto send the request to the reference API model")
+    parser.add_argument("--engine", choices=("rules", "ollama", "auto", "api", "api-auto"), default="api",
+                        help="api (default) uses Sonnet; api-auto falls back to rules; auto explicitly selects the local model")
     parser.add_argument("--at", help="request time as an ISO 8601 timestamp with a time zone")
     args = parser.parse_args()
     text = sys.stdin.read()
