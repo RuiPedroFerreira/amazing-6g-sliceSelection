@@ -57,3 +57,33 @@ def test_expired_service_releases_its_reservation_at_end(study):
     network.profile = lambda typ, area: pd.Series([1.0, 1.0], index=[now, later])
     assert network.snapshot(base, now, now).service_names == {"expired"}
     assert not network.snapshot(base, later, later).slices
+
+
+def test_reviewed_trajectories_keep_valid_durations_and_explicit_rejections(study):
+    from datetime import datetime
+
+    rows = json.loads((study.ROOT / "reports" / "etapa9-sequence.json").read_text())
+    for row in rows:
+        if row["reason"] == "absent target":
+            assert row["admission_error"] and not row["feasible"]
+        if row["accepted"]:
+            time = row["preview"]["camara"]["body"]["serviceTime"]
+            assert datetime.fromisoformat(time["startDate"]) >= datetime.fromisoformat(row["time"])
+            assert "endDate" not in time or datetime.fromisoformat(time["endDate"]) > datetime.fromisoformat(time["startDate"])
+        if row["policy"] == "create":
+            assert row["accepted"] == any(a in ("A3", "criar") for a in row["feasible"])
+
+
+def test_unknown_cell_is_rejected_before_profile_lookup(study):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from slicesel.intent.request import IntentRequest
+    from slicesel.nest.schema import PartialNEST
+    from slicesel.nest.templates import complete_nest
+    from slicesel.twin.inventory import TwinState
+
+    nest = complete_nest(PartialNEST(slice_type="eMBB", area=[2], time_window={"start": study.TEST}))
+    state = TwinState(time=study.TEST, slices=(), cells=(1,), background={1: 0.0})
+    network = SimpleNamespace(twin=study.AnalyticTwin(Mock(spec=study.TransportShape)))
+    assessment = study.assess(network, state, IntentRequest(kind="new", nest=nest), "new", study.SETTINGS)
+    assert assessment.alternatives.invalid_request and "fora do inventário" in assessment.alternatives.error

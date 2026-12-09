@@ -147,19 +147,10 @@ def arrival(base, step, *, independent=False):
 def assess(network, state, req, name, settings):
     kw = dict(settings=settings, counterproposal=False)
     if req.kind == "new":
-        return constraints.assess_new(
-            req.nest,
-            state,
-            network.twin,
-            request_id=name,
-            profile=network.profile(req.nest.slice_type, req.nest.area).at[
-                state.time - LAG
-            ],
-            **kw,
-        )
-    if req.target_slice_id in state.service_names:
-        return constraints.assess_modification(req, state, network.twin, **kw)
-    return None
+        if set(req.nest.area).issubset(state.cells):
+            kw["profile"] = network.profile(req.nest.slice_type, req.nest.area).at[state.time - LAG]
+        return constraints.assess_new(req.nest, state, network.twin, request_id=name, **kw)
+    return constraints.assess_modification(req, state, network.twin, **kw)
 
 
 def view(req, assessment, *, blind):
@@ -167,7 +158,8 @@ def view(req, assessment, *, blind):
     request = req.model_dump(
         mode="json", exclude_none=True, exclude={"assumed", "nest"}
     )
-    request["requested_service"] = nest.model_dump(mode="json", exclude={"assumed"})
+    if nest is not None:
+        request["requested_service"] = nest.model_dump(mode="json", exclude={"assumed"})
     options = []
     for alt in sorted(assessment.alternatives.alternatives, key=lambda a: a.alt_id):
         if blind and alt.alt_id not in assessment.feasible:
@@ -386,7 +378,9 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
     )
     network = Network(seed)
     settings = replace(
-        SETTINGS, deployment_min={**SETTINGS.deployment_min, Kind.CREATE: minutes}
+        SETTINGS,
+        merge_equivalent=policy in ("mavt", "entropy"),
+        deployment_min={**SETTINGS.deployment_min, Kind.CREATE: minutes},
     )
     state = network.base
     hidden = HiddenParams.draw(state.cells, seed)
@@ -400,9 +394,12 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
         state = network.snapshot(state, time, time - LAG)
         target = req.target_slice_id or name
         nest = req.nest
-        if nest is None and target in state.service_names:
-            host, tenant = state.locate_service(target)
-            nest = (tenant or host).nest
+        if nest is None:
+            try:
+                host, tenant = state.locate_service(target)
+                nest = (tenant or host).nest
+            except KeyError:
+                pass
         context = dict(
             kind=req.kind.value,
             target=target,
@@ -410,7 +407,7 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
             cells=len(nest.area) if nest else None,
             devices=nest.max_devices if nest else None,
             load=float(np.mean([state.background[c] for c in nest.area]))
-            if nest
+            if nest and set(nest.area).issubset(state.cells)
             else None,
         )
         monitor_event(
@@ -424,53 +421,41 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
         a = assess(network, state, req, name, settings)
         r = (
             rank(a, network.twin, req.priorities)
-            if a and policy in ("mavt", "entropy")
+            if policy in ("mavt", "entropy")
             else None
         )
         chosen = choose(policy, req, a, r, cache, live)
-        alt = (
-            next(
-                (
-                    x
-                    for x in a.alternatives.alternatives
-                    if x.alt_id == chosen and chosen in a.feasible
-                ),
-                None,
-            )
-            if a
-            else None
+        alt = next(
+            (x for x in a.alternatives.alternatives if x.alt_id == chosen and chosen in a.feasible), None
         )
         spearman = None
         if r:
             x, y = r.reference["topsis"].scores, -r.reference["vikor"].scores
             if np.ptp(x) > 1e-9 and np.ptp(y) > 1e-9:
                 spearman = float(spearmanr(x, y).statistic)
-        reason = (
-            "accepted"
-            if alt
-            else (
-                "absent target"
-                if a is None
-                else "infeasible choice"
-                if chosen != "reject"
-                else "declined or no eligible action"
-            )
-        )
+        if alt:
+            reason = "accepted"
+        elif a.alternatives.request_nest is None:
+            reason = "absent target"
+        elif chosen != "reject":
+            reason = "infeasible choice"
+        elif not a.feasible:
+            reason = "no feasible action"
+        else:
+            reason = "policy declined"
         details = dict(
-            feasible=list(a.feasible) if a else [],
+            feasible=list(a.feasible),
             choice=chosen,
             accepted=bool(alt),
             reason=reason,
-            criteria=a.criteria if a else {},
+            criteria=a.criteria,
             ranking=ranking_trace(r, policy),
-            admission_error=a.alternatives.error if a else None,
-            skipped={x.alt_id: x.reason for x in a.alternatives.not_generated}
-            if a
-            else {},
-            saturated=list(a.saturated) if a else [],
-            target_ms=a.alternatives.request_nest.latency_ms if a else None,
+            admission_error=a.alternatives.error,
+            skipped={x.alt_id: x.reason for x in a.alternatives.not_generated},
+            saturated=list(a.saturated),
+            target_ms=a.alternatives.request_nest.latency_ms if a.alternatives.request_nest else None,
             preview=actuation_preview(alt) if alt else None,
-            eliminated=a.eliminated if a else {},
+            eliminated=a.eliminated,
         )
         monitor_event(
             events,

@@ -201,7 +201,7 @@
           4290
         ],
         "time_window": {
-          "start": "2013-11-04T23:50:00+01:00",
+          "start": "2013-11-08T12:00:00+01:00",
           "end": null
         },
         "isolation": "logical",
@@ -409,7 +409,7 @@
           6160
         ],
         "time_window": {
-          "start": "2013-11-04T23:50:00+01:00",
+          "start": "2013-11-09T06:00:00+01:00",
           "end": null
         },
         "isolation": "shared",
@@ -721,7 +721,7 @@
           6160
         ],
         "time_window": {
-          "start": "2013-11-04T23:50:00+01:00",
+          "start": "2013-11-08T12:00:00+01:00",
           "end": null
         },
         "isolation": "shared",
@@ -843,7 +843,7 @@
           7824
         ],
         "time_window": {
-          "start": "2013-11-04T23:50:00+01:00",
+          "start": "2013-11-09T06:00:00+01:00",
           "end": null
         },
         "isolation": "shared",
@@ -1227,7 +1227,7 @@
           4290
         ],
         "time_window": {
-          "start": "2013-11-04T23:50:00+01:00",
+          "start": "2013-11-08T12:00:00+01:00",
           "end": null
         },
         "isolation": "logical",
@@ -1436,7 +1436,7 @@
           6266
         ],
         "time_window": {
-          "start": "2013-11-04T23:50:00+01:00",
+          "start": "2013-11-09T06:00:00+01:00",
           "end": null
         },
         "isolation": "logical",

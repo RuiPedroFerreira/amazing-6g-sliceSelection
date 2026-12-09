@@ -11,3 +11,7 @@ Compare reference weighted MAVT with its existing 50/50 entropy weighting. Calcu
 Expert assessment uses 24 separate cases from inventories 17–19, eight per inventory. Produce stand-alone cases from initial inventories, show the raw feasible options, request and priorities and allow rejection. Hide policy recommendations, transformed values, weights, and simulator outcomes. Order options independently of ranking. Collect a single action per case before revealing the MAVT first sets. Report exact agreement, membership in tied first sets and agreement on cases with two or more viable options. The first reviewer is an AI technical reviewer involved in the study, as requested. Independent human replication remains available with the same blank cases.
 
 The three networks and one traffic week support descriptive comparisons. No tuning on evaluation results.
+
+## Post-review implementation amendment
+
+The repeat uses the same arrivals and seeds. Admission checks every tenant's remaining contract and the peak throughput of one device per cell and radio partition. A modification uses the remaining service window at decision time. Action-specific policies see each operation with its deployment time. MAVT and entropy retain the fastest operation for equivalent physical states. Keep the original expert ballot and report results separately for identical cases and cases with corrected windows.

@@ -97,7 +97,8 @@ function formatDecision(row) {
   if (row.reason === "absent target") return "Recusado · alvo ausente";
   if (row.reason === "infeasible choice")
     return "Escolha inviável · " + row.choice;
-  return "Recusado";
+  if (!row.feasible?.length) return "Recusado · sem ação viável";
+  return "Recusado pela política";
 }
 function eventTable(events) {
   const visible = events
@@ -360,6 +361,7 @@ function decisionDetail(row) {
         (req.deadline ? " · Prazo " + req.deadline : ""),
     ) +
     "</p>";
+  html += '<p class="hint">Pedido estruturado do simulador · sem tradução de linguagem natural.</p>';
   if (!row.choice) return html + empty("Em avaliação.");
   const scores = row.ranking?.scores || {},
     ids = Object.keys(row.criteria || {});
@@ -369,7 +371,7 @@ function decisionDetail(row) {
       : row.policy === "sonnet"
         ? "Escolha devolvida pelo Sonnet: " +
           row.choice +
-          ". A admissão verifica a ação proposta."
+          (ids.length ? ". A admissão verifica a ação proposta." : ". Nenhuma ação disponível cumpre os requisitos.")
         : !ids.length
           ? "A admissão eliminou as opções disponíveis."
           : row.policy === "rules"

@@ -1,24 +1,26 @@
 # Etapa 9 · Decisões sequenciais de seleção de slices
 
-O MAVT e a política por regras aceitaram 28 dos 36 pedidos, criaram nove instâncias e registaram 21 violações em 398 observações de serviço. Escolheram ações diferentes num pedido. Nesta experiência, as métricas acumuladas não distinguem as duas políticas. Sonnet 5.5 aceitou 27 pedidos e criou dez instâncias.
+O MAVT e a política por regras aceitaram 28 dos 36 pedidos, criaram nove instâncias e registaram 21 violações em 398 observações de serviço. Escolheram ações diferentes num pedido. Nesta experiência, as métricas acumuladas não distinguem as duas políticas. Sonnet 5.5 aceitou 28 pedidos e criou dez instâncias.
 
 ## Comparação principal
 
 | Política | Aceites / oferecidos | Slices criados | Reconfigurações | Violações / observações | Taxa observada |
 |---|---:|---:|---:|---:|---:|
 | MAVT | 28 / 36 | 9 | 11 | 21 / 398 | 5,28% |
-| Criar sempre | 17 / 36 | 17 | 0 | 20 / 398 | 5,03% |
+| Criar sempre | 22 / 36 | 22 | 5 | 20 / 398 | 5,03% |
 | Reutilizar sempre | 10 / 36 | 0 | 2 | 18 / 365 | 4,93% |
 | Regras | 28 / 36 | 9 | 11 | 21 / 398 | 5,28% |
-| Sonnet 5.5 pela API | 27 / 36 | 10 | 11 | 21 / 398 | 5,28% |
+| Sonnet 5.5 pela API | 28 / 36 | 10 | 12 | 21 / 398 | 5,28% |
 
 Foram oferecidos os mesmos 24 pedidos novos e 12 modificações em três inventários (seeds 14–16). Cada política começa com o mesmo estado por seed. A ação aceite instala ou modifica o serviço e condiciona as escolhas seguintes. As janelas são fechadas à esquerda e abertas à direita. Uma modificação de um serviço ausente conta como rejeição. A1 reutiliza, A2 ajusta e A3 cria. As regras escolhem a primeira classe viável na ordem A1, A2, A3. «Criar sempre» e «reutilizar sempre» rejeitam quando a classe exigida está indisponível. Instanciar um novo slice e reconfigurar um serviço são contagens distintas.
+
+Na repetição após a revisão, as 36 chegadas coincidiram com as originais. A política «criar sempre» passou de 17 para 22 aceitações porque cinco recriações, antes fundidas com o ajuste mais rápido, cabiam no prazo. O MAVT continua a fundir estados físicos equivalentes. As políticas que distinguem ações recebem cada operação com o respetivo tempo de implantação.
 
 A avaliação abrange sexta-feira a domingo da mesma semana de Milão. Os perfis usam a calibração de segunda-feira e dez minutos de atraso na decisão. As chegadas estão separadas por seis horas. Duas horas após cada chegada mede-se o SLA de todos os serviços ativos, incluindo os iniciais. Todas as implantações simuladas terminam antes dessa medição. O denominador depende dos serviços que a política manteve ativos. Aceitar menos tráfego pode baixar o número de violações. Os sorteios de atividade e transporte são emparelhados por inventário, passo, serviço estável e, para o transporte, célula. Estes resultados descrevem três trajetórias por política e uma medição discreta por chegada. A comparação exige considerar simultaneamente a aceitação e as violações.
 
 O MAVT aceitou 17/24 criações de serviço e 11/12 modificações. Nas seeds 14, 15 e 16, aceitou respetivamente 9, 11 e 8 pedidos, com 7/105, 11/168 e 3/125 violações. Em oito pedidos a trajetória MAVT teve zero opções viáveis, incluindo um alvo ausente. Em dezasseis houve uma só opção e em doze houve escolha entre alternativas.
 
-O Sonnet recebeu o pedido, prioridades, descrições de anfitriões, capacidade livre DL/UL e opções geradas. A admissão foi verificada após a escolha. Em 35 chamadas com esforço médio, seis escolhas falharam na admissão e duas respostas recusaram o pedido. Um pedido adicional tinha o alvo ausente e dispensou a chamada. A API devolveu apenas o identificador da decisão. Um motivo de rejeição apresentado no monitor provém das verificações do simulador. A experiência usa pedidos estruturados para isolar a escolha da política. [Pedidos e respostas da API](etapa9-sonnet.json)
+O Sonnet recebeu o pedido, prioridades, descrições de anfitriões, capacidade livre DL/UL e opções geradas. A admissão foi verificada após a escolha. Das 35 decisões da API com esforço médio, 20 exigiram nova chamada e 15 reproduziram uma resposta arquivada para o mesmo conteúdo. Em cinco pedidos, o Sonnet escolheu uma ação inviável. Nos restantes dois devolveu uma recusa. Nenhum destes sete pedidos tinha uma ação viável. Um pedido adicional tinha o alvo ausente e dispensou a chamada. A API devolveu apenas o identificador da decisão. Um motivo de rejeição apresentado no monitor provém das verificações do simulador. A experiência usa pedidos estruturados para isolar a escolha da política. [Pedidos e respostas da API](etapa9-sonnet.json)
 
 ## Sensibilidades
 
@@ -38,7 +40,7 @@ Cada alteração de tempo A3 repetiu a trajetória MAVT completa. Com 4,4 / 9 / 
 
 ## Revisão técnica dos casos reservados
 
-Em 24 casos dos inventários 17–19, o revisor de IA registou a decisão e a justificação antes de consultar as escolhas MAVT. A concordância exata foi **22/24**. Entre os 14 casos com duas ou mais opções, foi **12/14**. Em seis casos não havia alternativa viável e em quatro havia uma única opção. A inclusão no conjunto dos primeiros do MAVT deu a mesma contagem da concordância exata. O revisor participou no desenho da experiência. Uma avaliação humana independente continua por realizar.
+Em 24 casos dos inventários 17–19, o revisor de IA registou a decisão e a justificação antes de consultar as escolhas MAVT. O boletim original obteve **22/24**. Na revisão, 18 casos permaneceram idênticos e tiveram **17/18** de concordância. Nos seis pedidos de modificação mudou apenas o início da janela apresentada. As opções, os valores dos critérios e os prazos coincidiram. A aplicação dos votos originais a esses seis casos deu **5/6**, mantendo o total de **22/24**. Estes seis votos foram recolhidos sobre a versão anterior do pedido. Entre os 14 casos com duas ou mais opções, foi **12/14**. Em seis casos não havia alternativa viável e em quatro havia uma única opção. A inclusão no conjunto dos primeiros do MAVT deu a mesma contagem da concordância exata. O revisor participou no desenho da experiência. Uma avaliação humana independente continua por realizar.
 
 - **E17-3.** A IA manteve o URLLC no slice lógico próprio, dando prioridade ao isolamento e à margem de atraso. O MAVT escolheu migrar para s04, libertando cerca de 435 PRB.
 - **E17-8.** A IA preferiu o isolamento adicional de um slice próprio. O MAVT preferiu reutilizar s11, com implementação imediata. As duas opções tinham o mesmo custo incremental e o mesmo risco previsto na precisão apresentada.
