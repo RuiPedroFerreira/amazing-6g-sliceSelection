@@ -412,3 +412,30 @@ def test_model_cannot_supply_an_unmentioned_target_cell():
     draft = Modify(kind="modify", target_slice_id="A", target_cell_id=77, metric="latency_ms",
                    change_type="set_absolute", value=20)
     assert finish(draft, "Set latency on slice A to 20 ms.", NOW).target_cell_id is None
+
+
+@pytest.mark.parametrize("text,area", [
+    ("Provide eMBB in cell 5060 and cell 5061 for 20 devices.", {5060, 5061}),
+    ("Provide eMBB in cell 5060 and cell 5061 at the stadium.", {5060, 5061}),
+    ("Provide city-wide eMBB except cell 5060.", set(scenario_area()) - {5060}),
+    ("Provide eMBB downtown except for cells 5060 and 5061.", set(resolve_area("downtown").cells) - {5060, 5061}),
+    ("Provide city-wide eMBB excluding the campus.", set(scenario_area()) - set(resolve_area("campus").cells)),
+])
+def test_shared_extraction_grounds_coverage(text, area):
+    draft = DRAFT.validate_python({"kind": "new", "nest": {"slice_type": "eMBB", "area": [5060]}})
+    for request in rules(text), finish(draft, text, NOW):
+        assert set(request.nest.area) == area
+
+
+@pytest.mark.parametrize("location", ["except cell 5060", "in cell 5060 or cell 5061", "in cells 5060–5062",
+                                      "in cell 5060 except cell 5060"])
+def test_uncertain_or_empty_coverage_needs_clarification(location):
+    with pytest.raises(ValueError, match="Clarify"):
+        rules("Provide eMBB " + location)
+
+
+def test_explicit_mandatory_start():
+    assert rules("Provide eMBB. It must start at 2026-01-01T10:00:00Z.").nest.time_window.start_required
+    assert rules("Provide eMBB. It must start now.").nest.time_window.start == NOW
+    with pytest.raises(ValueError, match="Clarify"):
+        rules("Provide eMBB. It must start at the agreed time.")

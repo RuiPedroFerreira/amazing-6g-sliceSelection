@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from slicesel.intent.request import ChangeType, IntentRequest, Metric, Priorities
 from slicesel.nest.schema import PartialNEST, TimeWindow
 from slicesel.nest.templates import complete_nest
-from slicesel.twin.zones import load_zones, resolve_area, scenario_area
+from slicesel.twin.zones import ResolvedArea, load_zones, resolve_area, scenario_area
 
 
 class Extraction(BaseModel):
@@ -95,22 +95,64 @@ def explicit_scope(text):
 
 def area_ids(text):
     """Literal cell list after "cell(s)"; None if the text names no cell."""
-    if (head := re.search(r"\bcells?\s+(?:ids?\s*)?(?=\d)", text, re.I)) is None:
-        return None
-    cells, pos, after_and = [], head.end(), False
-    while item := CELL_LIST_ITEM.match(text, pos):
-        separator, number = (item.group(1) or "").lower(), item.group(2)
-        joined_by_and = separator.endswith("and")
-        if cells and (not separator or (after_and and not joined_by_and)):
-            break
-        if "." in number or (cells and _is_quantity(text, item.end())):
-            break
-        cells.append(int(number))
-        after_and = after_and or joined_by_and
-        pos = item.end()
-    if not cells:
-        raise ValueError("Clarify which cells the service should cover.")
-    return cells
+    result = []
+    for head in re.finditer(r"\bcells?\s+(?:ids?\s*)?(?=\d)", text, re.I):
+        cells, pos, after_and = [], head.end(), False
+        while item := CELL_LIST_ITEM.match(text, pos):
+            separator, number = (item.group(1) or "").lower(), item.group(2)
+            joined_by_and = separator.endswith("and")
+            if cells and (not separator or (after_and and not joined_by_and)):
+                break
+            if "." in number or (cells and _is_quantity(text, item.end())):
+                break
+            cells.append(int(number))
+            after_and = after_and or joined_by_and
+            pos = item.end()
+        if not cells or re.match(r"\s*(?:[-–]|(?:to|through|or)\s+(?:cells?\s+)?\d)", text[pos:], re.I):
+            raise ValueError("Clarify which cells the service should cover.")
+        result.extend(cells)
+    return list(dict.fromkeys(result)) or None
+
+
+def _included_area(text):
+    named = resolve_area(text)
+    explicit = area_ids(text)
+    if explicit is None:
+        return named
+    if not named.assumed:
+        aliases = "|".join(re.escape(alias) for zone in load_zones() for alias in zone.synonyms)
+        join = r"\s*,?\s*(?:and|plus)\s+(?:the\s+)?"
+        if re.search(rf"(?:\d{join}(?:{aliases})\b|\b(?:{aliases}){join}cells?\b)", text, re.I):
+            return ResolvedArea(tuple(sorted(set(explicit).union(named.cells))), None, False)
+    return ResolvedArea(tuple(explicit), None, False)
+
+
+def requested_area(text):
+    """Subtract explicit exclusions from the stated coverage before filling defaults."""
+    aliases = [alias for zone in load_zones() for alias in zone.synonyms]
+    place = r"(?:cells?\b|" + "|".join(map(re.escape, aliases)) + r")"
+    qualifier = r"(?:\s+(?:for|in|at|around|the))*\s+"
+    if re.search(r"\bor" + qualifier + place, text, re.I):
+        raise ValueError("Clarify which areas must be included in the service coverage.")
+    parts = re.split(r"\b(?:except|excluding|outside|without|not|instead of)" + qualifier + "(?=" + place + ")",
+                     text, flags=re.I)
+    base = _included_area(parts[0])
+    if len(parts) == 1:
+        return base
+    if base.assumed:
+        raise ValueError("Clarify the coverage to use before excluding cells or zones.")
+    excluded = set()
+    for part in parts[1:]:
+        if re.search(r"\b(?:but|also|include|including|add)\b[^.!?;]*?\b" + place, part, re.I):
+            raise ValueError("Clarify which areas to include after the exclusion.")
+        exclusion = _included_area(part)
+        if exclusion.assumed:
+            raise ValueError("Clarify which cells or zones to exclude.")
+        excluded.update(exclusion.cells)
+    remaining = tuple(c for c in base.cells if c not in excluded)
+    if not remaining:
+        raise ValueError("Clarify the coverage: the exclusions remove the entire area.")
+    return ResolvedArea(remaining, None, False)
 
 
 def conversation(text: str | Sequence[str]) -> str:
@@ -154,17 +196,19 @@ def finish(draft: New | Modify, text: str, now: datetime) -> IntentRequest:
     fields = draft.nest.model_dump(exclude_none=True)
     if level := stated_isolation(text):
         fields["isolation"] = level
-    area = resolve_area(text)
+    area = requested_area(text)
     fields.pop("area", None)
-    if explicit := area_ids(text):
-        fields["area"] = explicit
-        if not area.assumed:
-            aliases = (re.escape(alias) for zone in load_zones() for alias in zone.synonyms)
-            additional_area = rf"\b(?:and|plus)\s+(?:the\s+)?(?:cells?|{'|'.join(aliases)})\b"
-            if re.search(additional_area, text, re.I):
-                fields["area"] = sorted(set(explicit).union(area.cells))
-    elif not area.assumed:
+    if not area.assumed:
         fields["area"] = area.cells
+    strict = re.search(r"\b(?:must (?:start|be active)|(?:mandatory|hard|fixed) start|start exactly)\b", text, re.I)
+    if fields.get("time_window"):
+        fields["time_window"].pop("start_required", None)
+    if strict:
+        if not fields.get("time_window"):
+            if not re.match(r"\s+(?:now|immediately)\b", text[strict.end():], re.I):
+                raise ValueError("Clarify the mandatory start time.")
+            fields["time_window"] = {"start": now}
+        fields["time_window"]["start_required"] = True
     partial = PartialNEST.model_validate(fields)
     nest = complete_nest(partial, default_area=scenario_area(), default_time_window=TimeWindow(start=now))
     return IntentRequest(kind="new", nest=nest, priorities=draft.priorities)

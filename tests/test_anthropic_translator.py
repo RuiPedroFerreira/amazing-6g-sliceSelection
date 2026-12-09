@@ -31,6 +31,12 @@ def test_api_schema_drops_unsupported_constraints_and_closes_objects(schema):
             assert node["additionalProperties"] is False
 
 
+def test_api_draft_fits_the_optional_property_budget():
+    nodes = list(_walk(at.api_schema(response_schema())))
+    assert all("start_required" not in node.get("properties", {}) for node in nodes)
+    assert sum(len(set(node.get("properties", {})) - set(node.get("required", []))) for node in nodes) <= 24
+
+
 def test_key_comes_from_project_variable_or_file_never_anthropic_api_key(monkeypatch, tmp_path):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "wrong")
     monkeypatch.delenv(at.KEY_ENV, raising=False)

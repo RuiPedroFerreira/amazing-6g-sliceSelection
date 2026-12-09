@@ -7,10 +7,9 @@ from urllib.request import Request, urlopen
 from pydantic import BaseModel, ConfigDict
 
 from slicesel.intent import rules_parser
-from slicesel.intent.translation import DRAFT, Modify, New, conversation, finish
+from slicesel.intent.translation import DRAFT, Modify, New, conversation, finish, requested_area
 from slicesel.nest.schema import PartialNEST, SliceType
 from slicesel.nest.templates import load_template
-from slicesel.twin.zones import resolve_area
 
 MODEL = "qwen2.5:14b"
 ENDPOINT = "http://127.0.0.1:11434/api/chat"
@@ -48,9 +47,17 @@ explicit numeric service priority. If required information is absent or contradi
 Use all turns. Do not copy reference defaults or invent times, deadlines or IDs."""
 
 
+def _extraction_schema(model):
+    schema = model.json_schema() if model is DRAFT else model.model_json_schema()
+    # The caller grounds mandatory starts from the original text.
+    if "TimeWindow" in schema.get("$defs", {}):
+        del schema["$defs"]["TimeWindow"]["properties"]["start_required"]
+    return schema
+
+
 def response_schema():
     """Gramática do servidor local. A rejeição explícita é uma saída válida do modelo."""
-    schema = DRAFT.json_schema()
+    schema = _extraction_schema(DRAFT)
     branches = schema.pop("oneOf")
     schema.pop("discriminator", None)
     branches.append({"type": "object", "properties": {"error": {"const": "clarify"}},
@@ -66,11 +73,14 @@ class Route(BaseModel):
 
 def retrieved_context(text):
     """Recuperação lexical de zona e das unidades de atributos do catálogo local."""
-    area = resolve_area(text)
+    area = requested_area(text)
     types = [t for t in SliceType if t.value.casefold() in text.casefold()]
     contexts = []
     if area.zone:
         contexts.append(f"Recognized zone: {area.zone}; omit numbered area.")
+    elif not area.assumed:
+        contexts.append(f"Requested coverage resolved to {len(area.cells)} cells after applying inclusions and exclusions. "
+                        "The caller supplies the numbered area. Omit area from the extracted NEST.")
     for typ in types:
         template = load_template(typ)
         contexts.append(f"Catalog type: {template.slice_type.value}; availability refers to service uptime.")
@@ -145,7 +155,7 @@ def _extract(kind, text, now, endpoint, timeout, fallback, chat):
             f"\nThe service owner's requested outcome has been classified as {kind}. "
             "Extract only the explicit fields for that outcome. Use the exact property names below.\n"
         )
-        schema = expected.model_json_schema()
+        schema = _extraction_schema(expected)
         instructions += json.dumps(schema["properties"])
         if kind == "new":
             instructions += "\nNEST fields: " + ", ".join(PartialNEST.model_fields)
