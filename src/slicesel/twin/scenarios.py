@@ -109,8 +109,6 @@ def generate_scenario(
     types = list(SliceType)
     target = int(rng.integers(N_SLICES[0], N_SLICES[1] + 1))
     for _ in range(max_attempts):
-        if len(state.slices) == target:
-            return state
         slice_type = types[int(rng.integers(len(types)))]
         zone = all_zones[int(rng.integers(len(all_zones)))]
         reference = complete_nest(
@@ -136,6 +134,8 @@ def generate_scenario(
         )
         if admissible(candidate, zone.cells):
             state = candidate
+            if len(state.slices) == target:
+                return state
     raise RuntimeError(f"não foi possível colocar {target} slices em {max_attempts} tentativas")
 
 

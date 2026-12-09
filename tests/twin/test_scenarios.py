@@ -101,3 +101,12 @@ def test_admission_rejects_shared_slice_that_overloads_at_nominal_use():
     assert not scenarios.admissible(state, state.cells)
     light = make_state([make_slice(devices=10, dl=cap / 3, ul=0)], background=0.0)
     assert scenarios.admissible(light, light.cells)
+
+
+def test_target_reached_on_the_last_attempt_is_returned(area_milan, monkeypatch):
+    import numpy as np
+    target = int(np.random.default_rng(7).integers(scenarios.N_SLICES[0], scenarios.N_SLICES[1] + 1))
+    monkeypatch.setattr(scenarios, "admissible", lambda state, cells: True)
+    state = scenarios.generate_scenario(area_milan, "medium", seed=7, instant=T0, transport=SHAPE,
+                                        max_attempts=target)
+    assert len(state.slices) == target
