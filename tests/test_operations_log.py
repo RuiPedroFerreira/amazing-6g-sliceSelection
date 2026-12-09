@@ -69,3 +69,28 @@ def test_log_is_read_only_and_kept_outside_the_run(ops, tmp_path):
     log = ops.OperationsLog(tmp_path / "operations", "r" * 32, ops.SimulatorTelemetry(0))
     log.sync({"policy": "mavt", "status": "finish"}, events(), now=2000.0)
     assert run.read_bytes() == before and log.path.parent == tmp_path / "operations"
+
+
+def test_late_poll_keeps_availability_and_shows_the_wait(ops, tmp_path):
+    # Measurement recorded at t0+2 with a 20 s delay: available at t0+22. The page was closed,
+    # so the monitor only polls 40 s later, at t0+62.
+    log = ops.OperationsLog(tmp_path, "r" * 32, ops.SimulatorTelemetry(delay_s=20))
+    rows = log.sync({"policy": "mavt", "status": "finish"}, events()[:3], now=1062.0)
+    sla = rows[0]["sla"][0]
+    assert sla["measured_at"] == "2013-12-06T01:00:00+01:00"  # simulated time
+    assert sla["available_at"] == ops.wall(1022.0) and sla["received_at"] == ops.wall(1062.0)
+    from datetime import datetime
+    wait = datetime.fromisoformat(sla["received_at"]) - datetime.fromisoformat(sla["available_at"])
+    assert wait.total_seconds() == 40
+
+
+def test_old_records_have_unknown_availability(ops, tmp_path):
+    log = ops.OperationsLog(tmp_path, "r" * 32, ops.SimulatorTelemetry(delay_s=20))
+    old = [dict(record="decision", step=1, request="s20", service="s20", simulated_time=None,
+                recommendation="A3", recommended_by="MAVT", action="A3", chosen_by="x",
+                reason="accepted", decided_at=None),
+           dict(record="sla", step=1, service="s20", measured_at="2013-12-06T01:00:00+01:00",
+                received_at=ops.wall(1050.0), p90=12.0, violation=False, source="Simulador")]
+    log.path.write_text("".join(json.dumps(r) + "\n" for r in old))
+    rows = log.sync({"policy": "mavt", "status": "finish"}, events()[:3], now=1100.0)
+    assert rows[0]["sla"][0]["available_at"] is None and len(rows[0]["sla"]) == 1

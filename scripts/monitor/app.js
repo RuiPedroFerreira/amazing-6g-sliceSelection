@@ -610,7 +610,8 @@ function slaCell(row) {
   const last = row.sla.at(-1);
   if (!last) return "A aguardar telemetria";
   return "p90 " + number(last.p90) + " ms · " + (last.violation ? "Viola" : "Cumpre") +
-    " · medida " + shortTime(last.measured_at) + " · recebida " + clockTime(last.received_at) +
+    " · medida " + shortTime(last.measured_at) + " · disponível " + (last.available_at ? clockTime(last.available_at) : "desconhecida") +
+    " · registada " + clockTime(last.received_at) +
     " · fonte " + last.source + " · " + row.sla.length + (row.sla.length === 1 ? " medição" : " medições") +
     (row.telemetry === "a aguardar" ? " · a aguardar telemetria" : "");
 }
@@ -621,7 +622,8 @@ function drawOperations(data) {
   }
   byId("operationsHint").textContent = "Recomendação, ação efetivamente tomada e SLA observado de cada pedido. " +
     "Telemetria: fonte " + data.source + ", atraso de " + number(data.delay_s) + " s. " +
-    "A hora da medição é simulada; a hora de receção é a do monitor.";
+    "A hora da medição é simulada. Disponível e registada usam o relógio do monitor: " +
+    "a diferença é o tempo que a medição esperou pela consulta.";
   byId("operations").innerHTML = data.rows.length
     ? table(
         ["Pedido", "Hora simulada", "Recomendação", "Recomendada por", "Ação tomada", "Escolhida por", "SLA observado"],

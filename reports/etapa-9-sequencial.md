@@ -96,7 +96,12 @@ O separador **Ao vivo** tem um registo de operação só de leitura. Para cada p
 
 - a recomendação e quem a fez;
 - a ação efetivamente tomada e quem a escolheu;
-- cada medição de SLA do serviço, com a hora da medição (tempo simulado), a hora de receção (relógio do monitor) e a fonte.
+- cada medição de SLA do serviço, com a fonte e três instantes:
+  - **medida**: quando o simulador mediu o SLA (tempo simulado);
+  - **disponível**: quando a medição ficou disponível na fonte. No adaptador do simulador, é a hora de gravação do evento mais o atraso configurado;
+  - **registada**: quando o monitor a consultou e registou.
+
+  A disponibilidade e o registo usam o mesmo relógio, o do monitor. A diferença entre os dois mostra quanto tempo a medição esperou pela consulta. Com a página fechada, pode ser muito maior que o atraso da fonte. Os registos anteriores a esta distinção não têm a disponibilidade, que fica desconhecida.
 
 Nesta PoC, quem escolhe é sempre a política automática, e uma escolha recusada pela admissão fica registada como recusa. A telemetria chega por um adaptador de leitura (`SimulatorTelemetry` em `scripts/operations_log.py`), que entrega as medições do simulador só `--telemetry-delay` segundos depois de gravadas (20 s por omissão). Durante o atraso, a linha mostra «A aguardar telemetria». Quando a medição chega, mostra o p90, o cumprimento do SLA e a fonte «Simulador». A vista bruta da execução também esconde as medições em trânsito. O registo fica em `data/processed/stage9-sequence/operations/<execução>.jsonl`, fora do Git, e nunca altera o ficheiro da execução. Uma fonte real pode substituir o adaptador, desde que entregue as medições da mesma forma. Nada aqui atua na rede.
 
