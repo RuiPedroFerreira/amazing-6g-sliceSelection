@@ -12,7 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 from urllib.parse import urlsplit
 
-from stage9_sequence import OUT, POLICIES, ROOT, SEEDS, run
+from stage9_sequence import EXPERTS_PACKET, OUT, POLICIES, ROOT, SEEDS, TRADEOFFS_PACKET, run
 
 ASSETS = Path(__file__).parent / "monitor"
 REPORTS = ROOT / "reports"
@@ -101,9 +101,9 @@ class Monitor(BaseHTTPRequestHandler):
         elif path in ("/review/cases.json", "/review/blank.csv"):
             name = path.split("/")[-1]
             mime = "text/csv" if name.endswith(".csv") else "application/json"
-            self.send(200, (REPORTS / "etapa9-tradeoffs" / name).read_bytes(), mime + "; charset=utf-8")
+            self.send(200, (REPORTS / TRADEOFFS_PACKET / name).read_bytes(), mime + "; charset=utf-8")
         elif path == "/api/experts":
-            self.send(200, (REPORTS / "etapa9-experts" / "agreement.json").read_bytes())
+            self.send(200, (REPORTS / EXPERTS_PACKET / "agreement.json").read_bytes())
         else:
             self.send(404, {"error": "Recurso desconhecido"})
 

@@ -26,7 +26,7 @@ def test_frozen_offers_and_decision_metrics(study):
 
 
 def test_expert_packet_hides_scores_and_ballot_is_complete(study):
-    folder = study.ROOT / "reports" / "etapa9-experts"
+    folder = study.ROOT / "reports" / study.EXPERTS_PACKET
     cases = json.loads((folder / "cases.json").read_text())
     labels = json.loads((folder / "agreement.json").read_text())
     assert len(cases) == len(labels) == len({case["case"] for case in cases}) == 24
@@ -116,7 +116,7 @@ def test_operator_reservation_exercise(study, monkeypatch):
 def test_tradeoff_cases_are_blind_and_all_feasible_branches_are_measured(study):
     from stage9_tradeoffs import conflict
 
-    folder = study.ROOT / "reports" / "etapa9-tradeoffs"
+    folder = study.ROOT / "reports" / study.TRADEOFFS_PACKET
     cases = json.loads((folder / "cases.json").read_text())
     results = json.loads((folder / "outcomes.json").read_text())
     assert cases and len(cases) == len(results)
@@ -160,3 +160,13 @@ def test_network_starts_from_the_calibration_weeks(study):
     first = network.base.slices[0]
     profile = network.profile(first.nest.slice_type, first.nest.area)
     assert np.isfinite(profile).all() and profile.max() > 0
+
+
+def test_arrivals_fall_friday_to_sunday_in_the_stage8_test(study):
+    from slicesel.twin import periods
+
+    times = [study.ARRIVALS_START + pd.Timedelta(hours=study.ARRIVAL_HOURS * step)
+             for step in range(study.STEPS)]
+    assert all(periods.TEST.mask(pd.DatetimeIndex(times)))
+    assert {t.day_name() for t in times} == {"Friday", "Saturday", "Sunday"}
+    assert times[0].hour == 0 and times[-1] == pd.Timestamp("2013-12-08 18:00", tz="Europe/Rome")

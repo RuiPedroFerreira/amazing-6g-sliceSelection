@@ -33,10 +33,16 @@ from stage8_report import LAG, TRAIN, TEST
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = data_dir() / "processed/stage9-sequence"
+# Current review packets. Earlier packets (etapa9-experts, etapa9-tradeoffs) stay as history:
+# each ballot belongs to the exact version of the cases its reviewer received.
+EXPERTS_PACKET = "etapa9-experts-dez"
+TRADEOFFS_PACKET = "etapa9-tradeoffs-dez"
 POLICIES = ("mavt", "create", "reuse", "rules", "sonnet")
 SEEDS = (14, 15, 16)
 ARRIVAL_HOURS = 6  # hours between arrivals; hourly samples stay in [arrival, next arrival)
 STEPS = 12
+# Protocol: arrivals on Friday to Sunday inside the Stage 8 test period (6-8 Dec 2013, Milan time).
+ARRIVALS_START = pd.Timestamp("2013-12-06", tz=periods.ZONE)
 
 
 class Network:
@@ -98,7 +104,7 @@ def arrival(base, step, *, independent=False):
     """Use only the initial inventory to construct the offered request."""
     seed = base.seed
     rng = np.random.default_rng([9, seed, step])
-    time = TEST + pd.Timedelta(hours=ARRIVAL_HOURS * step)
+    time = ARRIVALS_START + pd.Timedelta(hours=ARRIVAL_HOURS * step)
     host = base.slices[rng.integers(len(base.slices))]
     name = f"n{step:02d}"
     priorities = {list(Criterion)[step % len(Criterion)].value: "critical"}
@@ -385,8 +391,8 @@ def run(job, run_id=None, scenario="sequence"):
             if scenario == "reservations":
                 from stage9_reservations import exercise
                 shape = TransportShape.load(data_dir() / "processed/udg_transport.csv.gz")
-                previous = TEST
-                for phase, fields in exercise(AnalyticTwin(shape), TEST):
+                previous = ARRIVALS_START
+                for phase, fields in exercise(AnalyticTwin(shape), ARRIVALS_START):
                     instant = pd.Timestamp(fields["time"])
                     if run_id:
                         clock.sleep((instant - previous).total_seconds() / 600)

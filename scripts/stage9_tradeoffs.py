@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from stage9_sequence import (LAG, SETTINGS, ROOT, Network, TruthModel, HiddenParams, arrival, assess,
+from stage9_sequence import (LAG, SETTINGS, ROOT, TRADEOFFS_PACKET, Network, TruthModel, HiddenParams, arrival, assess,
                              delay_value, rank, view)
 from datetime import timedelta
 from slicesel.intent.request import Criterion
@@ -75,13 +75,14 @@ def score(folder, ballot):
         action = vote["choice"]
         if action not in r["paired"] or not vote["reason"].strip():
             raise ValueError(f"Escolha ou justificação em falta em {vote['case']}")
-        results.append(dict(**vote, agreement=action in r["mavt_firsts"], **r))
+        reference_fields = {k: v for k, v in r.items() if k != "case"}
+        results.append(dict(**vote, agreement=action in r["mavt_firsts"], **reference_fields))
     return results
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "reports" / "etapa9-tradeoffs")
+    parser.add_argument("--output", type=Path, default=ROOT / "reports" / TRADEOFFS_PACKET)
     parser.add_argument("--score", type=Path)
     args = parser.parse_args()
     if args.score:

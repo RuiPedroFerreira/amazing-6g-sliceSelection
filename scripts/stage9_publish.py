@@ -5,7 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
-from stage9_sequence import OUT, POLICIES, ROOT, SEEDS, STEPS
+from stage9_sequence import EXPERTS_PACKET, OUT, POLICIES, ROOT, SEEDS, STEPS
 
 
 def publish(source, destination):
@@ -28,9 +28,9 @@ def publish(source, destination):
     (destination / "etapa9-sequence.json").write_text(
         "[\n" + ",\n".join(lines) + "\n]\n"
     )
-    packet = destination / "etapa9-experts"
+    packet = destination / EXPERTS_PACKET
     packet.mkdir(exist_ok=True)
-    for name in ("cases.json", "blank.csv", "agreement.json", "agreement-summary.json"):
+    for name in ("cases.json", "blank.csv", "ai-ballot.csv", "agreement.json", "agreement-summary.json"):
         shutil.copyfile(source / "experts" / name, packet / name)
     archive_path = destination / "etapa9-sonnet.json"
     archived = ROOT / "reports" / archive_path.name
