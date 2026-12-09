@@ -10,6 +10,26 @@ from stage9_sequence import LAG, OUT, SETTINGS, Network, arrival, assess, rank, 
 FIELDS = ["case", "choice", "reason"]
 
 
+def summarise(rows):
+    """Exact agreement, with chance correction for case-specific option sets.
+
+    Each case offers its viable options plus rejection. A uniform random choice
+    agrees with probability 1 / (viable + 1), so p_e is the mean of that value and
+    kappa = (p_o - p_e) / (1 - p_e). Cases with only rejection carry no information.
+    """
+    def block(subset):
+        n = len(subset)
+        if not n:
+            return dict(cases=0, exact=0, in_firsts=0, chance=None, kappa=None)
+        observed = sum(r["exact"] for r in subset) / n
+        chance = sum(1 / (r["viable"] + 1) for r in subset) / n
+        kappa = None if chance >= 1 else (observed - chance) / (1 - chance)
+        return dict(cases=n, exact=sum(r["exact"] for r in subset),
+                    in_firsts=sum(r["in_firsts"] for r in subset), chance=chance, kappa=kappa)
+
+    return {"all": block(rows), "two_or_more_viable": block([r for r in rows if r["viable"] >= 2])}
+
+
 def generate(output):
     output.mkdir(parents=True, exist_ok=True)
     cases = []
@@ -68,6 +88,9 @@ def score(output, ballot):
             )
     (output / "agreement.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False)
+    )
+    (output / "agreement-summary.json").write_text(
+        json.dumps(summarise(result), indent=2) + "\n"
     )
 
 

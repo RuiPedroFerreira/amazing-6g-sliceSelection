@@ -1,0 +1,16 @@
+{
+  "all": {
+    "cases": 24,
+    "exact": 22,
+    "in_firsts": 22,
+    "chance": 0.46676587301587297,
+    "kappa": 0.8437209302325581
+  },
+  "two_or_more_viable": {
+    "cases": 14,
+    "exact": 12,
+    "in_firsts": 12,
+    "chance": 0.2287414965986394,
+    "kappa": 0.814773980154355
+  }
+}

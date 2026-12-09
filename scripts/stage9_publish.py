@@ -30,7 +30,7 @@ def publish(source, destination):
     )
     packet = destination / "etapa9-experts"
     packet.mkdir(exist_ok=True)
-    for name in ("cases.json", "blank.csv", "agreement.json"):
+    for name in ("cases.json", "blank.csv", "agreement.json", "agreement-summary.json"):
         shutil.copyfile(source / "experts" / name, packet / name)
     archive_path = destination / "etapa9-sonnet.json"
     archived = ROOT / "reports" / archive_path.name
