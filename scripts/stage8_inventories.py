@@ -2,6 +2,7 @@
 import argparse
 import pickle
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -117,11 +118,12 @@ def check_hours(rows, seeds):
         raise ValueError("Unexpected feature time")
     hours = pd.date_range(TEST, END, freq="h", inclusive="left").tz_convert("UTC")
     if not times.isin(hours).all() or not rows.groupby(["seed", "service"]).size().eq(len(hours)).all():
-        raise ValueError("Each inventory and service must cover the original 72 test hours")
+        raise ValueError("Each inventory and service must cover every test hour")
 
 
 def evaluate(reference, extra, output):
     original = pd.read_csv(reference / "test-pairs.csv.gz")
+    original = original[original.split == "test"].reset_index(drop=True)  # stress is reported by stage8_report
     check_hours(original, (*SEEDS, NEW_SEED))
     check_hours(extra, ADDITIONAL)
     # This pickle is produced locally by stage8_report.py.
@@ -154,6 +156,6 @@ if __name__ == "__main__":
         frame = pd.read_csv(source)
     else:
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            frame = pd.concat(pool.map(telemetry, ADDITIONAL), ignore_index=True)
+            frame = pd.concat(pool.map(partial(telemetry, end=END), ADDITIONAL), ignore_index=True)
         frame.to_csv(source, index=False)
     evaluate(args.reference, frame, args.output)

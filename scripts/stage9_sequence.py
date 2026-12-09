@@ -25,11 +25,11 @@ from slicesel.intent.request import Criterion, IntentRequest
 from slicesel.mcdm.rank import rank
 from slicesel.nest.schema import PartialNEST, SliceType
 from slicesel.nest.templates import complete_nest
-from slicesel.twin import scenarios
+from slicesel.twin import periods, scenarios
 from slicesel.twin.analytic import AnalyticTwin
 from slicesel.twin.transport import TransportShape
 from slicesel.twin.truth import BIASED_RADIO_BASE, HiddenParams, TruthModel
-from stage8_report import LAG, START, TRAIN, TEST
+from stage8_report import LAG, TRAIN, TEST
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = data_dir() / "processed/stage9-sequence"
@@ -44,9 +44,9 @@ class Network:
         milan, city = scenarios.load_processed()
         self.shape = TransportShape.load(data_dir() / "processed/udg_transport.csv.gz")
         self.twin = AnalyticTwin(self.shape)
-        monday = milan[milan.time.between(START, TRAIN, inclusive="left")]
+        # As in stage8_report: scenarios takes scale and baselines from periods.CALIBRATION.
         self.base = scenarios.generate_scenario(
-            monday, "medium", seed, TRAIN - LAG, self.shape
+            milan, "medium", seed, TRAIN - LAG, self.shape
         )
         self.hours = city.index
         self.background = (
@@ -67,7 +67,7 @@ class Network:
 
     def _profile(self, typ, area):
         total = self.traffic[typ][list(area)].sum(axis=1)
-        scale = total[(total.index >= START) & (total.index < TRAIN)].mean()
+        scale = total[periods.CALIBRATION.mask(total.index)].mean()
         return total / scale if scale else total * 0
 
     def snapshot(self, state, time, feature):

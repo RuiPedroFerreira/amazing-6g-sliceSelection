@@ -54,3 +54,21 @@ def test_scores_pair_models_and_weight_test_networks_equally(study, monkeypatch)
     delay = means[means.metric == "mae_ms"].iloc[0]
     assert delay.n == 5 and delay.value == 1.5
     assert scores[(scores.seed == "mean") & (scores.metric == "mae_ms")].n.eq(5).all()
+
+
+def test_three_inventory_reference_reproduces_the_stage8_model(study):
+    from slicesel.datasets import data_dir
+    from slicesel.twin.learned import LearnedTwin
+
+    folder = data_dir() / "processed/stage8-revised"
+    if not (folder / "telemetry.csv.gz").exists() or not (folder / "test-pairs.csv.gz").exists():
+        pytest.skip("Stage 8 results are not in data/processed")
+    history = pd.read_csv(folder / "telemetry.csv.gz")
+    fit = pd.concat([history[history.split == s] for s in ("train", "validation")])
+    assert set(fit.seed) == {1, 2, 3}
+    model = LearnedTwin.fit(fit, depth=study.DELAY_DEPTH, risk_depth=study.RISK_DEPTH)
+    pairs = pd.read_csv(folder / "test-pairs.csv.gz")
+    pairs = pairs[pairs.split == "test"]
+    pred = model.predict_rows(pairs, pairs.target_ms)
+    np.testing.assert_allclose(pred.learned_risk, pairs.learned_risk, rtol=1e-9, atol=1e-12)
+    np.testing.assert_allclose(pred.learned_p90, pairs.learned_p90, rtol=1e-9, atol=1e-12)

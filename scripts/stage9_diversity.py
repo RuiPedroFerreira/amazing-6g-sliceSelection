@@ -16,7 +16,7 @@ TRAIN_SIZES = (3, 6, 8)
 TEST_SEEDS = (9, 10, 11, 12, 13)
 MATCH_SEEDS = (19, 29, 39)
 # Depths selected on validation by stage8_report.py (delay by MAE, risk by Brier); no new selection here.
-DELAY_DEPTH, RISK_DEPTH = 1, 1
+DELAY_DEPTH, RISK_DEPTH = 2, 1
 KEY = ["time", "seed", "service"]
 
 

@@ -10,15 +10,21 @@ from sklearn.metrics import brier_score_loss, roc_auc_score, roc_curve
 
 from slicesel.datasets import data_dir
 from slicesel.nest.schema import SliceType
-from slicesel.twin import scenarios
+from slicesel.twin import periods, scenarios
 from slicesel.twin.analytic import AnalyticTwin
 from slicesel.twin.learned import FEATURES, LearnedTwin, features
 from slicesel.twin.transport import TransportShape
 from slicesel.twin.truth import HiddenParams, TruthModel
 
-ZONE = "Europe/Rome"
-START, TRAIN, VALID, TEST, END = (pd.Timestamp(f"2013-11-{day:02d}", tz=ZONE)
-                                  for day in (4, 5, 7, 8, 11))
+ZONE = periods.ZONE
+# Calibration and training share 4-24 November (twin/periods.py): scale, activity
+# baselines and load bands come only from those weeks. Stress is evaluated apart.
+START = TRAIN = periods.CALIBRATION.start
+VALID, TEST, END = periods.VALIDATION.start, periods.TEST.start, periods.TEST.end
+STRESS_END = periods.STRESS.end
+SPLITS = (("train", periods.CALIBRATION), ("validation", periods.VALIDATION),
+          ("test", periods.TEST), ("stress", periods.STRESS))
+EVALUATION = ("test", "stress")
 LAG = pd.Timedelta(minutes=10)
 SEEDS = (1, 2, 3)
 NEW_SEED = 4
@@ -26,24 +32,19 @@ DEPTHS = (1, 2, 3)
 
 
 def split_at(time):
-    if TRAIN <= time < VALID:
-        return "train"
-    if VALID <= time < TEST:
-        return "validation"
-    if TEST <= time < END:
-        return "test"
+    for name, period in SPLITS:
+        if period.start <= time < period.end:
+            return name
     raise ValueError(f"Outside the evaluation period: {time}")
 
 
-def telemetry(seed, *, start=None, end=END):
+def telemetry(seed, *, start=None, end=STRESS_END):
     milan, city = scenarios.load_processed()
-    warm = milan[milan.time.between(START, TRAIN, inclusive="left")]
-    warm_city = city[(city.index >= START) & (city.index < TRAIN)]
-    cutoffs = warm_city.quantile([1/3, 2/3]).to_numpy()
+    cutoffs = city[periods.CALIBRATION.mask(city.index)].quantile([1/3, 2/3]).to_numpy()
     shape = TransportShape.load(data_dir() / "processed/udg_transport.csv.gz")
-    # Keep one physical network per seed throughout the week. No future rows
-    # participate in the initial admission, activity baselines or calibration.
-    base = scenarios.generate_scenario(warm, "medium", seed, TRAIN - LAG, shape)
+    # One physical network per seed throughout. Only the calibration weeks set the
+    # scale, the activity baselines and the load bands (scenarios uses periods.CALIBRATION).
+    base = scenarios.generate_scenario(milan, "medium", seed, TRAIN - LAG, shape)
     analytic = AnalyticTwin(shape)
     truth = TruthModel(HiddenParams.draw(base.cells, seed), shape)
     background = milan.pivot(index="time", columns="cell_id", values="internet").reindex(columns=base.cells)
@@ -53,7 +54,7 @@ def telemetry(seed, *, start=None, end=END):
         group = milan[milan.cell_id.isin(host.nest.area)].groupby("time")[scenarios.ACTIVITY_COLUMN[host.nest.slice_type]].sum()
         # Missing cell-time activity in the trace is zero.
         series = group.reindex(city.index, fill_value=0.)
-        scale = series[(series.index >= START) & (series.index < TRAIN)].mean()
+        scale = series[periods.CALIBRATION.mask(series.index)].mean()
         profiles[host.slice_id] = series / scale if scale else series * 0.
 
     def snapshot(time, demand_time, level):
@@ -188,33 +189,37 @@ def compare(history, output):
         raise ValueError("Every observation must belong to its predeclared time block")
     if "analytic_risk" not in history or set(history.seed) != {*SEEDS, NEW_SEED}:
         raise ValueError("Regenerate telemetry with analytic risk scores and the held-out inventory")
-    if history.loc[history.seed.eq(NEW_SEED), "split"].ne("test").any():
-        raise ValueError("The held-out inventory may only appear at test time")
-    train, validation, test = (history[history.split == s] for s in ("train", "validation", "test"))
+    if history.loc[history.seed.eq(NEW_SEED), "split"].isin(["train", "validation"]).any():
+        raise ValueError("The held-out inventory may only appear at test or stress time")
+    train, validation = (history[history.split == s] for s in ("train", "validation"))
     model = select_model(train, validation)
     with (output / "learned-twin.pkl").open("wb") as file:
         pickle.dump(model, file)
-    test = test.join(model.predict_rows(test, test.target_ms))
-    test.to_csv(output / "test-pairs.csv.gz", index=False)
+    held_out = history[history.split.isin(EVALUATION)]
+    held_out = held_out.join(model.predict_rows(held_out, held_out.target_ms))
+    held_out.to_csv(output / "test-pairs.csv.gz", index=False)
     summary, risks, curves, intervals = [], [], [], []
-    for cohort, sample in (("known", test[test.seed.isin(SEEDS)]), ("new", test[test.seed == NEW_SEED])):
-        risk, roc = risk_results(sample, cohort)
-        risks.extend(risk)
-        curves.extend(roc)
-        delta, lo, hi = mae_difference(sample)
-        intervals.append(dict(cohort=cohort, delta_mae_ms=delta, lower95=lo, upper95=hi))
-        groups = [("all", sample), *sample.groupby("slice_type")]
-        for load in scenarios.LEVELS:
-            group = sample[sample.load == load]
-            groups.append((load, group))
-            for kind in SliceType:
-                groups.append((f"{kind.value} / {load}", group[group.slice_type == kind.value]))
-        for label, group in groups:
-            summary.extend(dict(cohort=cohort, group=label, **row) for row in metrics(group))
+    for period in EVALUATION:
+        part = held_out[held_out.split == period]
+        for cohort, sample in (("known", part[part.seed.isin(SEEDS)]), ("new", part[part.seed == NEW_SEED])):
+            risk, roc = risk_results(sample, cohort)
+            risks.extend(dict(period=period, **r) for r in risk)
+            curves.extend(dict(period=period, **r) for r in roc)
+            delta, lo, hi = mae_difference(sample)
+            intervals.append(dict(period=period, cohort=cohort, delta_mae_ms=delta, lower95=lo, upper95=hi))
+            groups = [("all", sample), *sample.groupby("slice_type")]
+            for load in scenarios.LEVELS:
+                group = sample[sample.load == load]
+                groups.append((load, group))
+                for kind in SliceType:
+                    groups.append((f"{kind.value} / {load}", group[group.slice_type == kind.value]))
+            for label, group in groups:
+                summary.extend(dict(period=period, cohort=cohort, group=label, **row) for row in metrics(group))
     pd.DataFrame(risks).to_csv(output / "risk.csv", index=False)
-    curves = pd.DataFrame(curves, columns=["cohort", "population", "engine", "threshold", "fpr", "tpr"])
+    curves = pd.DataFrame(curves, columns=["period", "cohort", "population", "engine", "threshold", "fpr", "tpr"])
     curves.to_csv(output / "roc.csv", index=False)
-    plot_roc(curves, output)
+    plot_roc(curves[curves.period == "test"], output)
+    test = held_out[held_out.split == "test"]
     pd.DataFrame(intervals).to_csv(output / "mae-intervals.csv", index=False)
     summary = pd.DataFrame(summary)
     summary.to_csv(output / "comparison.csv", index=False)

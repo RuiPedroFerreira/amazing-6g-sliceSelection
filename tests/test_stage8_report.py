@@ -13,12 +13,20 @@ def report(monkeypatch):
 
 
 def test_all_replicas_follow_local_midnight_boundaries(report):
-    for boundary, before, after in ((report.VALID, "train", "validation"), (report.TEST, "validation", "test")):
+    for boundary, before, after in ((report.VALID, "train", "validation"), (report.TEST, "validation", "test"),
+                                    (report.END, "test", "stress")):
         assert report.split_at(boundary.tz_convert("UTC")) == after
         assert report.split_at(boundary - pd.Timedelta(seconds=1)) == before
-    for outside in (report.START, report.END):
+    assert report.split_at(report.TRAIN) == "train"
+    for outside in (report.TRAIN - pd.Timedelta(seconds=1), report.STRESS_END):
         with pytest.raises(ValueError):
             report.split_at(outside)
+
+
+def test_periods_are_the_month_split(report):
+    assert report.TRAIN == pd.Timestamp("2013-11-04", tz="Europe/Rome")
+    assert (report.VALID, report.TEST, report.END, report.STRESS_END) == tuple(
+        pd.Timestamp(d, tz="Europe/Rome") for d in ("2013-11-25", "2013-12-02", "2013-12-16", "2014-01-02"))
 
 
 def test_same_instant_demand_cannot_enter_evaluation(report, tmp_path):
@@ -52,7 +60,7 @@ def test_unseen_network_cannot_enter_training(report, tmp_path):
     rows = pd.DataFrame([dict(time=t.isoformat(), feature_time=(t-report.LAG).isoformat(),
                               split="train", service="s1", seed=seed, analytic_risk=.1)
                          for seed in (*report.SEEDS, report.NEW_SEED)])
-    with pytest.raises(ValueError, match="only appear at test"):
+    with pytest.raises(ValueError, match="only appear at test or stress"):
         report.compare(rows, tmp_path)
 
 

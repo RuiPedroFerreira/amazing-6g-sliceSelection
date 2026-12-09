@@ -146,3 +146,17 @@ def test_hourly_samples_are_paired_and_reproduce_the_reference_measurement(study
                 assert target["without_action"] is None
         else:
             assert all(obs["p90"] == obs["without_action"] for obs in reference.values())
+
+
+def test_network_starts_from_the_calibration_weeks(study):
+    import numpy as np
+    from slicesel.datasets import data_dir
+
+    if not (data_dir() / "processed/udg_transport.csv.gz").exists():
+        pytest.skip("Processed data are not available")
+    network = study.Network(1)
+    assert network.base.slices
+    assert np.isfinite(network.base.calibration.scale) and network.base.calibration.scale > 0
+    first = network.base.slices[0]
+    profile = network.profile(first.nest.slice_type, first.nest.area)
+    assert np.isfinite(profile).all() and profile.max() > 0
