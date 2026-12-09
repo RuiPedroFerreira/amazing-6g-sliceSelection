@@ -10,7 +10,8 @@ gerar alternativas: todos os candidatos do pedido usam as mesmas. Valores
   cumprir exatamente o SLA vale 0,5 e a folga sem fila vale 1. Com h ≤ 0 e
   x > 0, o modelo é inconsistente: erro antes do ranking.
 - Recursos: B = pegada nominal do pedido em PRB equivalentes (DL + UL, nas
-  suas células; logical/dedicated × fator do dimensionamento), no mínimo 1.
+  suas células), no mínimo 1. Logical e dedicated aplicam o fator de
+  dimensionamento. Em dedicated, cada sentido cobre também o pico por dispositivo.
   Valor clip((1 − ΔPRB/B)/2): libertar B vale 1, nada 0,5, consumir B vale 0.
 - Risco: interpolação linear de (Δ índice, valor) (−1, 1), (−0,05, 0,9),
   (0, 0,5), (0,05, 0,1), (1, 0).

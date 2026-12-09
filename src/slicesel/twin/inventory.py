@@ -283,7 +283,8 @@ def reservation_per_cell(s: ActiveSlice, cell: int) -> Demand:
     """Reserva (nunca modulada pelo perfil) de um slice logical/dedicated numa célula.
 
     Em cada sentido, multiplicar a soma das procuras nominais pelo maior fator
-    dos serviços cobertos que oferecem tráfego nessa célula.
+    dos serviços cobertos que oferecem tráfego nessa célula. A reserva dedicada
+    cobre pelo menos o maior débito por dispositivo desses serviços em cada sentido.
     """
     if s.nest.isolation is IsolationLevel.SHARED:
         return 0.0, 0.0

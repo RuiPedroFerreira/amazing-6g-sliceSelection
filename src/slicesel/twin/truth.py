@@ -4,7 +4,9 @@ Difere do twin analítico em (CLAUDE.md, decisão 8 da etapa 3):
 (a) parâmetros escondidos centrados no preditor, sem viés sistemático:
     eficiência espetral por célula × U(0,8; 1,2) e base de escalonamento
     × U(0,8; 1,2). BIASED_RADIO_BASE = U(1,1; 1,5) torna o preditor otimista
-    por construção: fica só para a sensibilidade da etapa 9;
+    por construção: fica só para a sensibilidade da etapa 9. O fundo em Mbps
+    é nominal. A sua contribuição para a ocupação DL de uma célula partilhada
+    sem outras reservas é u/eficiência. Para U(0,8; 1,2), E[1/eficiência] ≈ 1,01366;
 (b) atraso rádio: parte fixa F de cada célula = F × U(0,8; 1,2) (etapa 3.1,
     centrada, sem viés), mais a fila com cauda mais pesada que a exponencial
     (gama, forma 0,5, de média base × ρ/(1 − ρ)), por sentido;

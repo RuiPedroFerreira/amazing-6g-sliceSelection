@@ -138,6 +138,7 @@ def arrival(base, step, *, independent=False):
 def assess(network, state, req, name, settings):
     kw = dict(settings=settings, counterproposal=False)
     if req.kind == "new":
+        kw["counterproposal"] = req.nest.time_window.start_required
         if set(req.nest.area).issubset(state.cells):
             kw["profile"] = network.profile(req.nest.slice_type, req.nest.area).at[state.time - LAG]
         return constraints.assess_new(req.nest, state, network.twin, request_id=name, **kw)
@@ -486,6 +487,9 @@ def simulate(seed, policy, minutes, output, live, events, interactive_run):
             preview=actuation_preview(alt) if alt else None,
             eliminated=a.eliminated,
         )
+        for proposal in a.counterproposal:
+            if proposal.dimension == constraints.START_DIMENSION and proposal.proposed is not None:
+                details["proposed_start"] = {"time": proposal.proposed.isoformat(), "feasible": list(proposal.feasible)}
         if alt:
             projected = alt.after.at(max(time, alt.service_nest.time_window.start))
             forecast = network.twin.predict(projected)

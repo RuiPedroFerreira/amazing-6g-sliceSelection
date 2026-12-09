@@ -43,6 +43,7 @@ const shortTime = (iso) =>
       " " +
       iso.substring(11, 16)
     : "—";
+const contractTime = (iso) => iso ? iso.replace("T", " ") : "—";
 const option = (value, label) =>
   '<option value="' +
   escapeText(value) +
@@ -465,6 +466,11 @@ function decisionDetail(row, rows) {
       "</p>";
   if (row.admission_error)
     html += '<p class="warn">' + escapeText(row.admission_error) + "</p>";
+  if (row.proposed_start) {
+    html += "<p><b>Contraproposta de início · " + escapeText(contractTime(row.proposed_start.time))
+      + "</b><br>Opções viáveis nessa hora · " + escapeText(row.proposed_start.feasible.join(", "))
+      + "<br>Fim contratual preservado. Aguarda aceitação de um novo pedido.</p>";
+  }
   const rejected = Object.entries({ ...row.skipped, ...row.eliminated });
   if (rejected.length)
     html +=
@@ -480,15 +486,15 @@ function decisionDetail(row, rows) {
     html += "<p><b>Reserva · " + escapeText(bookingStates[row.reservation_status]) + "</b></p>";
   if (req.nest?.time_window) {
     const w = req.nest.time_window;
-    html += "<p>Janela pedida · " + escapeText(shortTime(w.start)) + " a " + escapeText(w.end ? shortTime(w.end) : "fim em aberto") + "</p>";
+    html += "<p>Janela pedida · " + escapeText(contractTime(w.start)) + " a " + escapeText(w.end ? contractTime(w.end) : "fim em aberto") + "</p>";
   }
   if (row.preview) {
     const timing = row.preview.activation;
     if (timing) {
       html += table(["Instante", "Hora"], [
-        [row.kind === "modify" ? "Início do contrato original" : "Início pedido", shortTime(timing.requested)],
-        ["Ativação prevista", shortTime(timing.expected)],
-        ["Ativação confirmada pelo controlador", timing.confirmed ? shortTime(timing.confirmed) : "Sem confirmação"],
+        [row.kind === "modify" ? "Início do contrato original" : "Início pedido", contractTime(timing.requested)],
+        ["Ativação prevista", contractTime(timing.expected)],
+        ["Ativação confirmada pelo controlador", timing.confirmed ? contractTime(timing.confirmed) : "Sem confirmação"],
       ]);
     }
     const c = row.preview.camara;
