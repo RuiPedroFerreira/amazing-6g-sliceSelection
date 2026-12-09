@@ -448,6 +448,9 @@ def test_explicit_mandatory_start():
      set(resolve_area("downtown").cells + resolve_area("stadium").cells)),
     ("the airport as well as cells 100 and 101", set(resolve_area("airport").cells) | {100, 101}),
     ("cells 100 and 101 along with the airport", set(resolve_area("airport").cells) | {100, 101}),
+    ("the airport and also cells 100 and 101", set(resolve_area("airport").cells) | {100, 101}),
+    ("the airport, and also cells 100 and 101", set(resolve_area("airport").cells) | {100, 101}),
+    ("cells 100 and 101 plus also the stadium", set(resolve_area("stadium").cells) | {100, 101}),
     ("downtown except cell 5060. Also include the airport.",
      (set(resolve_area("downtown").cells) - {5060}) | set(resolve_area("airport").cells)),
 ])
@@ -462,6 +465,9 @@ def test_grounding_combines_the_requested_areas(location, expected):
     ("a slice dedicated to traffic cameras", "shared", True),
     ("we don't need dedicated isolation", "shared", True),
     ("dedicated isolation is not required", "shared", True),
+    ("a dedicated slice is not required", "shared", True),
+    ("a dedicated slice isn't needed", "shared", True),
+    ("dedicated resources are optional", "shared", True),
     ("a slice dedicated to robots, logical isolation is fine", "logical", False),
     ("isolation must not be shared. Use logical isolation", "logical", False),
 ])

@@ -109,8 +109,8 @@ CELL_HEAD = re.compile(r"\bcells?\s+(?:ids?\s*)?(?=\d)", re.I)
 ZONE_NAMES = {alias: zone for zone in load_zones() for alias in zone.synonyms}
 ZONE_TERM = "|".join(re.escape(s) for s in sorted(ZONE_NAMES, key=len, reverse=True))
 PLACE = re.compile(rf"(?<![\w-])(?:{CELL_HEAD.pattern}|(?P<zone>{ZONE_TERM})(?![\w-]))", re.I)
-AREA_JOIN = re.compile(r"\s*(?:,\s*(?:and\s+)?|(?:and|plus|as well as|along with|together with|in addition to)\s+)"
-                      r"(?:the\s+)?", re.I)
+AREA_JOIN = re.compile(r"\s*(?:,\s*(?:(?:and|plus)\s+)?|(?:and|plus|as well as|along with|together with|in addition to)\s+)"
+                      r"(?:also\s+)?(?:the\s+)?", re.I)
 
 
 def _cell_items(text, pos):
@@ -213,26 +213,30 @@ def conversation(text: str | Sequence[str]) -> str:
     return "\n".join(turns)
 
 
+# The noun an isolation level qualifies ("dedicated slice", "shared resources").
+RESOURCE = r"(?:\s+(?:isolation|slices?|network|infrastructure|resources?|capacity|spectrum|partition)\b)"
+
+
 def stated_isolation(text, inferred=None):
     """Separate an isolation requirement from a forbidden, waived or descriptive level."""
     positive, excluded, waived = set(), set(), set()
     text = text.lower().replace("’", "'")
-    text = re.sub(r"\b(do|does)n't\b", r"\1 not", text)
+    text = re.sub(r"\b(do|does|is|are)n't\b", r"\1 not", text)
     for clause in re.split(r"[;,.!?\n]|\bbut\b", text):
         for level in re.finditer(r"\b(shared|logical|dedicated)\b", clause):
             before, after = clause[:level.start()], clause[level.end():]
             value = level.group()
             # A level can qualify a network resource or answer a question about isolation.
-            resource = re.match(r"\s+(?:isolation|slices?|network|infrastructure|resources?|capacity|spectrum|partition)\b", after)
+            resource = re.match(RESOURCE, after)
             predicate = re.search(r"\b(?:isolation|slice|network)\s+(?:(?:level|must|should|can|not|be|is|of)\s+)*$", before)
             standalone = not after.strip() or re.match(r"\s+(?:is|only|please)\b", after)
             if (value == "dedicated" and re.match(r"\s+to\b", after)) or not (resource or predicate or standalone):
                 waived.add(value)
             elif (re.search(r"\b(?:no need for|(?:do|does) not (?:need|require))\s+(?:an?\s+)?$", before)
-                  or re.match(r"(?:\s+isolation)?\s+(?:is\s+)?(?:not required|not needed|optional)\b", after)):
+                  or re.match(rf"{RESOURCE}?\s+(?:(?:is|are)\s+)?(?:not required|not needed|optional)\b", after)):
                 waived.add(value)
             elif (re.search(r"\b(?:not|no|never|avoid|without)(?:\s+(?:be|use|using|allow|a|the))*\s*$", before)
-                  or re.match(r"(?:\s+isolation)?\s+(?:is\s+)?(?:not allowed|forbidden)\b", after)):
+                  or re.match(rf"{RESOURCE}?\s+(?:(?:is|are)\s+)?(?:not allowed|forbidden)\b", after)):
                 excluded.add(value)
             else:
                 positive.add(value)
