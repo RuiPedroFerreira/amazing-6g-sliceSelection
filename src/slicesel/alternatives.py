@@ -270,6 +270,9 @@ def remaining_contract(nest: NEST, state: TwinState) -> NEST | None:
     return nest.model_copy(update={"time_window": window.model_copy(update={"start": state.time})})
 
 
+EXPIRED_START = "início obrigatório expirado"
+
+
 def for_new_service(
     nest: NEST,
     state: TwinState,
@@ -296,6 +299,8 @@ def for_new_service(
     if remaining is None:
         return _invalid(nest, "janela de serviço expirada")
     original_start = nest.time_window.start
+    if nest.time_window.start_required and original_start < state.time:
+        return _invalid(nest, EXPIRED_START)
     nest = remaining
     candidates = match(nest, state)
     try:

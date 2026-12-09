@@ -409,7 +409,8 @@ def test_admission_checks_only_local_changes_and_increments(twin):
     worse = C.assess_new(_embb(cells=(2,), devices=1, dl=1), state, twin, counterproposal=False)
     assert "A1:e1" in worse.eliminated
     reduced = C.assess_modification(_modify(change_type="decrease_percent", value=10), state, twin)
-    assert "ajustar:e1" in reduced.feasible
+    assert "ajustar:e1" not in reduced.feasible
+    assert any("mitigação parcial" in reason for reason in reduced.eliminated["ajustar:e1"])
 
 
 @pytest.mark.parametrize("lead,strict,accepted", [(-5, False, True), (-5, True, False), (0, True, False),
@@ -422,8 +423,11 @@ def test_requested_and_predicted_activation(twin, lead, strict, accepted):
     end = state.time + timedelta(hours=2)
     request = C._with(_embb(), time_window={"start": start, "end": end, "start_required": strict})
     result = C.assess_new(request, state, twin, counterproposal=False)
-    alt, = result.alternatives.alternatives
     assert bool(result.feasible) == accepted
+    if strict and lead < 0:
+        assert result.alternatives.invalid_request and "início obrigatório expirado" in result.alternatives.error
+        return
+    alt, = result.alternatives.alternatives
     if not accepted:
         assert "início obrigatório" in result.eliminated["A3"][0]
     expected = max(start, state.time + timedelta(minutes=15)).isoformat()
@@ -444,3 +448,44 @@ def test_mandatory_immediate_start_allows_reuse_and_ongoing_modifications(twin):
     assert "ajustar:e1" in result.feasible
     alt = next(a for a in result.alternatives.alternatives if a.alt_id == "ajustar:e1")
     assert alt.requested_start == original and alt.expected_start == state.time + timedelta(minutes=5)
+
+
+@pytest.mark.parametrize("lead", [-5, 0, 5])
+def test_required_start_counteroffer_is_readmitted_without_changing_end(twin, lead):
+    state = make_state()
+    end = state.time + timedelta(hours=1)
+    nest = C._with(_embb(), time_window={"start": state.time + timedelta(minutes=lead), "end": end,
+                                         "start_required": True})
+    result = C.assess_new(nest, state, twin)
+    assert not result.feasible and result.alternatives.invalid_request == (lead < 0)
+    proposal, = (r for r in result.counterproposal if r.dimension == "início obrigatório")
+    assert proposal.proposed == state.time + timedelta(minutes=15) and proposal.feasible == ("A3",)
+    accepted = C.assess_new(C._with(nest, time_window=nest.time_window.model_copy(update={"start": proposal.proposed})),
+                            state, twin)
+    assert accepted.feasible == proposal.feasible
+    assert accepted.alternatives.request_nest.time_window.end == end
+    assert not state.slices
+
+
+def test_start_counteroffer_waits_for_capacity_and_observes_contract_end(twin):
+    state = make_state()
+    release = state.time + timedelta(minutes=33)
+    host = _sized("busy", isolation="dedicated", dl=300, devices=1, ul=0, latency=40)
+    window = {"start": state.time, "end": release}
+    host = host.model_copy(update={"nest": C._with(host.nest, time_window=window)})
+    state = state.with_slice(host)
+    for end, expected in ((release, None), (release + timedelta(minutes=5), release)):
+        req = C._with(_embb(isolation="dedicated", dl=300, devices=1),
+                      time_window={"start": state.time + timedelta(minutes=1), "end": end, "start_required": True})
+        result = C.assess_new(req, state, twin)
+        proposal, = (r for r in result.counterproposal if r.dimension == "início obrigatório")
+        assert proposal.proposed == expected
+        assert proposal.feasible == (("A3",) if expected else ())
+
+
+def test_reducing_load_is_admissible_when_it_restores_the_requested_limit(twin):
+    host = _sized("e1", cells=(1,), ul=0)
+    state = make_state([host], background=host.sizing.rho_max[0] - 0.02)
+    assert any("ρ DL" in f.rule for f in C.admission_failures(state, state.cells))
+    result = C.assess_modification(_modify(change_type="decrease_percent", value=90), state, twin)
+    assert "ajustar:e1" in result.feasible

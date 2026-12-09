@@ -19,7 +19,7 @@ deployment_time (custo). A variação de potência é um KPI informativo.
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 import pandas as pd
@@ -31,11 +31,12 @@ from slicesel.matching import requirement_gaps
 from slicesel.nest.schema import NEST, Assumption
 from slicesel.twin.admission import admission_failures
 from slicesel.twin.analytic import AnalyticTwin
-from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage, exceeds
+from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage, exceeds, traffic_directions
 
 BENEFIT = {Criterion.QOS_FIT: True, Criterion.RESOURCE_COST: False, Criterion.ISOLATION: True,
            Criterion.SLA_RISK: False, Criterion.DEPLOYMENT_TIME: False}
 DEADLINE_SOURCE = "PoC assumption: operator default deadline (PT30M, stage 4)"
+START_DIMENSION = "início obrigatório"
 LATENCY_RELAX_MAX = 10.0  # a contraproposta de latência procura até 10 × a pedida
 
 
@@ -45,9 +46,15 @@ def _capacity_failures(alt, cell_config, first_only=False):
     # Background is the last available estimate. The service calendar is known.
     now = alt.before.time
     transitions = {now} | alt.before.transitions() | alt.after.transitions()
+    target = next(s for s in alt.host.services if s.service_id == alt.service_id)
+    directions = traffic_directions(target.nest)
+    window = target.nest.time_window
     for instant in sorted(transitions):
         before, after = alt.before.at(instant), alt.after.at(instant)
         cells = alt.changed_cells if before is alt.before and after is alt.after else alt_mod._changed(before, after)
+        active = window.start <= instant and (window.end is None or instant < window.end)
+        if active:
+            cells = sorted(set(cells).union(target.nest.area))
         if not cells:
             continue
         failures = admission_failures(after, cells, cell_config=cell_config)
@@ -56,9 +63,16 @@ def _capacity_failures(alt, cell_config, first_only=False):
         baseline = {(f.cell, f.rule, f.slice_id): f for f in admission_failures(before, cells, cell_config=cell_config)}
         for failure in failures:
             old = baseline.get((failure.cell, failure.rule, failure.slice_id))
-            if old and not exceeds(failure.value - failure.limit, old.value - old.limit):
-                continue
-            yield instant, failure
+            residual = old is not None and not exceeds(failure.value - failure.limit, old.value - old.limit)
+            if residual:
+                if not active or failure.slice_id != alt.host_id or failure.cell not in target.nest.area:
+                    continue
+                i = failure.rho_direction
+                if i in directions and exceeds(failure.value, target.sizing.rho_max[i]):
+                    failure = replace(failure, limit=target.sizing.rho_max[i])
+                elif failure.service_id != alt.service_id:
+                    continue
+            yield instant, failure, old if residual else None
             if first_only:
                 return
 
@@ -85,7 +99,7 @@ def violations(alt: Alternative, deadline: timedelta | None = None, first_only: 
     if found and first_only:
         return tuple(found)
     request_cells = set(alt.service_nest.area)
-    for instant, f in _capacity_failures(alt, cell_config, first_only):
+    for instant, f, previous in _capacity_failures(alt, cell_config, first_only):
         if f.slice_id is None:
             who = "célula"
         elif f.slice_id == alt.host_id and f.cell in request_cells:
@@ -93,12 +107,17 @@ def violations(alt: Alternative, deadline: timedelta | None = None, first_only: 
         else:
             who = "slice ativo"
         when = f" em {instant.isoformat()}" if instant != alt.before.time else ""
-        found.append(f"{who}{when}: {f}")
+        residual = ""
+        if previous is not None:
+            improved = exceeds(previous.value, f.value)
+            status = "mitigação parcial" if improved else "violação residual"
+            residual = f" ({status}, valor anterior {previous.value:.4g}; requisito do pedido por cumprir)"
+        found.append(f"{who}{when}: {f}{residual}")
     return tuple(found)
 
 
 def failing_cells(alt: Alternative, cell_config=NOMINAL_CELL) -> set[int]:
-    return {f.cell for _, f in _capacity_failures(alt, cell_config)}
+    return {f.cell for _, f, _ in _capacity_failures(alt, cell_config)}
 
 
 # --- critérios ----------------------------------------------------------------------------
@@ -258,7 +277,12 @@ def assess_new(
 
     alts = build(nest)
     relax = (lambda: relax_new(nest, build, alts, twin.cell)) if counterproposal else (lambda: ())
-    return _finish(IntentKind.NEW, alts, twin, None, (), settings, relax)
+    result = _finish(IntentKind.NEW, alts, twin, None, (), settings, relax)
+    if (counterproposal and nest.time_window.start_required and not result.feasible
+            and (not alts.invalid_request or alts.error == alt_mod.EXPIRED_START)):
+        later = _relax_start(nest, state, settings, build, twin.cell)
+        return replace(result, counterproposal=(*result.counterproposal, later))
+    return result
 
 
 def assess_modification(
@@ -309,6 +333,23 @@ def _bisect_min(ok: Callable[[float], bool], lo: float, hi: float, tol: float) -
 
 def _with(nest: NEST, **fields) -> NEST:
     return NEST.model_validate({**dict(nest), **fields})
+
+
+def _relax_start(nest, state, settings, build, cell_config):
+    """First later start compatible with deployment, the known calendar and the unchanged end."""
+    window = nest.time_window
+    candidates = state.transitions() | {
+        state.time + timedelta(minutes=m) for m in settings.deployment_min.values()
+    }
+    for start in sorted(candidates):
+        if start <= window.start or (window.end is not None and start >= window.end):
+            continue
+        moved = _with(nest, time_window=window.model_copy(update={"start": start}))
+        feasible = _feasible_ids(build(moved), None, cell_config)
+        if feasible:
+            return Relaxation(START_DIMENSION, window.start, start, feasible,
+                              "sujeito à aceitação de um novo início; fim contratual preservado")
+    return Relaxation(START_DIMENSION, window.start, None, (), "nenhum início posterior viável")
 
 
 def _relax_rates(nest: NEST, feasible: Callable[[NEST], tuple[str, ...]], cell_config=NOMINAL_CELL) -> Relaxation:

@@ -32,6 +32,10 @@ class AdmissionFailure:
     limit: float
     slice_id: str | None = None
 
+    # Stable metadata for checking the requested service's own hard limits.
+    rho_direction: int | None = None
+    service_id: str | None = None
+
     def __str__(self) -> str:
         who = f"{self.slice_id}: " if self.slice_id else ""
         return f"{who}célula {self.cell}: {self.rule} {self.value:.4g} > {self.limit:.4g}"
@@ -57,7 +61,7 @@ def admission_failures(state: TwinState, cells, first_only: bool = False, *, cel
                 for direction, rate, capacity in zip(("DL", "UL"), rates, partition):
                     if exceeds(rate, capacity):
                         failures.append(AdmissionFailure(c, f"débito {direction} por dispositivo ({service.service_id})",
-                                                         rate, capacity, host.slice_id))
+                                                         rate, capacity, host.slice_id, service_id=service.service_id))
                         if first_only:
                             return failures
         checks = [
@@ -76,7 +80,7 @@ def admission_failures(state: TwinState, cells, first_only: bool = False, *, cel
         for k, rho in utilizations(state, c, cell_config, demands=nominal).items():
             for i, direction in enumerate(("DL", "UL")):
                 if exceeds(rho[i], limit[k][i]):
-                    failures.append(AdmissionFailure(c, f"ρ {direction} > ρ_max", rho[i], limit[k][i], k))
+                    failures.append(AdmissionFailure(c, f"ρ {direction} > ρ_max", rho[i], limit[k][i], k, rho_direction=i))
                     if first_only:
                         return failures
     return failures
