@@ -1,6 +1,6 @@
 # Stage 9 sensitivity · Training inventory diversity
 
-With 2,232 fitting observations per model, expanding from three to six inventories increased mean ROC AUC from 0.882 to 0.897 on five unseen networks. The paired difference was +0.0156 [95% interval +0.0070, +0.0268]. Adding two more inventories gave an AUC of 0.897, with a six-to-eight difference of −0.0008 [−0.0177, +0.0169]. The experiment supports a contribution from training diversity for these networks. It provides no basis for changing the operational predictor.
+With 2,232 fitting observations per model, expanding from three to six inventories increased mean ROC AUC from 0.882 to 0.897 on five unseen networks. The paired difference was +0.0156 [95% interval +0.0070, +0.0268]. Adding two more inventories gave an AUC of 0.897, with a six-to-eight difference of −0.0008 [−0.0177, +0.0169]. The result suggests a small contribution from training diversity for these networks, but it is sensitive to which rows are sampled. Of the six equal-volume samples (draws 19, 29 and 39 with six and eight inventories), only the primary six-inventory draw has a 95% interval for the AUC gain over three inventories that excludes zero. The other gains range from −0.0007 to +0.0129, and eight inventories never improve on six. It provides no basis for changing the operational predictor.
 
 ## Experiment design
 
