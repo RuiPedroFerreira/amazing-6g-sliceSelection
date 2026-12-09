@@ -47,7 +47,7 @@ def test_every_template_value_has_a_known_source(slice_type):
     assert template.slice_type is slice_type
     for field in TEMPLATE_FIELDS:
         source = getattr(template, field).source
-        assert re.match(r"(NG\.116 §\d|TS 23\.501 5QI|PoC assumption)", source), (field, source)
+        assert re.match(r"(NG\.116 §\d|TS 23\.501 5QI|ITU-R M\.2410|PoC assumption)", source), (field, source)
 
 
 @pytest.mark.parametrize(
@@ -60,6 +60,8 @@ def test_every_template_value_has_a_known_source(slice_type):
         ("mMTC", "availability_pct", "NG.116 §4.3"),
         ("mMTC", "max_devices", "NG.116 §4.3"),
         ("eMBB", "latency_ms", "PoC assumption"),
+        ("eMBB", "dl_throughput_mbps", "ITU-R M.2410"),
+        ("eMBB", "ul_throughput_mbps", "ITU-R M.2410"),
     ],
 )
 def test_template_sources(slice_type, field, prefix):

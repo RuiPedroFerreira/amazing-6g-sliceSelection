@@ -2,11 +2,11 @@
   "slice_type": "eMBB",
   "dl_throughput_mbps": {
     "value": 100,
-    "source": "PoC assumption"
+    "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
   },
   "ul_throughput_mbps": {
     "value": 50,
-    "source": "PoC assumption"
+    "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
   },
   "latency_ms": {
     "value": 20,

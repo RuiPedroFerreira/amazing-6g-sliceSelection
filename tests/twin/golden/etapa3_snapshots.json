@@ -4346,11 +4346,11 @@
       "assumed": [
        {
         "field": "dl_throughput_mbps",
-        "source": "PoC assumption"
+        "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
        },
        {
         "field": "ul_throughput_mbps",
-        "source": "PoC assumption"
+        "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
        },
        {
         "field": "latency_ms",
