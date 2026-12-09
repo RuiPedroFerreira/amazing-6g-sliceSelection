@@ -152,6 +152,28 @@ function eventTable(events) {
     ]),
   );
 }
+function hourlySla(samples) {
+  if (!samples.length) return "—";
+  let violations = 0, observations = 0;
+  for (const sample of samples) {
+    for (const service of Object.values(sample.services)) {
+      if (typeof service.violation !== "boolean") continue;
+      observations++;
+      if (service.violation) violations++;
+    }
+  }
+  return violations + " / " + observations;
+}
+function referenceSla(rows) {
+  if (!rows.length) return "—";
+  return rows.reduce((sum, r) => sum + r.violations, 0) + " / " + rows.reduce((sum, r) => sum + r.services, 0);
+}
+function slaMetrics(events) {
+  return [
+    [hourlySla(events.filter(e => e.phase === "telemetry")), "Violações / observações de serviço horárias"],
+    [referenceSla(events.filter(e => e.phase === "observation")), "Violações / observações de serviço às +2 h"],
+  ];
+}
 function drawLive(run) {
   const events = run?.events || [];
   const decisions = events.filter((e) => e.phase === "decision"),
@@ -174,11 +196,10 @@ function drawLive(run) {
   byId("liveStats").innerHTML = metrics([
     [arrivals.length + " / " + (run?.meta.steps || 12), "Pedidos recebidos"],
     [decisions.filter((e) => e.accepted).length, "Pedidos aceites"],
-    [obs.reduce((s, e) => s + e.violations, 0), "Violações acumuladas"],
-    [obs.at(-1)?.services ?? "—", "Serviços na última medição"],
+    ...slaMetrics(events),
   ]);
   byId("trend").innerHTML = obs.length
-    ? '<figure><figcaption>Violações de SLA por medição</figcaption><div class="trend">' +
+    ? '<figure><figcaption>Violações de SLA às +2 h por pedido</figcaption><div class="trend">' +
       obs
         .map(
           (e) =>
@@ -228,7 +249,8 @@ function drawHistory() {
       sum("accepted") + " / " + d.length,
       sum("created"),
       sum("reconfigured"),
-      sum("violations") + " / " + sum("services"),
+      d.every(e => e.telemetry?.length) ? hourlySla(d.flatMap(e => e.telemetry)) : "—",
+      referenceSla(d),
       pct(sum("violations"), sum("services")),
     ];
   });
@@ -238,8 +260,9 @@ function drawHistory() {
       "Aceites",
       "Slices criados",
       "Reconfigurações",
-      "Violações / observações",
-      "Taxa",
+      "Violações / observações horárias",
+      "Violações / observações às +2 h",
+      "Taxa às +2 h",
     ],
     rows,
   );
@@ -268,7 +291,8 @@ function drawSeries() {
       "Opções viáveis",
       "Decisão",
       "Slices ativos",
-      "Violações / serviços",
+      "Violações / observações horárias",
+      "Violações / serviços às +2 h",
     ],
     rows.map((e) => [
       e.step,
@@ -277,6 +301,7 @@ function drawSeries() {
       e.feasible.join(", ") || "Nenhuma",
       formatDecision(e),
       e.slices,
+      hourlySla(e.telemetry || []),
       e.violations + " / " + e.services,
     ]),
   );
@@ -458,6 +483,14 @@ function decisionDetail(row, rows) {
     html += "<p>Janela pedida · " + escapeText(shortTime(w.start)) + " a " + escapeText(w.end ? shortTime(w.end) : "fim em aberto") + "</p>";
   }
   if (row.preview) {
+    const timing = row.preview.activation;
+    if (timing) {
+      html += table(["Instante", "Hora"], [
+        [row.kind === "modify" ? "Início do contrato original" : "Início pedido", shortTime(timing.requested)],
+        ["Ativação prevista", shortTime(timing.expected)],
+        ["Ativação confirmada pelo controlador", timing.confirmed ? shortTime(timing.confirmed) : "Sem confirmação"],
+      ]);
+    }
     const c = row.preview.camara;
     const status = c?.status === "representable" ? "Campos da reserva representáveis"
       : c?.warnings?.length || row.preview.warning ? "Pedido requer adaptação" : "Validação indisponível neste histórico";
@@ -559,7 +592,7 @@ async function drawArchive() {
   }
   const r = await json("/api/runs/" + id);
   if (byId("archive").value === id) {
-    byId("archived").innerHTML = eventTable(r.events);
+    byId("archived").innerHTML = metrics(slaMetrics(r.events)) + eventTable(r.events);
     inspectEvents("archive", r);
   }
 }

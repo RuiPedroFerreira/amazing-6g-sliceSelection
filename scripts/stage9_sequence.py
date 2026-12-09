@@ -163,6 +163,8 @@ def view(req, assessment, *, blind):
             isolation=alt.isolation.value,
             own_slice=alt.own_slice,
         )
+        if alt.service_nest.time_window.start_required:
+            option.update(requested_start=alt.requested_start.isoformat(), expected_start=alt.expected_start.isoformat())
         if blind:
             option.update(assessment.criteria[alt.alt_id])
         options.append(option)
