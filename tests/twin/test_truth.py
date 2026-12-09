@@ -27,6 +27,15 @@ def test_hidden_params_are_drawn_per_cell_and_reproducible():
     assert a.radio_base_ms != config.RADIO_BASE_MS
 
 
+def test_hidden_params_do_not_share_the_scenario_random_stream():
+    # The inventory generator uses default_rng(seed); the hidden truth must be independent of it.
+    cells = range(1, 132)
+    for seed in (1, 2, 3):
+        drawn = np.array(list(HiddenParams.draw(cells=cells, seed=seed).se_factor.values()))
+        scenario_stream = np.random.default_rng(seed).uniform(0.8, 1.2, len(cells))
+        assert not np.isclose(drawn[:, None], scenario_stream[None, :], rtol=0, atol=1e-12).any()
+
+
 def test_hidden_radio_base_is_centred_on_the_predictor():
     from slicesel.twin.truth import BIASED_RADIO_BASE
 
@@ -97,7 +106,8 @@ def test_hidden_fixed_radio_part_is_per_cell_and_centred():
     f = np.array(list(a.fixed_factor.values()))
     assert f.min() >= 0.8 and f.max() <= 1.2 and f.mean() == pytest.approx(1.0, abs=0.03)
     # sorteado depois da eficiência espetral e da base: estes não mudam com a etapa 3.1
-    rng = np.random.default_rng(3)
+    from slicesel.twin.truth import HIDDEN_STREAM
+    rng = np.random.default_rng([3, HIDDEN_STREAM])
     assert list(a.se_factor.values()) == pytest.approx(list(rng.uniform(0.8, 1.2, size=400)))
 
 

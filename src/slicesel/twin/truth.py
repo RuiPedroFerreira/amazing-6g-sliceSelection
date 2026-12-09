@@ -47,6 +47,9 @@ UNBIASED_RADIO_BASE = (0.8, 1.2)
 BIASED_RADIO_BASE = (1.1, 1.5)  # só para a sensibilidade (etapa 9)
 
 
+HIDDEN_STREAM = 1  # separates the hidden truth from the inventory draws of the same seed
+
+
 class HiddenParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -58,7 +61,8 @@ class HiddenParams(BaseModel):
 
     @classmethod
     def draw(cls, cells, seed: int, radio_base_range: tuple[float, float] = UNBIASED_RADIO_BASE) -> "HiddenParams":
-        rng = np.random.default_rng(seed)
+        # Own stream: scenarios.generate_scenario draws the inventory from default_rng(seed).
+        rng = np.random.default_rng([seed, HIDDEN_STREAM])
         cells = sorted(cells)
         factors = rng.uniform(0.8, 1.2, size=len(cells))
         base = float(config.RADIO_BASE_MS * rng.uniform(*radio_base_range))
