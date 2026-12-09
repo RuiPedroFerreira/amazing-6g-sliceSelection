@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>AMAZING-6G · Monitor de slices</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <div class="brand">
+      <span class="mark" aria-hidden="true">▥</span> AMAZING<strong>6G</strong>
+    </div>
+    <span class="system">Seleção de slices</span>
+    <nav aria-label="Vistas">
+      <button data-page="live" aria-current="page">Ao vivo</button
+      ><button data-page="history">Histórico</button
+      ><button data-page="expert">Revisão técnica</button>
+    </nav>
+  </header>
+  <main>
+    <div id="notice" role="status"></div>
+    <section id="live">
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Digital twin · Milão</p>
+          <h1>Monitor de decisões</h1>
+        </div>
+        <span id="status" class="pill">A ligar</span>
+      </div>
+      <div class="controls">
+        <label>Política<select id="policy"></select></label
+        ><label
+          >Inventário<select id="seed">
+            <option>14</option>
+            <option>15</option>
+            <option>16</option>
+          </select></label
+        ><label id="modeLabel"
+          >Origem da decisão<select id="mode">
+            <option value="api">Sonnet · nova chamada à API</option>
+            <option value="recorded">Sonnet · resposta guardada</option>
+          </select></label
+        ><button id="start" class="primary">Iniciar simulação</button>
+      </div>
+      <div id="liveStats" class="metrics"></div>
+      <div class="grid">
+        <article>
+          <h2>Eventos da simulação</h2>
+          <p class="hint">
+            Horas simuladas de Milão. Os eventos chegam durante a execução.
+          </p>
+          <div id="trend"></div>
+          <div id="events"></div>
+          <h2>Inspeção do pedido</h2>
+          <label>Pedido<select id="liveStep"></select></label>
+          <div id="liveDetail"></div>
+        </article>
+        <aside>
+          <h2>Pedido atual</h2>
+          <div id="current"></div>
+          <h2>Casos anteriores semelhantes</h2>
+          <p class="hint">
+            Outros inventários, mesma política, classe e tipo de pedido. Só
+            medições anteriores ao pedido.
+          </p>
+          <div id="similar"></div>
+        </aside>
+      </div>
+    </section>
+    <section id="history" hidden>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Etapa 9 · Resultados guardados</p>
+          <h1>Histórico de decisões</h1>
+        </div>
+      </div>
+      <article>
+        <h2>Comparação de políticas</h2>
+        <div id="compare"></div>
+      </article>
+      <article>
+        <h2>Sequência de pedidos</h2>
+        <label>Execução<select id="series"></select></label>
+        <div id="sequence"></div>
+        <h2>Inspeção do pedido</h2>
+        <label>Pedido<select id="pastStep"></select></label>
+        <div id="pastDetail"></div>
+      </article>
+      <article>
+        <h2>Execuções do monitor</h2>
+        <label>Registo<select id="archive"></select></label>
+        <div id="archived"></div>
+        <label>Pedido<select id="archiveStep"></select></label>
+        <div id="archiveDetail"></div>
+      </article>
+    </section>
+    <section id="expert" hidden>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">24 cenários reservados</p>
+          <h1>Revisão técnica</h1>
+        </div>
+      </div>
+      <div id="expertStats" class="metrics"></div>
+      <article>
+        <h2>Escolhas por cenário</h2>
+        <p class="hint">
+          Rótulos técnicos de IA recolhidos antes de revelar as escolhas do
+          MAVT.
+        </p>
+        <label
+          >Mostrar<select id="agreement">
+            <option value="all">Todos os cenários</option>
+            <option value="diff">Só divergências</option>
+          </select></label
+        >
+        <div id="expertTable"></div>
+      </article>
+    </section>
+  </main>
+  <script src="/app.js" defer></script>
+</html>

@@ -58,3 +58,7 @@ Dados [from BigDataChallenge contest](http://www.telecomitalia.com/tit/en/bigdat
 
 - [Telecommunications - SMS, Call, Internet - MI](https://doi.org/10.7910/DVN/EGZHFV) (4 a 10 de novembro de 2013)
 - [Milano Grid](https://doi.org/10.7910/DVN/QJWLFU)
+
+## Stage 9 decision monitor
+
+Run `uv run python scripts/stage9_monitor.py` and open [the local monitor](http://127.0.0.1:8790). **Ao vivo** starts a simulator run and displays arrivals, admissions and observed outcomes as they happen. **Histórico** compares frozen trajectories and opens completed event logs. For Sonnet, choose a fresh API decision or replay a recorded response. The simulator requires the processed Milan and UdG inputs. The archived results can be browsed without these datasets. [Sequential evaluation and reproduction](reports/etapa-9-sequencial.md)

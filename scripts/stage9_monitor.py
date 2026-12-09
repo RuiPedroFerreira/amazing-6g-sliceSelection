@@ -1,0 +1,170 @@
+"""Local monitor for the running slice-selection simulator and archived results."""
+
+import argparse
+import json
+import os
+import re
+import threading
+from functools import lru_cache
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from uuid import uuid4
+from urllib.parse import urlsplit
+
+from stage9_sequence import OUT, POLICIES, ROOT, SEEDS, run
+
+ASSETS = Path(__file__).parent / "monitor"
+REPORTS = ROOT / "reports"
+launch_lock = threading.Lock()
+
+
+def read_run(path):
+    events = []
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.endswith("\n"):
+                break
+            events.append(json.loads(line))
+    if not events:
+        return None
+    status = events[-1]["phase"]
+    if status not in ("finish", "error"):
+        try:
+            os.kill(events[0]["pid"], 0)
+            status = "running"
+        except ProcessLookupError:
+            status = "interrupted"
+    return dict(id=path.stem, status=status, meta=events[0], events=events[1:])
+
+
+@lru_cache(maxsize=512)
+def finished_summary(path, size, updated):
+    # Only terminal statuses are cacheable across requests.
+    data = read_run(path)
+    if data and data["status"] in ("finish", "error"):
+        return {k: data[k] for k in ("id", "status", "meta")}
+    return None
+
+
+def summary(path):
+    stat = path.stat()
+    done = finished_summary(path, stat.st_size, stat.st_mtime_ns)
+    if done:
+        return done
+    data = read_run(path)
+    return {k: data[k] for k in ("id", "status", "meta")} if data else None
+
+
+class Monitor(BaseHTTPRequestHandler):
+    def send(self, code, body, mime="application/json; charset=utf-8"):
+        payload = (
+            body
+            if isinstance(body, bytes)
+            else json.dumps(body, ensure_ascii=False).encode()
+        )
+        self.send_response(code)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self):
+        path = urlsplit(self.path).path
+        if path in ("/", "/app.js", "/style.css"):
+            name, mime = {
+                "/": ("index.html", "text/html"),
+                "/app.js": ("app.js", "text/javascript"),
+                "/style.css": ("style.css", "text/css"),
+            }[path]
+            self.send(200, (ASSETS / name).read_bytes(), mime + "; charset=utf-8")
+        elif path == "/api/runs":
+            directory = self.server.output / "runs"
+            runs = [r for f in directory.glob("*.jsonl") if (r := summary(f))]
+            self.send(
+                200,
+                [
+                    {k: r[k] for k in ("id", "status", "meta")}
+                    for r in sorted(
+                        runs, key=lambda x: x["meta"]["recorded_at"], reverse=True
+                    )
+                ],
+            )
+        elif re.fullmatch(r"/api/runs/[a-f0-9]{32}", path):
+            file = self.server.output / "runs" / (path.split("/")[-1] + ".jsonl")
+            self.send(200, read_run(file)) if file.is_file() else self.send(
+                404, {"error": "Execução desconhecida"}
+            )
+        elif path == "/api/history":
+            self.send(200, (REPORTS / "etapa9-sequence.json").read_bytes())
+        elif path == "/api/experts":
+            self.send(200, (REPORTS / "etapa9-experts" / "agreement.json").read_bytes())
+        else:
+            self.send(404, {"error": "Recurso desconhecido"})
+
+    def do_POST(self):
+        if self.path != "/api/start":
+            return self.send(404, {"error": "Recurso desconhecido"})
+        host = self.headers.get("Host", "")
+        if host not in (
+            f"localhost:{self.server.server_port}",
+            f"127.0.0.1:{self.server.server_port}",
+        ) or (self.headers.get("Origin") not in (None, "http://" + host)):
+            return self.send(403, {"error": "Origem desconhecida"})
+        try:
+            size = int(self.headers["Content-Length"])
+            if (
+                not 0 < size <= 1024
+                or self.headers.get_content_type() != "application/json"
+            ):
+                raise ValueError()
+            params = json.loads(self.rfile.read(size))
+            policy, seed = params["policy"], int(params["seed"])
+            mode = params.get("sonnet_mode", "recorded")
+            if (
+                policy not in POLICIES
+                or seed not in SEEDS
+                or mode not in ("api", "recorded")
+            ):
+                raise ValueError()
+        except (ValueError, KeyError, TypeError):
+            return self.send(400, {"error": "Política ou inventário inválido"})
+        if not launch_lock.acquire(blocking=False):
+            return self.send(
+                409, {"error": "Já existe uma simulação iniciada no monitor"}
+            )
+        run_id = uuid4().hex
+
+        def simulate():
+            try:
+                run(
+                    (
+                        seed,
+                        policy,
+                        15,
+                        self.server.output,
+                        policy == "sonnet" and mode == "api",
+                    ),
+                    run_id,
+                )
+            finally:
+                launch_lock.release()
+
+        threading.Thread(target=simulate, daemon=True).start()
+        self.send(HTTPStatus.ACCEPTED, {"started": True, "id": run_id})
+
+    def log_message(self, fmt, *args):
+        if len(args) >= 2 and str(args[1]) not in ("200", "202"):
+            super().log_message(fmt, *args)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8790)
+    parser.add_argument("--output", type=Path, default=OUT)
+    args = parser.parse_args()
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Monitor)
+    server.output = args.output
+    print(f"Monitor disponível em http://127.0.0.1:{server.server_port}", flush=True)
+    server.serve_forever()
