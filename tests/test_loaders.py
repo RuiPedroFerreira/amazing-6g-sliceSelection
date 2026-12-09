@@ -113,6 +113,18 @@ def test_milan_sums_country_codes_per_cell_and_time(tmp_path):
     assert list(only.cell_id) == [2] and only.call_out.iloc[0] == 4.0
 
 
+def test_milan_parallel_read_equals_serial(tmp_path):
+    t0 = 1383519600000
+    for day, offset in (("04", 0), ("05", 86_400_000)):
+        rows = [(c, t0 + offset + 600000 * k, cc, "0.1", "", "1.5", "", f"{c * k + 0.3}")
+                for c in (1, 2, 3) for k in range(3) for cc in (39, 33)]
+        (tmp_path / f"sms-call-internet-mi-2013-11-{day}.txt").write_text(
+            "".join("\t".join(map(str, r)) + "\n" for r in rows))
+    serial = milan.load_milan(tmp_path, chunksize=4)
+    pd.testing.assert_frame_equal(milan.load_milan(tmp_path, chunksize=4, workers=2), serial)
+    assert len(serial) == 18
+
+
 def test_milan_without_files_fails(tmp_path):
     with pytest.raises(FileNotFoundError):
         milan.load_milan(tmp_path)

@@ -110,3 +110,37 @@ def test_target_reached_on_the_last_attempt_is_returned(area_milan, monkeypatch)
     state = scenarios.generate_scenario(area_milan, "medium", seed=7, instant=T0, transport=SHAPE,
                                         max_attempts=target)
     assert len(state.slices) == target
+
+
+LATER = pd.Timestamp("2013-12-03T12:00:00Z")  # semana de teste
+
+
+def test_calibration_and_profile_mean_ignore_rows_outside_the_calibration_weeks():
+    later = pd.DataFrame([{"cell_id": c, "time": LATER, "internet": 1000.0, "calls": 100.0, "sms": 2.0}
+                          for c in (1, 2)])
+    milan = pd.concat([_milan(), later], ignore_index=True)
+    cal = scenarios.calibration(milan)
+    assert cal.cell == 2 and cal.scale == pytest.approx(0.8 / 8)
+    # a média vem das 4 linhas de calibração (soma 5 em cada); o instante de teste lê-se na mesma escala
+    assert scenarios.profile(milan, SliceType.URLLC, (1, 2), LATER) == pytest.approx(200 / 5)
+    assert scenarios.background(milan, LATER)[2] == pytest.approx(100.0)
+
+
+def test_level_instants_come_only_from_the_calibration_weeks():
+    city = pd.Series([1.0, 2.0, 3.0, 100.0],
+                     index=[T0 + pd.Timedelta(minutes=10 * k) for k in range(3)] + [LATER])
+    assert LATER not in scenarios.level_instants(city).values()
+    with pytest.raises(ValueError, match="calibração"):
+        scenarios.level_instants(city[[LATER]])
+    with pytest.raises(ValueError, match="calibração"):
+        scenarios.calibration(_milan().assign(time=LATER))
+
+
+def test_missing_cell_instants_become_zero_activity():
+    milan = _milan().drop(index=[3])  # célula 2 sem registo no 2.º instante
+    times = pd.Index(sorted(_milan().time.unique()))
+    full = scenarios.complete_grid(milan, times)
+    assert len(full) == 8 and list(full.columns) == list(milan.columns)
+    gap = full[(full.cell_id == 2) & (full.time == times[1])].iloc[0]
+    assert (gap.internet, gap.calls, gap.sms) == (0.0, 0.0, 0.0)
+    pd.testing.assert_frame_equal(scenarios.complete_grid(_milan(), times), _milan().sort_values(["cell_id", "time"]).reset_index(drop=True))

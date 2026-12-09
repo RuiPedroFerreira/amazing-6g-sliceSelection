@@ -26,10 +26,11 @@ def main() -> None:
 
     if "milan" in wanted:
         t = time.time()
-        raw = milan.load_milan()
+        raw = milan.load_milan(workers=16)
         city = raw.groupby("time").internet.sum().rename("internet")
         city.to_csv(out / "city_internet.csv")
         area = scenarios.prepare_milan(raw[raw.cell_id.isin(set(zones.scenario_area()))])
+        area = scenarios.complete_grid(area, city.index)
         area.to_csv(out / "milan_area.csv.gz", index=False)
         print(f"milan: {len(area)} linhas, {area.cell_id.nunique()} células, {time.time() - t:.0f}s")
 

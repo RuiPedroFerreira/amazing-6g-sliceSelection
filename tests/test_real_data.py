@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 import re
 
+import pandas as pd
 import pytest
 
 from slicesel.datasets import caif, milan, milan_post, orion, raw_dir, udg
@@ -54,9 +55,10 @@ def test_grid_real():
 
 
 @_needs("milan", "sms-call-internet-mi-*.txt")
-def test_milan_real_one_cell_has_a_full_week():
-    df = milan.load_milan(cells=[5060])
-    assert len(df) == 7 * 24 * 6 and not df.duplicated(["cell_id", "time"]).any()
+def test_milan_real_one_cell_covers_all_62_days():
+    df = milan.load_milan(cells=[5060], workers=8)
+    assert len(df) == 62 * 24 * 6 and not df.duplicated(["cell_id", "time"]).any()
+    assert df.time.min() == pd.Timestamp("2013-10-31T23:00:00Z")  # 1 nov, 00h00 em Milão
 
 
 @_needs("udg", "*.zip")

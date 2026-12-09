@@ -19,31 +19,48 @@ _COLUMNS = ["cell_id", "time", "country", *ACTIVITY]
 _KEY = ["cell_id", "time"]
 
 
+def _read_file(path: Path, wanted: set[int] | None, chunksize: int) -> list[pd.DataFrame]:
+    parts = []
+    chunks = pd.read_csv(
+        path,
+        sep="\t",
+        header=None,
+        names=_COLUMNS,
+        usecols=[*_KEY, *ACTIVITY],
+        chunksize=chunksize,
+    )
+    for chunk in chunks:
+        if wanted is not None:
+            chunk = chunk[chunk.cell_id.isin(wanted)]
+        parts.append(chunk.groupby(_KEY, as_index=False)[ACTIVITY].sum())
+    return parts
+
+
 def load_milan(
     directory: Path | None = None,
     cells: Iterable[int] | None = None,
     chunksize: int = 1_000_000,
+    workers: int = 1,
 ) -> pd.DataFrame:
-    """Uma linha por (célula, instante). Com ``cells`` poupa muita memória."""
+    """Uma linha por (célula, instante). Com ``cells`` poupa muita memória.
+
+    Com ``workers`` > 1 lê os ficheiros diários em processos separados; os blocos
+    juntam-se pela mesma ordem, por isso o resultado é igual ao da leitura em série.
+    """
     directory = directory or raw_dir("milan")
     files = sorted(directory.glob("sms-call-internet-mi-*.txt"))
     if not files:
         raise FileNotFoundError(f"sem ficheiros diários do Milan em {directory}")
     wanted = None if cells is None else set(cells)
-    parts = []
-    for path in files:
-        chunks = pd.read_csv(
-            path,
-            sep="\t",
-            header=None,
-            names=_COLUMNS,
-            usecols=[*_KEY, *ACTIVITY],
-            chunksize=chunksize,
-        )
-        for chunk in chunks:
-            if wanted is not None:
-                chunk = chunk[chunk.cell_id.isin(wanted)]
-            parts.append(chunk.groupby(_KEY, as_index=False)[ACTIVITY].sum())
+    if workers > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        from itertools import repeat
+
+        with ProcessPoolExecutor(min(workers, len(files))) as pool:
+            per_file = list(pool.map(_read_file, files, repeat(wanted), repeat(chunksize)))
+    else:
+        per_file = [_read_file(path, wanted, chunksize) for path in files]
+    parts = [part for file_parts in per_file for part in file_parts]
     # um (célula, instante) pode ficar dividido entre blocos ou ficheiros
     df = pd.concat(parts, ignore_index=True).groupby(_KEY, as_index=False)[ACTIVITY].sum()
     df["time"] = pd.to_datetime(df.time, unit="ms", utc=True)

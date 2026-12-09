@@ -1,8 +1,10 @@
 """Gerador de cenários: instantes reais do Milan, carga de fundo e slices ativos.
 
 Pressupostos (CLAUDE.md, decisões da etapa 3):
+- período de referência: as três semanas de calibração (twin/periods.py,
+  4–24 nov 2013); os dados das outras semanas só se leem no instante pedido;
 - fundo: só a internet ocupa PRB; a célula mais carregada da área do cenário
-  chega a BACKGROUND_PEAK dos PRB DL no seu pico semanal; UL = DL × 10/90 em
+  chega a BACKGROUND_PEAK dos PRB DL no seu pico do período de calibração; UL = DL × 10/90 em
   Mbps; o fator de escala e a célula de calibração ficam no snapshot;
 - reserva dos slices logical/dedicated: nominal / ρ_max do slice
   (twin/reservation.py), registada no snapshot (ActiveSlice.sizing);
@@ -13,9 +15,9 @@ Pressupostos (CLAUDE.md, decisões da etapa 3):
   e os slices já admitidos que partilham essas células);
 - perfil de um slice: atividade Milan do seu tipo (internet → eMBB,
   chamadas → URLLC, SMS → mMTC) somada sobre as células da sua área, a dividir
-  pela média semanal dessa soma;
+  pela média dessa soma no período de calibração;
 - carga baixa/média/alta: instantes nos percentis 10/50/90 da internet total
-  da cidade.
+  da cidade no período de calibração.
 """
 
 import pandas as pd
@@ -23,7 +25,7 @@ import numpy as np
 
 from slicesel.nest.schema import PartialNEST, SliceType
 from slicesel.nest.templates import complete_nest
-from slicesel.twin import config, reservation, zones
+from slicesel.twin import config, periods, reservation, zones
 from slicesel.twin.admission import admissible
 from slicesel.twin.inventory import (
     ActiveSlice,
@@ -52,8 +54,22 @@ def prepare_milan(raw: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def complete_grid(area: pd.DataFrame, times: pd.Index) -> pd.DataFrame:
+    """Uma linha por (célula, instante): um par sem registos no Milan vale atividade 0.
+
+    No mês completo faltam 89 pares em 4 células, quase todos de noite; a semana
+    original não tinha falhas. É a mesma regra do carregador para campos vazios.
+    """
+    index = pd.MultiIndex.from_product([sorted(area.cell_id.unique()), times], names=["cell_id", "time"])
+    full = area.set_index(["cell_id", "time"]).reindex(index, fill_value=0.0).reset_index()
+    return full[area.columns]
+
+
 def level_instants(city_internet: pd.Series) -> dict[str, pd.Timestamp]:
-    """Instante cuja internet total da cidade está mais perto de cada percentil."""
+    """Instante da calibração cuja internet total da cidade está mais perto de cada percentil."""
+    city_internet = city_internet[periods.CALIBRATION.mask(city_internet.index)]
+    if city_internet.empty:
+        raise ValueError("sem internet da cidade no período de calibração")
     out = {}
     for level, q in LEVELS.items():
         target = city_internet.quantile(q)
@@ -63,7 +79,8 @@ def level_instants(city_internet: pd.Series) -> dict[str, pd.Timestamp]:
 
 def calibration(milan: pd.DataFrame) -> BackgroundCalibration:
     """Escala da internet Milan para fração dos PRB DL, calibrada nas células de ``milan``."""
-    peak = milan.loc[milan.internet.idxmax()]
+    reference = periods.calibration_rows(milan)
+    peak = reference.loc[reference.internet.idxmax()]
     return BackgroundCalibration(scale=float(config.BACKGROUND_PEAK / peak.internet), cell=int(peak.cell_id))
 
 
@@ -76,7 +93,10 @@ def background(milan: pd.DataFrame, instant: pd.Timestamp) -> dict[int, float]:
 def profile(milan: pd.DataFrame, slice_type: SliceType, cells, instant: pd.Timestamp) -> float:
     column = ACTIVITY_COLUMN[slice_type]
     total = milan[milan.cell_id.isin(set(cells))].groupby("time")[column].sum()
-    mean = total.mean()
+    reference = total[periods.CALIBRATION.mask(total.index)]
+    if reference.empty:
+        raise ValueError("sem atividade da área no período de calibração")
+    mean = reference.mean()
     return float(total.get(instant, 0.0) / mean) if mean > 0 else 0.0
 
 
