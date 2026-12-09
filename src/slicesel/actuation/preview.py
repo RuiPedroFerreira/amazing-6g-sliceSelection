@@ -1,6 +1,7 @@
 """Build offline TMF921 intent and CAMARA booking previews for a selected alternative."""
 from decimal import Decimal
 
+from slicesel.actuation.area import area_problem
 from slicesel.alternatives import Alternative
 from slicesel.nest.schema import NEST
 
@@ -17,8 +18,10 @@ def _quantity(value, units, limit, field, warnings):
     return {"value": value, "unit": units[0][0]}
 
 
-def camara_booking(nest: NEST, service_area: dict) -> dict:
+def camara_booking(nest: NEST, service_area: dict | None, *, area_issue=None) -> dict:
     warnings = []
+    if issue := area_issue or area_problem(service_area):
+        warnings.append(issue)
     if nest.max_devices > 20:
         warnings.append(f"maxNumOfDevices is {nest.max_devices}; the booking schema permits up to 20.")
     rate_units = (("Mbps", "1"), ("kbps", "1000"), ("bps", "1000000"),
@@ -33,10 +36,10 @@ def camara_booking(nest: NEST, service_area: dict) -> dict:
                "upStreamRatePerDevice": _quantity(nest.ul_throughput_mbps, rate_units, 1024, "uplink", warnings),
                "downStreamDelayBudget": delay, "upStreamDelayBudget": delay}
     return {"body": {"serviceTime": window, "serviceArea": service_area, "sliceQosProfile": profile},
-            "warnings": warnings}
+            "warnings": warnings, "status": "needs_adaptation" if warnings else "representable"}
 
 
-def mock_actuation(alt: Alternative, service_area: dict) -> dict:
+def mock_actuation(alt: Alternative, service_area: dict | None, *, area_issue=None) -> dict:
     """Describe the selected change and project its resulting service requirements into CAMARA."""
     action = ACTIONS[alt.action]
     iri = f"urn:slicesel:intent:{alt.service_id}"
@@ -47,4 +50,4 @@ def mock_actuation(alt: Alternative, service_area: dict) -> dict:
                                                                     exclude_none=True)}]}
     return {"tmf921": {"@type": "Intent", "name": f"{action.title()} {alt.service_id}",
                        "expression": {"@type": "JsonLdExpression", "iri": iri, "expressionValue": graph}},
-            "camara": camara_booking(alt.service_nest, service_area)}
+            "camara": camara_booking(alt.service_nest, service_area, area_issue=area_issue)}
