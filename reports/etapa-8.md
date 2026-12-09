@@ -50,7 +50,7 @@ The differences below are learned minus analytic. We used 10,000 paired bootstra
 
 | Test cohort | Outcomes | Δ Brier [95% interval] | Δ AUC [95% interval] |
 |---|---|---:|---:|
-| Known inventories | All | −0.00455 [−0.00626, −0.00293] | −0.000 [−0.008, +0.007] |
+| Known inventories | All | −0.00454 [−0.00626, −0.00293] | −0.000 [−0.008, +0.007] |
 | Known inventories | Finite | −0.00095 [−0.00222, +0.00029] | −0.008 [−0.016, +0.001] |
 | Seed 4 | All | +0.00018 [−0.00198, +0.00231] | −0.010 [−0.019, −0.002] |
 | Seed 4 | Finite | +0.00105 [−0.00092, +0.00302] | −0.020 [−0.035, −0.006] |
@@ -72,7 +72,7 @@ These means use observed finite p90 without loss and finite point predictions fr
 | Stress | Known inventories | 12,582 | 3.725 | 3.676 | −0.048 | [−0.058, −0.038] |
 | Stress | Seed 4 | 4,431 | 4.413 | 4.488 | +0.074 | [+0.046, +0.102] |
 
-On the known inventories, most of the learned twin's MAE gain is in eMBB (2.489 against 2.399 ms) and URLLC (0.512 against 0.436 ms). On mMTC the two twins are equal (14.92 ms). The analytic twin's median signed error is −0.30 ms, so it tends to underpredict. The learned twin's median signed error is +0.01 ms. [Paired delay and point-flag metrics by service type and load](etapa8-comparison.csv) · [Bootstrap estimates](etapa8-mae-intervals.csv)
+On the known inventories, most of the learned twin's MAE gain is in eMBB (2.489 against 2.399 ms) and URLLC (0.512 against 0.436 ms). On mMTC they are practically equal (14.92 against 14.93 ms). The analytic twin's median signed error is −0.30 ms, so it tends to underpredict. The learned twin's median signed error is +0.01 ms. [Paired delay and point-flag metrics by service type and load](etapa8-comparison.csv) · [Bootstrap estimates](etapa8-mae-intervals.csv)
 
 ### Point-based SLA flag
 
@@ -102,7 +102,7 @@ The ranking advantage of the analytic twin observed on seed 4 also appears in th
 
 | Comparison | One week (`6b4fa12`) | Month |
 |---|---|---|
-| Known, Δ Brier, all | −0.00453 [−0.01006, −0.00003] | −0.00455 [−0.00626, −0.00293] |
+| Known, Δ Brier, all | −0.00453 [−0.01006, −0.00003] | −0.00454 [−0.00626, −0.00293] |
 | Known, Δ AUC, all | +0.009 [−0.012, +0.028] | −0.000 [−0.008, +0.007] |
 | Known, Δ MAE (ms) | −0.080 [−0.213, +0.003] | −0.064 [−0.082, −0.048] |
 | Seed 4, Δ AUC, all | −0.045 [−0.089, −0.010] | −0.010 [−0.019, −0.002] |
