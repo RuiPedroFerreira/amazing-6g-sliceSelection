@@ -39,7 +39,7 @@ cenário original e cobertura alargada; ≈ 25 s). Testes: 539 a passar, 8 salta
 
 ## Resultados (carga média)
 
-**Revisão de 9 dez 2026 (calibração no mês).** Os resultados usam a calibração das três semanas de 4–24 nov 2013 e o novo instante de carga média (ter 12 nov, 22h00). O código do MCDM não mudou. As conclusões mantêm-se: o agregador quase não conta, a escala sim; entropia e isolamento equidistante mudam os mesmos pedidos; as âncoras largas quase não mudam nada. Mudaram os denominadores (40 e 56 pedidos com pelo menos duas alternativas não dominadas, antes 39 e 57) e alguns casos concretos. O caso eMBB stadium seed 1, que era a única mudança por saturação dos recursos, deixou de saturar.
+**Revisão de 9 dez 2026 (calibração no mês).** Os resultados usam a calibração das três semanas de 4–24 nov 2013 e o novo instante de carga média (ter 12 nov, 22h00). O código do MCDM não mudou. As conclusões mantêm-se: o agregador quase não conta, a escala sim; entropia e isolamento equidistante mudam os mesmos pedidos; as âncoras largas quase não mudam nada. Mudaram os denominadores (40 e 56 pedidos com pelo menos duas alternativas não dominadas, antes 39 e 57) e alguns casos concretos. No eMBB stadium seed 1, que era a única mudança por saturação dos recursos, os dois A1 passaram a ficar abaixo de B; os A2 desse pedido continuam acima. Prolongar a penalização acima de B não altera nenhuma primeira escolha nas duas coberturas.
 
 | | Original | Cobertura alargada |
 |---|---|---|
@@ -71,8 +71,8 @@ Com as 43 e 58 com ≥ 2 viáveis, os números quase não mudam (tabela completa
 
 1. **O agregador quase não conta; a escala sim.** Nos 96 pedidos com escolha entre alternativas
    não dominadas (40 + 56), os três agregadores aplicados à mesma matriz relativa (soma, TOPSIS e
-   VIKOR pelo Q mínimo) dão conjuntos de primeiros idênticos em 95; no outro, os conjuntos
-   sobrepõem-se. Já a mudança de escala (MAVT fixo → soma relativa) dá primeiros disjuntos em 29
+   VIKOR pelo Q mínimo) dão conjuntos de primeiros idênticos em 95. No outro (mMTC industrial_zone, seed 3, cobertura
+   alargada), a soma relativa e o TOPSIS empatam A2:s07 com A3 e o VIKOR escolhe só A2:s07. Já a mudança de escala (MAVT fixo → soma relativa) dá primeiros disjuntos em 29
    dos 96 (10 + 19).
 
 2. **Dos 10 disjuntos (original), 9 são A1 no MAVT e A3 na relativa**, quase sempre com três
@@ -156,7 +156,7 @@ Com as 43 e 58 com ≥ 2 viáveis, os números quase não mudam (tabela completa
    - Prolongando linearmente a penalização acima de B, só para este diagnóstico (mesmos B, pesos e
      restantes critérios), nenhuma primeira escolha muda. Na semana original mudava uma, o eMBB
      stadium seed 1 (A1:s08 → A1:s06, com 1,595 e 1,580 × B); com a calibração do mês, esses A1
-     consomem menos de B e o MAVT já escolhe A1:s06.
+     consomem menos de B (os A2 continuam acima) e o MAVT já escolhe A1:s06.
    - O piso fica como preferência explícita da PoC: acima de B, consumir mais não piora o valor.
 
 ## Decisões e perguntas para o operador
