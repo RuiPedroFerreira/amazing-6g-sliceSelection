@@ -15,6 +15,8 @@ from stage8_report import END, LAG, TEST, TRAIN, split_at, telemetry
 TRAIN_SIZES = (3, 6, 8)
 TEST_SEEDS = (9, 10, 11, 12, 13)
 MATCH_SEEDS = (19, 29, 39)
+# Depths selected on validation by stage8_report.py (delay by MAE, risk by Brier); no new selection here.
+DELAY_DEPTH, RISK_DEPTH = 1, 1
 KEY = ["time", "seed", "service"]
 
 
@@ -70,7 +72,7 @@ def make_predictions(fit, test, output):
     predictions, selections = {}, []
     for arm, training in training_sets(fit):
         selections.append(training[KEY + ["split", "slice_type"]].assign(arm=arm))
-        model = LearnedTwin.fit(training, depth=2, risk_depth=1)
+        model = LearnedTwin.fit(training, depth=DELAY_DEPTH, risk_depth=RISK_DEPTH)
         predictions[arm] = model.predict_rows(test, test.target_ms)
     pd.concat(selections).to_csv(output / "fit-rows.csv.gz", index=False)
     paired = test[KEY + ["outcome", "true_violation", "true_p90", "analytic_risk", "analytic_p90"]].copy()
