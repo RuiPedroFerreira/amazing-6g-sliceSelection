@@ -2,8 +2,9 @@
 
 O operador recebe cada caso de compromisso cego (pedido, prioridades e opções viáveis) e
 regista a escolha, a restrição decisiva, o compromisso que pesou mais e a informação que lhe
-falta. Só depois de a resposta estar gravada se revela a recomendação do MAVT, o voto do
-Opus e a medição simulada a duas horas. Cada sessão fica num ficheiro JSONL próprio, com o
+falta. Gravada uma resposta, passa ao caso seguinte sem ver nada. A recomendação do MAVT, o
+voto do Opus e a medição simulada a duas horas só se revelam, para os cinco casos de uma vez,
+depois da última resposta: uma revelação a meio podia influenciar os casos seguintes. Cada sessão fica num ficheiro JSONL próprio, com o
 SHA-256 da versão dos casos que o operador recebeu e o instante de cada evento.
 """
 
@@ -98,11 +99,12 @@ class Sessions:
             raise ValueError("A sessão foi iniciada com outra versão dos casos")
         answers = {e["case"]: e for e in events if e["event"] == "answer"}
         pending = [c for c in start["cases"] if c not in answers]
-        return dict(id=sid, alias=start["alias"], packet=start["packet"], started_at=start["at"],
-                    total=len(start["cases"]), answered=[
-                        dict(answer=answers[c], reveal=self.packet.reveal(c))
-                        for c in start["cases"] if c in answers],
-                    next=pending[0] if pending else None)
+        state = dict(id=sid, alias=start["alias"], packet=start["packet"], started_at=start["at"],
+                     total=len(start["cases"]), answered=len(answers),
+                     next=pending[0] if pending else None)
+        if not pending:
+            state["results"] = [dict(answer=answers[c], reveal=self.packet.reveal(c)) for c in start["cases"]]
+        return state
 
     def show(self, sid):
         """Devolve o caso seguinte, cego, e regista o instante em que foi mostrado."""
@@ -113,7 +115,7 @@ class Sessions:
         shown = any(e["event"] == "shown" and e["case"] == case_id for e in self.events(sid))
         if not shown:
             self._append(sid, dict(event="shown", at=now(), case=case_id))
-        return dict(case=self.packet.cases[case_id], position=len(state["answered"]) + 1,
+        return dict(case=self.packet.cases[case_id], position=state["answered"] + 1,
                     total=state["total"])
 
     def answer(self, sid, case_id, choice, **fields):
@@ -130,7 +132,7 @@ class Sessions:
         if any(len(v) > MAX_TEXT for v in texts.values()):
             raise ValueError("Texto demasiado longo")
         self._append(sid, dict(event="answer", at=now(), case=case_id, choice=choice, **texts))
-        return self.packet.reveal(case_id)
+        return self.state(sid)
 
     def ballot_csv(self, sid):
         start = self.events(sid)[0]

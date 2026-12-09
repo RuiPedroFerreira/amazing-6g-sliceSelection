@@ -39,19 +39,34 @@ def call(url, body=None, origin=None):
         return error.code, error.read()
 
 
-def test_operator_flow_over_http(base):
+def test_operator_flow_over_http_reveals_only_after_the_fifth_answer(base):
     status, body = call(base + "/api/operator/start", {"alias": "teste"})
     assert status == 201
     sid = json.loads(body)["id"]
-    answer = {"case": "T21-8", "choice": "A3", "decisive_constraint": "isolamento", "tradeoff": "PRB"}
-    assert call(f"{base}/api/operator/{sid}/answer", answer)[0] == 409
-    status, body = call(f"{base}/api/operator/{sid}/next")
-    shown = json.loads(body)["shown"]
-    assert status == 200 and shown["case"]["case"] == "T21-8" and "mavt" not in body.decode().lower()
-    status, body = call(f"{base}/api/operator/{sid}/answer", answer)
-    assert status == 200 and json.loads(body)["reveal"]["mavt_firsts"] == ["A1:s02"]
+    first = {"case": "T21-8", "choice": "A3", "decisive_constraint": "isolamento", "tradeoff": "PRB"}
+    assert call(f"{base}/api/operator/{sid}/answer", first)[0] == 409
+    cases = []
+    for position in range(1, 6):
+        status, body = call(f"{base}/api/operator/{sid}/next")
+        shown = json.loads(body)["shown"]
+        assert status == 200 and "mavt" not in body.decode().lower()
+        case = shown["case"]["case"]
+        cases.append(case)
+        choice = "A3" if case == "T21-8" else shown["case"]["options"][0]["id"]
+        status, body = call(f"{base}/api/operator/{sid}/answer",
+                            {"case": case, "choice": choice, "decisive_constraint": "x", "tradeoff": "y"})
+        state = json.loads(body)
+        assert status == 200 and state["answered"] == position
+        status, resumed = call(f"{base}/api/operator/{sid}")
+        if position < 5:
+            for text in (body.decode().lower(), resumed.decode().lower()):
+                assert not any(w in text for w in ("mavt", "opus", "paired", "results"))
+    assert cases == ["T21-8", "T22-4", "T20-11", "T21-7", "T22-7"]
+    final = json.loads(resumed)
+    assert final["next"] is None and len(final["results"]) == 5
+    assert final["results"][0]["reveal"]["mavt_firsts"] == ["A1:s02"]
     status, body = call(f"{base}/api/operator/{sid}.csv")
-    assert status == 200 and body.decode().splitlines()[1].startswith("T21-8,A3,")
+    assert status == 200 and len(body.decode().splitlines()) == 6
 
 
 def test_operator_routes_reject_foreign_origin_and_unknown_session(base):

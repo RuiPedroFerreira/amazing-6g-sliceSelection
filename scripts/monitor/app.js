@@ -654,7 +654,7 @@ const num = (v, digits = 3) =>
 let operatorId = localStorage.getItem("operatorSession") || "",
   operatorCase = null;
 function operatorShow(part) {
-  for (const id of ["operatorStart", "operatorCase", "operatorReveal", "operatorDone"])
+  for (const id of ["operatorStart", "operatorCase", "operatorDone"])
     byId(id).hidden = id !== part;
 }
 function requestSummary(request) {
@@ -711,7 +711,7 @@ function drawOperatorCase(shown) {
     '<label class="field">Restrição ou critério que decidiu a escolha<textarea id="opConstraint" maxlength="2000"></textarea></label>' +
     '<label class="field">Compromisso que pesou mais (o que ganhas e o que perdes)<textarea id="opTradeoff" maxlength="2000"></textarea></label>' +
     '<label class="field">Informação que te faltou para decidir (deixa vazio se nenhuma)<textarea id="opMissing" maxlength="2000"></textarea></label>' +
-    '<button id="operatorSubmit" class="primary">Gravar e ver a recomendação</button>';
+    '<button id="operatorSubmit" class="primary">Gravar e passar ao caso seguinte</button>';
   byId("operatorSubmit").onclick = () => operatorSubmit().catch(showError);
   operatorShow("operatorCase");
 }
@@ -723,7 +723,7 @@ function revealHtml(answer, reveal) {
     r.target_violation === null ? "—" : r.target_violation ? "Viola" : "Cumpre",
     r.other_violations + " / " + r.other_services,
   ]);
-  return "<h2>Caso " + escapeText(reveal.case) + " · recomendação</h2>" +
+  return "<h3>Caso " + escapeText(reveal.case) + " · recomendação</h3>" +
     metrics([
       [answer.choice, "A tua escolha"],
       [firsts.join(" ou "), "MAVT"],
@@ -765,28 +765,32 @@ async function operatorSubmit() {
   };
   byId("operatorSubmit").disabled = true;
   try {
-    const { reveal } = await json("/api/operator/" + operatorId + "/answer", {
+    // The server returns only progress until the last answer; no recommendation before that.
+    const state = await json("/api/operator/" + operatorId + "/answer", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(answer),
     });
-    byId("notice").textContent = "";
-    byId("operatorReveal").innerHTML = revealHtml(answer, reveal) +
-      '<button id="operatorNext" class="primary">Continuar</button>';
-    byId("operatorNext").onclick = () => operatorResume().catch(showError);
-    operatorShow("operatorReveal");
+    byId("notice").textContent = state.next
+      ? "Resposta gravada (" + state.answered + " de " + state.total + "). As recomendações aparecem depois do último caso."
+      : "";
+    if (state.next) await operatorResume();
+    else drawOperatorDone(state);
   } finally {
     if (byId("operatorSubmit")) byId("operatorSubmit").disabled = false;
   }
 }
 function drawOperatorDone(state) {
   byId("operatorProgress").textContent = "Concluída";
-  const rows = state.answered.map(({ answer, reveal }) => [
+  const results = state.results || [];
+  const rows = results.map(({ answer, reveal }) => [
     answer.case, answer.choice, reveal.mavt_firsts.join(" ou "), reveal.opus ? reveal.opus.choice : "—",
     reveal.mavt_firsts.includes(answer.choice) ? "sim" : "não", answer.missing_info || "—",
   ]);
   byId("operatorDone").innerHTML = "<h2>Sessão concluída</h2>" +
     table(["Caso", "Tua escolha", "MAVT", "Opus", "Coincide com MAVT", "Informação em falta"], rows) +
+    results.map(({ answer, reveal }) => "<details><summary>" + escapeText(reveal.case) + " · detalhe</summary>" +
+      revealHtml(answer, reveal) + "</details>").join("") +
     '<p><a href="/api/operator/' + escapeText(state.id) + '.csv" download="sessao-operador.csv">Descarregar o boletim desta sessão</a></p>' +
     '<button id="operatorNew">Nova sessão</button>';
   byId("operatorNew").onclick = () => {

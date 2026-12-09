@@ -24,17 +24,38 @@ def answer(s, sid, case, choice=None):
                     missing_info="valor de um PRB")
 
 
-def test_case_is_blind_until_the_answer_is_recorded(sessions):
+LEAKS = ("mavt", "opus", "paired", "reveal", "results", "target_p90")
+
+
+def assert_blind(payload):
+    text = json.dumps(payload, ensure_ascii=False).lower()
+    assert not any(word in text for word in LEAKS), text
+
+
+def test_nothing_is_revealed_until_the_last_answer_even_when_resuming(sessions):
     sid = sessions.start("op-1")
     shown = sessions.show(sid)
-    case = shown["case"]
-    assert case["case"] == "T21-8" and (shown["position"], shown["total"]) == (1, 5)
-    text = json.dumps(shown, ensure_ascii=False)
-    assert "mavt" not in text.lower() and "paired" not in text and "opus" not in text.lower()
-    assert sessions.state(sid)["answered"] == []
-    reveal = answer(sessions, sid, "T21-8", "A3")
-    assert reveal["mavt_firsts"] == ["A1:s02"] and reveal["opus"]["choice"] == "A3"
-    assert set(reveal["paired"]) == set(sessions.packet.choices("T21-8"))
+    assert shown["case"]["case"] == "T21-8" and (shown["position"], shown["total"]) == (1, 5)
+    assert_blind(shown)
+    for position, case in enumerate(sessions.packet.order[:4], start=1):
+        if position > 1:
+            assert_blind(sessions.show(sid))
+        progress = answer(sessions, sid, case, "A3" if case == "T21-8" else None)
+        assert_blind(progress)
+        assert progress["answered"] == position and progress["next"] == sessions.packet.order[position]
+        # Resuming mid-session (a new Sessions object reads the same file) shows only progress.
+        resumed = type(sessions)(sessions.packet, sessions.directory)
+        assert_blind(resumed.state(sid))
+        assert resumed.state(sid)["answered"] == position
+    last = sessions.packet.order[4]
+    assert sessions.show(sid)["case"]["case"] == last
+    final = answer(sessions, sid, last)
+    assert final["next"] is None and [r["answer"]["case"] for r in final["results"]] == list(sessions.packet.order)
+    first = final["results"][0]
+    assert first["answer"]["choice"] == "A3"
+    assert first["reveal"]["mavt_firsts"] == ["A1:s02"] and first["reveal"]["opus"]["choice"] == "A3"
+    assert set(first["reveal"]["paired"]) == set(sessions.packet.choices("T21-8"))
+    assert sessions.state(sid)["results"] == final["results"]
 
 
 def test_answers_follow_the_order_once_and_only_after_showing(sessions):

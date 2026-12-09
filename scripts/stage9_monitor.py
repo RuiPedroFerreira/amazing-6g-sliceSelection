@@ -148,7 +148,7 @@ class Monitor(BaseHTTPRequestHandler):
         sid = path.split("/")[3]
         try:
             fields = {k: params.get(k, "") for k in ("decisive_constraint", "tradeoff", "missing_info")}
-            self.send(200, {"reveal": sessions.answer(sid, params.get("case"), params.get("choice"), **fields)})
+            self.send(200, sessions.answer(sid, params.get("case"), params.get("choice"), **fields))
         except KeyError:
             self.send(404, {"error": "Sessão desconhecida"})
         except ValueError as error:
