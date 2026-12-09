@@ -603,6 +603,40 @@ async function drawArchive() {
     inspectEvents("archive", r);
   }
 }
+const clockTime = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-PT") : "—");
+function slaCell(row) {
+  if (row.telemetry === "sem serviço") return "Sem serviço instalado";
+  if (row.telemetry === "sem medição") return "Sem medição";
+  const last = row.sla.at(-1);
+  if (!last) return "A aguardar telemetria";
+  return "p90 " + number(last.p90) + " ms · " + (last.violation ? "Viola" : "Cumpre") +
+    " · medida " + shortTime(last.measured_at) + " · recebida " + clockTime(last.received_at) +
+    " · fonte " + last.source + " · " + row.sla.length + (row.sla.length === 1 ? " medição" : " medições") +
+    (row.telemetry === "a aguardar" ? " · a aguardar telemetria" : "");
+}
+function drawOperations(data) {
+  if (!data) {
+    byId("operations").innerHTML = empty("Sem execução.");
+    return;
+  }
+  byId("operationsHint").textContent = "Recomendação, ação efetivamente tomada e SLA observado de cada pedido. " +
+    "Telemetria: fonte " + data.source + ", atraso de " + number(data.delay_s) + " s. " +
+    "A hora da medição é simulada; a hora de receção é a do monitor.";
+  byId("operations").innerHTML = data.rows.length
+    ? table(
+        ["Pedido", "Hora simulada", "Recomendação", "Recomendada por", "Ação tomada", "Escolhida por", "SLA observado"],
+        data.rows.map((r) => [
+          r.step + " · " + (r.request || "—"),
+          shortTime(r.simulated_time),
+          r.recommendation,
+          r.recommended_by,
+          r.action === "reject" ? "Recusa" : r.action,
+          r.chosen_by,
+          slaCell(r),
+        ]),
+      )
+    : empty("Ainda sem decisões.");
+}
 async function poll() {
   try {
     if (view === "live") {
@@ -614,6 +648,7 @@ async function poll() {
         runs.find((r) => r.id === lastRun);
       if (picked) lastRun = picked.id;
       drawLive(picked ? await json("/api/runs/" + picked.id) : null);
+      drawOperations(picked ? await json("/api/runs/" + picked.id + "/operations") : null);
       byId("start").disabled = Boolean(active);
       byId("notice").textContent = "";
     }

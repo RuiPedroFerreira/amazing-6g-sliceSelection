@@ -5,6 +5,7 @@ import json
 import os
 import re
 import threading
+import time
 from functools import lru_cache
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +13,7 @@ from pathlib import Path
 from uuid import uuid4
 from urllib.parse import urlsplit
 
+from operations_log import OperationsLog, SimulatorTelemetry
 from operator_session import Packet, Sessions
 from stage9_sequence import EXPERTS_PACKET, OUT, POLICIES, ROOT, SEEDS, TRADEOFFS_PACKET, run
 
@@ -92,11 +94,20 @@ class Monitor(BaseHTTPRequestHandler):
                     )
                 ],
             )
-        elif re.fullmatch(r"/api/runs/[a-f0-9]{32}", path):
-            file = self.server.output / "runs" / (path.split("/")[-1] + ".jsonl")
-            self.send(200, read_run(file)) if file.is_file() else self.send(
-                404, {"error": "Execução desconhecida"}
-            )
+        elif match := re.fullmatch(r"/api/runs/([a-f0-9]{32})(/operations)?", path):
+            run_id, operations = match.groups()
+            file = self.server.output / "runs" / (run_id + ".jsonl")
+            data = read_run(file) if file.is_file() else None
+            if data is None:
+                return self.send(404, {"error": "Execução desconhecida"})
+            now = time.time()
+            telemetry = self.server.telemetry
+            if operations:
+                log = OperationsLog(self.server.output / "operations", run_id, telemetry)
+                rows = log.sync(dict(data["meta"], status=data["status"]), data["events"], now)
+                return self.send(200, dict(source=telemetry.source, delay_s=telemetry.delay_s, rows=rows))
+            # Measurements still in transit stay hidden in the raw view as well.
+            self.send(200, dict(data, events=telemetry.withhold(data["events"], now)))
         elif path == "/api/history":
             self.send(200, (REPORTS / "etapa9-sequence.json").read_bytes())
         elif path in ("/review/cases.json", "/review/blank.csv"):
@@ -217,9 +228,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8790)
     parser.add_argument("--output", type=Path, default=OUT)
+    parser.add_argument("--telemetry-delay", type=float, default=20.0,
+                        help="Segundos entre a gravação de uma medição do simulador e a sua entrega")
     args = parser.parse_args()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Monitor)
     server.output = args.output
+    server.telemetry = SimulatorTelemetry(args.telemetry_delay)
     server.sessions = Sessions(Packet(REPORTS / TRADEOFFS_PACKET), args.output / "operator")
     print(f"Monitor disponível em http://127.0.0.1:{server.server_port}", flush=True)
     server.serve_forever()

@@ -90,6 +90,16 @@ A escolha do Opus pertenceu ao conjunto dos primeiros do MAVT em **18 dos 20 cas
 
 O separador **Sessão do operador** do monitor serve para testar a decisão com quem gere a rede. Apresenta, um de cada vez, cinco casos do pacote de dezembro: T21-8 e T22-4, onde o MAVT e o Opus divergiram, e T20-11, T21-7 e T22-7, onde concordaram e um critério crítico decide de forma clara. Para cada caso, o operador vê o pedido, as prioridades do cliente e as opções viáveis. Regista a escolha, a restrição decisiva, o compromisso que pesou mais e a informação que lhe faltou. Gravada a resposta, passa ao caso seguinte sem ver nada. A recomendação do MAVT, o voto e a justificação do Opus e a medição simulada às +2 h de todas as opções só aparecem depois da quinta resposta, para os cinco casos de uma vez; a API também não as devolve antes, nem na submissão nem na retoma da sessão. Uma revelação a meio podia influenciar os casos seguintes. Uma resposta gravada não se altera, e as respostas seguem a ordem fixa dos casos. Cada sessão fica em `data/processed/stage9-sequence/operator/<id>.jsonl`, fora do Git, com o SHA-256 da versão dos casos e o instante em que cada caso foi mostrado e respondido. O boletim da sessão descarrega-se em CSV. O identificador da sessão é opcional e não deve ser o nome real. Ainda não houve nenhuma sessão com um operador.
 
+### Registo de operação
+
+O separador **Ao vivo** tem um registo de operação só de leitura. Para cada pedido, regista em separado:
+
+- a recomendação e quem a fez;
+- a ação efetivamente tomada e quem a escolheu;
+- cada medição de SLA do serviço, com a hora da medição (tempo simulado), a hora de receção (relógio do monitor) e a fonte.
+
+Nesta PoC, quem escolhe é sempre a política automática, e uma escolha recusada pela admissão fica registada como recusa. A telemetria chega por um adaptador de leitura (`SimulatorTelemetry` em `scripts/operations_log.py`), que entrega as medições do simulador só `--telemetry-delay` segundos depois de gravadas (20 s por omissão). Durante o atraso, a linha mostra «A aguardar telemetria». Quando a medição chega, mostra o p90, o cumprimento do SLA e a fonte «Simulador». A vista bruta da execução também esconde as medições em trânsito. O registo fica em `data/processed/stage9-sequence/operations/<execução>.jsonl`, fora do Git, e nunca altera o ficheiro da execução. Uma fonte real pode substituir o adaptador, desde que entregue as medições da mesma forma. Nada aqui atua na rede.
+
 ## Reprodução
 
 Na raiz do projeto, com os dados processados de Milão e UdG, executar:
