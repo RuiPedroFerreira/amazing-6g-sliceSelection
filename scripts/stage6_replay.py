@@ -2,7 +2,8 @@
 
 Usage (from scripts/): uv run python stage6_replay.py {test,admission} ARCHIVE OUTPUT
 Each request receives its archived model responses in their original order. The run
-fails if the current translator asks for a different sequence of model calls.
+fails if the current translator asks for a different sequence of model calls,
+by call type (classification or extraction) and content.
 """
 
 import json
@@ -33,7 +34,8 @@ def main(split: str, archive: str, output: str) -> None:
             old = archived[(case.source, case.uid)]
             queue[:] = old["responses"]
             (row,) = report.evaluate(translate, [case])
-            if queue or [r["content"] for r in row["responses"]] != [r["content"] for r in old["responses"]]:
+            calls = [(r["schema"], r["content"]) for r in row["responses"]]
+            if queue or calls != [(r["schema"], r["content"]) for r in old["responses"]]:
                 raise RuntimeError(f"{case.source} {case.uid}: model call sequence differs from the archive")
             out.write(json.dumps(row) + "\n")
 
