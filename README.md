@@ -18,7 +18,7 @@ Configure `SLICESEL_ANTHROPIC_API_KEY` or the project key file. The CLI uses Son
 
 ## Stage 7 case study
 
-Open the [executed notebook](notebooks/stage7-slice-decisions.ipynb) to inspect five English requests, their translations, admission and ranking results, and simulated actuation. From the project root, run `uv run --group notebook jupyter execute notebooks/stage7-slice-decisions.ipynb` to recompute the decisions using the processed Milan and UdG data. The default execution reads the [recorded Sonnet translations](notebooks/stage7-translations.json). Set `LIVE = True` in the notebook to repeat the five API translations.
+Open the [executed notebook](notebooks/stage7-slice-decisions.ipynb) to inspect five English requests, their translations, admission and ranking results, and simulated actuation. From the project root, run `uv run --group notebook jupyter execute notebooks/stage7-slice-decisions.ipynb` to recompute the decisions using the processed Milan and UdG data. The default execution reads the [recorded Sonnet translations](notebooks/stage7-translations.json). Set `LIVE = True` in the notebook to repeat the five API translations. `uv run python scripts/stage7_record.py` records them again at the current medium-load instant; the recording of 9 December 2026 used the instant of the month calibration (12 November 2013, 22:00 in Milan) and returned the same model responses as the original recording.
 
 ## Stage 8 learned twin
 

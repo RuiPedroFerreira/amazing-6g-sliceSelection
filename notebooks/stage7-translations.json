@@ -2,7 +2,7 @@
   "model": "claude-sonnet-5-5",
   "effort": "medium",
   "level": "medium",
-  "instant": "2013-11-10T18:30:00+00:00",
+  "instant": "2013-11-12T21:00:00+00:00",
   "cases": [
     {
       "id": "downtown-broadband",
@@ -64,7 +64,7 @@
             5262
           ],
           "time_window": {
-            "start": "2013-11-10T18:30:00Z",
+            "start": "2013-11-12T21:00:00Z",
             "end": null
           },
           "isolation": "shared",
@@ -72,11 +72,11 @@
           "assumed": [
             {
               "field": "dl_throughput_mbps",
-              "source": "PoC assumption"
+              "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
             },
             {
               "field": "ul_throughput_mbps",
-              "source": "PoC assumption"
+              "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
             },
             {
               "field": "latency_ms",
@@ -84,7 +84,7 @@
             },
             {
               "field": "availability_pct",
-              "source": "NG.116 \u00a74.1"
+              "source": "NG.116 §4.1"
             },
             {
               "field": "max_devices",
@@ -96,7 +96,7 @@
             },
             {
               "field": "isolation",
-              "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
+              "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
             },
             {
               "field": "priority",
@@ -157,7 +157,7 @@
             6160
           ],
           "time_window": {
-            "start": "2013-11-10T18:30:00Z",
+            "start": "2013-11-12T21:00:00Z",
             "end": null
           },
           "isolation": "shared",
@@ -165,11 +165,11 @@
           "assumed": [
             {
               "field": "dl_throughput_mbps",
-              "source": "PoC assumption"
+              "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
             },
             {
               "field": "ul_throughput_mbps",
-              "source": "PoC assumption"
+              "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
             },
             {
               "field": "latency_ms",
@@ -177,7 +177,7 @@
             },
             {
               "field": "availability_pct",
-              "source": "NG.116 \u00a74.1"
+              "source": "NG.116 §4.1"
             },
             {
               "field": "max_devices",
@@ -189,7 +189,7 @@
             },
             {
               "field": "isolation",
-              "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
+              "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
             },
             {
               "field": "priority",
@@ -266,7 +266,7 @@
             5262
           ],
           "time_window": {
-            "start": "2013-11-10T18:30:00Z",
+            "start": "2013-11-12T21:00:00Z",
             "end": null
           },
           "isolation": "logical",
@@ -282,11 +282,11 @@
             },
             {
               "field": "latency_ms",
-              "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 \u00a74.2"
+              "source": "TS 23.501 5QI 82 (PDB), referenced in NG.116 §4.2"
             },
             {
               "field": "availability_pct",
-              "source": "NG.116 \u00a74.2"
+              "source": "NG.116 §4.2"
             },
             {
               "field": "max_devices",
@@ -298,7 +298,7 @@
             },
             {
               "field": "isolation",
-              "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
+              "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
             },
             {
               "field": "priority",
@@ -410,7 +410,7 @@
             5262
           ],
           "time_window": {
-            "start": "2013-11-10T18:30:00Z",
+            "start": "2013-11-12T21:00:00Z",
             "end": null
           },
           "isolation": "shared",
@@ -418,7 +418,7 @@
           "assumed": [
             {
               "field": "ul_throughput_mbps",
-              "source": "PoC assumption"
+              "source": "ITU-R M.2410 (IMT-2020 user experienced data rate, dense urban)"
             },
             {
               "field": "latency_ms",
@@ -426,7 +426,7 @@
             },
             {
               "field": "availability_pct",
-              "source": "NG.116 \u00a74.1"
+              "source": "NG.116 §4.1"
             },
             {
               "field": "time_window",
@@ -434,7 +434,7 @@
             },
             {
               "field": "isolation",
-              "source": "PoC assumption: local isolation scale (NG.116 \u00a73.4.9 is for further study)"
+              "source": "PoC assumption: local isolation scale (NG.116 §3.4.9 is for further study)"
             },
             {
               "field": "priority",
