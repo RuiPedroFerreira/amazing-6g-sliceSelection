@@ -17,6 +17,7 @@ Um KPI por serviço, como no preditor (inquilinos da etapa 4); a atividade e o
 transporte sorteiam-se por serviço, pela ordem do estado.
 """
 
+import hashlib
 import math
 from dataclasses import dataclass
 
@@ -79,16 +80,25 @@ class TruthModel:
         mean = max(self.hidden.radio_base_ms * rho / (1 - rho), 1e-9)
         return stats.gamma(a, loc=fixed_ms, scale=mean / a)
 
-    def observe(self, state: TwinState, rng: np.random.Generator) -> dict[str, SliceKPI]:
+    def observe(self, state: TwinState, rng: np.random.Generator, *, paired_key: tuple[int, int] | None = None,
+                overhead: float = 0.14, wide_embb: bool = False) -> dict[str, SliceKPI]:
+        """Optional independent streams keep shared services paired after admission or migration."""
+        def stream(service_id, cell=0):
+            if paired_key is None:
+                return rng
+            name = service_id.rsplit("/", 1)[-1].encode()
+            key = int.from_bytes(hashlib.blake2b(name, digest_size=8).digest(), "little")
+            return np.random.default_rng([*paired_key, key, cell])
+
         sigma = self.hidden.activity_sigma
         activity = {
-            sv.service_id: float(np.exp(rng.normal(-sigma**2 / 2, sigma))) if sigma > 0 else 1.0
+            sv.service_id: float(np.exp(stream(sv.service_id).normal(-sigma**2 / 2, sigma))) if sigma > 0 else 1.0
             for s in state.slices
             for sv in s.services
         }
         demands = {s.slice_id: slice_demand(s, activity) for s in state.slices}
         rho = {
-            c: utilizations(state, c, CellConfig(se_factor=self.hidden.se_factor.get(c, 1.0)), demands)
+            c: utilizations(state, c, CellConfig(se_factor=self.hidden.se_factor.get(c, 1.0), overhead=overhead), demands)
             for c in state.cells
         }
         result = {}
@@ -100,14 +110,21 @@ class TruthModel:
                 fixed = config.RADIO_FIXED_MS[nest.slice_type]
                 per_cell_rho = {c: rho[c][s.slice_id] for c in nest.area}
                 per_cell = {c: max(r[i] for i in dirs) for c, r in per_cell_rho.items()}
+                def fixed_delay(cell, direction):
+                    factor = self.hidden.fixed_factor.get(cell, 1.0)
+                    if wide_embb and nest.slice_type.value == "eMBB":
+                        low, high = ((5., 10.), (8., 20.))[direction]
+                        return low + (factor - 0.8) / 0.4 * (high - low)
+                    return fixed[direction] * factor
+
                 radio = {
-                    i: [(weights[c], self._radio(fixed[i] * self.hidden.fixed_factor.get(c, 1.0), r[i]))
+                    i: [(weights[c], self._radio(fixed_delay(c, i), r[i]))
                         for c, r in per_cell_rho.items()]
                     for i in dirs
                 }
                 transport, lost = [], False
                 for c in nest.area:  # um backhaul por célula
-                    t50, t90 = self.transport.sample(nest.slice_type, rng)
+                    t50, t90 = self.transport.sample(nest.slice_type, stream(sv.service_id, c))
                     lost |= math.isinf(t90)
                     transport.append((weights[c], None if math.isinf(t90) else lognormal_from_percentiles(t50, t90)))
                 r = {q: max(mixture_quantile(radio[i], q / 100) for i in dirs) for q in (50, 90, 95, 99)}

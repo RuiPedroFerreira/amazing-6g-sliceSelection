@@ -106,3 +106,14 @@ def test_truth_idle_radio_delay_is_the_cell_fixed_part(shape):
     s = make_slice(devices=1, dl=1e-6, ul=0)
     kpi = TruthModel(hidden, shape).observe(make_state([s]), np.random.default_rng(0))["s01"]
     assert kpi.radio_p50_ms == pytest.approx(1.2 * config.RADIO_FIXED_MS[s.nest.slice_type][0], abs=1e-6)
+
+
+def test_paired_observations_preserve_service_draws_across_inventory_changes(shape):
+    model = TruthModel(HiddenParams.draw([1, 2], 14), shape)
+    common = make_slice("service", cells=(1,))
+    base = make_state([common], cells=(1, 2))
+    other = make_slice("unrelated", cells=(2,))
+    larger = make_state([other, common], cells=(1, 2))
+    first = model.observe(base, np.random.default_rng(42), paired_key=(14, 3))
+    second = model.observe(larger, np.random.default_rng(7), paired_key=(14, 3))
+    assert first["service"] == second["service"]

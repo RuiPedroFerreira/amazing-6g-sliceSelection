@@ -1,0 +1,25 @@
+case,choice,reason
+E17-1,A1:s05,Preserva a maior folga prevista com zero PRB adicionais e reutilização imediata.
+E17-2,A1:s03,O critério crítico é custo e o anfitrião absorve o pedido na reserva existente.
+E17-3,ajustar:s07,Mantém o serviço em slice próprio com maior isolamento e maior folga dentro dos dez minutos.
+E17-4,reject,Nenhuma opção cumpre a admissão para este pedido.
+E17-5,A1:s06,Com igual folga e igual risco a reutilização cumpre a prioridade de tempo.
+E17-6,ajustar:s01,O ajuste mantém margem de atraso positiva com custo incremental inferior a um PRB.
+E17-7,reject,Nenhuma opção é viável.
+E17-8,A3,Um slice próprio oferece mais isolamento com a mesma previsão de risco e o mesmo custo em PRB.
+E18-1,A1:s01,A reutilização combina boa margem de atraso e menor ocupação entre as opções.
+E18-2,A1:s01,Com custo crítico a reserva ociosa satisfaz o requisito lógico sem PRB incrementais.
+E18-3,reject,Nenhuma opção satisfaz as restrições da modificação.
+E18-4,reject,Nenhum candidato viável para admitir o pedido.
+E18-5,reject,Nenhuma opção permite instalar o serviço com os requisitos indicados.
+E18-6,ajustar:s08,O ajuste disponível cumpre o prazo e apresenta boa margem de atraso.
+E18-7,A1:s01,Privilegio a poupança de cerca de 114 PRB sobre A3 perante uma pequena diferença de risco.
+E18-8,reject,Nenhuma alternativa viável oferece o serviço pedido.
+E19-1,A1:s10,Entre as reutilizações sem custo tem a melhor margem. A3 custa 683 PRB por um ganho de margem inferior a um ponto percentual.
+E19-2,A1:s01,Custo nulo e isolamento lógico. A folga de QoS desempata as duas reutilizações a custo zero.
+E19-3,ajustar:s08,O ajuste conserva o slice lógico próprio e cabe no prazo.
+E19-4,A3,Única alternativa admitida com margem positiva e incremento de risco de 0.00025.
+E19-5,A1:s10,Instalação imediata sem recursos adicionais. Tem maior folga do que a outra reutilização imediata.
+E19-6,migrar-A1:s01,Liberta cerca de 710 PRB em um minuto com redução de margem inferior a 0.001 e sem risco incremental previsto.
+E19-7,A1:s09,Preserva o isolamento pedido e uma margem de 0.449 com o menor incremento de PRB.
+E19-8,A1:s01,O anfitrião lógico satisfaz a prioridade de isolamento com custo zero e menor risco do que o outro anfitrião lógico.

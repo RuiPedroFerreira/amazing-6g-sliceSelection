@@ -1,0 +1,290 @@
+[
+  {
+    "case": "E17-1",
+    "choice": "A1:s05",
+    "reason": "Preserva a maior folga prevista com zero PRB adicionais e reutilização imediata.",
+    "viable": 3,
+    "mavt": "A1:s05",
+    "firsts": [
+      "A1:s05"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-2",
+    "choice": "A1:s03",
+    "reason": "O critério crítico é custo e o anfitrião absorve o pedido na reserva existente.",
+    "viable": 3,
+    "mavt": "A1:s03",
+    "firsts": [
+      "A1:s03"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-3",
+    "choice": "ajustar:s07",
+    "reason": "Mantém o serviço em slice próprio com maior isolamento e maior folga dentro dos dez minutos.",
+    "viable": 5,
+    "mavt": "migrar-A1:s04",
+    "firsts": [
+      "migrar-A1:s04"
+    ],
+    "exact": false,
+    "in_firsts": false
+  },
+  {
+    "case": "E17-4",
+    "choice": "reject",
+    "reason": "Nenhuma opção cumpre a admissão para este pedido.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-5",
+    "choice": "A1:s06",
+    "reason": "Com igual folga e igual risco a reutilização cumpre a prioridade de tempo.",
+    "viable": 2,
+    "mavt": "A1:s06",
+    "firsts": [
+      "A1:s06"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-6",
+    "choice": "ajustar:s01",
+    "reason": "O ajuste mantém margem de atraso positiva com custo incremental inferior a um PRB.",
+    "viable": 1,
+    "mavt": "ajustar:s01",
+    "firsts": [
+      "ajustar:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-7",
+    "choice": "reject",
+    "reason": "Nenhuma opção é viável.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-8",
+    "choice": "A3",
+    "reason": "Um slice próprio oferece mais isolamento com a mesma previsão de risco e o mesmo custo em PRB.",
+    "viable": 2,
+    "mavt": "A1:s11",
+    "firsts": [
+      "A1:s11"
+    ],
+    "exact": false,
+    "in_firsts": false
+  },
+  {
+    "case": "E18-1",
+    "choice": "A1:s01",
+    "reason": "A reutilização combina boa margem de atraso e menor ocupação entre as opções.",
+    "viable": 3,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-2",
+    "choice": "A1:s01",
+    "reason": "Com custo crítico a reserva ociosa satisfaz o requisito lógico sem PRB incrementais.",
+    "viable": 3,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-3",
+    "choice": "reject",
+    "reason": "Nenhuma opção satisfaz as restrições da modificação.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-4",
+    "choice": "reject",
+    "reason": "Nenhum candidato viável para admitir o pedido.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-5",
+    "choice": "reject",
+    "reason": "Nenhuma opção permite instalar o serviço com os requisitos indicados.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-6",
+    "choice": "ajustar:s08",
+    "reason": "O ajuste disponível cumpre o prazo e apresenta boa margem de atraso.",
+    "viable": 1,
+    "mavt": "ajustar:s08",
+    "firsts": [
+      "ajustar:s08"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-7",
+    "choice": "A1:s01",
+    "reason": "Privilegio a poupança de cerca de 114 PRB sobre A3 perante uma pequena diferença de risco.",
+    "viable": 3,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-8",
+    "choice": "reject",
+    "reason": "Nenhuma alternativa viável oferece o serviço pedido.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-1",
+    "choice": "A1:s10",
+    "reason": "Entre as reutilizações sem custo tem a melhor margem. A3 custa 683 PRB por um ganho de margem inferior a um ponto percentual.",
+    "viable": 5,
+    "mavt": "A1:s10",
+    "firsts": [
+      "A1:s10"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-2",
+    "choice": "A1:s01",
+    "reason": "Custo nulo e isolamento lógico. A folga de QoS desempata as duas reutilizações a custo zero.",
+    "viable": 6,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-3",
+    "choice": "ajustar:s08",
+    "reason": "O ajuste conserva o slice lógico próprio e cabe no prazo.",
+    "viable": 1,
+    "mavt": "ajustar:s08",
+    "firsts": [
+      "ajustar:s08"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-4",
+    "choice": "A3",
+    "reason": "Única alternativa admitida com margem positiva e incremento de risco de 0.00025.",
+    "viable": 1,
+    "mavt": "A3",
+    "firsts": [
+      "A3"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-5",
+    "choice": "A1:s10",
+    "reason": "Instalação imediata sem recursos adicionais. Tem maior folga do que a outra reutilização imediata.",
+    "viable": 5,
+    "mavt": "A1:s10",
+    "firsts": [
+      "A1:s10"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-6",
+    "choice": "migrar-A1:s01",
+    "reason": "Liberta cerca de 710 PRB em um minuto com redução de margem inferior a 0.001 e sem risco incremental previsto.",
+    "viable": 3,
+    "mavt": "migrar-A1:s01",
+    "firsts": [
+      "migrar-A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-7",
+    "choice": "A1:s09",
+    "reason": "Preserva o isolamento pedido e uma margem de 0.449 com o menor incremento de PRB.",
+    "viable": 3,
+    "mavt": "A1:s09",
+    "firsts": [
+      "A1:s09"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-8",
+    "choice": "A1:s01",
+    "reason": "O anfitrião lógico satisfaz a prioridade de isolamento com custo zero e menor risco do que o outro anfitrião lógico.",
+    "viable": 6,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  }
+]
