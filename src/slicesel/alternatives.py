@@ -23,8 +23,8 @@ constraints.py. O dimensionamento vem sempre de ``reservation.sizing`` (nunca
 de parâmetros do rádio aqui).
 """
 
-from dataclasses import dataclass, field
-from datetime import timedelta
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from slicesel.intent.request import ChangeType, IntentKind, IntentRequest, Metric
@@ -81,6 +81,16 @@ class Alternative:
     changed_cells: tuple[int, ...]  # células onde a admissão se verifica
     replaced: tuple[str, ...] = ()  # serviços que deixam de existir (o alvo de uma modificação)
 
+    original_start: datetime | None = None  # início contratual anterior ao recorte no snapshot
+
+    @property
+    def requested_start(self) -> datetime:
+        return self.original_start or self.service_nest.time_window.start
+
+    @property
+    def expected_start(self) -> datetime:
+        return max(self.service_nest.time_window.start, self.before.time + timedelta(minutes=self.deployment_min))
+
     @property
     def host(self) -> ActiveSlice:
         return self.after.slice(self.host_id)
@@ -117,11 +127,26 @@ def _slice_with(k: ActiveSlice, **update) -> ActiveSlice:
 
 
 def _changed(before: TwinState, after: TwinState) -> tuple[int, ...]:
-    """Células dos slices novos ou alterados (as que a admissão tem de verificar)."""
+    """Compare host membership, service requirements and reservations locally."""
+    def local_services(host):
+        cells = {}
+        if host is not None:
+            for service in host.services:
+                for cell in service.nest.area:
+                    cells.setdefault(cell, {})[service.service_id] = (
+                        host.nest.isolation, service.nest, service.sizing, service.profile,
+                        service.reserved and host.nest.isolation is not IsolationLevel.SHARED,
+                    )
+        return cells
+
     old = {s.slice_id: s for s in before.slices}
     new = {s.slice_id: s for s in after.slices}
-    changed = {sid for sid in old.keys() | new.keys() if old.get(sid) != new.get(sid)}
-    return tuple(sorted({c for s in (*before.slices, *after.slices) if s.slice_id in changed for c in s.footprint}))
+    changed = set()
+    for sid in old.keys() | new.keys():
+        if old.get(sid) != new.get(sid):
+            left, right = local_services(old.get(sid)), local_services(new.get(sid))
+            changed.update(c for c in left.keys() | right.keys() if left.get(c) != right.get(c))
+    return tuple(sorted(changed))
 
 
 def _stable_ids(k: ActiveSlice, cell: int) -> frozenset[str]:
@@ -147,8 +172,10 @@ def physical_signature(state: TwinState) -> tuple:
     )
 
 
-def _distinct(nest, alts, skipped, candidates, settings):
+def _distinct(nest, alts, skipped, candidates, settings, original_start):
     """Funde as alternativas com o mesmo estado operacional; fica a de menor tempo de implementação."""
+    if original_start != nest.time_window.start:
+        alts = [replace(a, original_start=original_start) for a in alts]
     if not settings.merge_equivalent:
         return AlternativeSet(nest, tuple(alts), tuple(skipped), tuple(candidates))
     best: dict[tuple, Alternative] = {}
@@ -268,6 +295,7 @@ def for_new_service(
     remaining = remaining_contract(nest, state)
     if remaining is None:
         return _invalid(nest, "janela de serviço expirada")
+    original_start = nest.time_window.start
     nest = remaining
     candidates = match(nest, state)
     try:
@@ -276,7 +304,7 @@ def for_new_service(
         return AlternativeSet(nest, (), (), tuple(candidates), error=f"pedido impossível de dimensionar: {e}")
     alts, skipped = _host_alternatives(state, state, nest, sizing, profile, request_id, candidates, settings)
     alts.append(_create(state, state, nest, sizing, profile, request_id, settings))
-    return _distinct(nest, alts, skipped, candidates, settings)
+    return _distinct(nest, alts, skipped, candidates, settings, original_start)
 
 
 def modified_nest(nest: NEST, metric: Metric, change_type: ChangeType, value: float) -> NEST:
@@ -349,7 +377,7 @@ def for_modification(
     elif host.tenants:
         reason = f"{name} serve outros serviços (inquilinos): migrar ou recriar ficam fora desta etapa"
         skipped += [NotGenerated("migrar", reason), NotGenerated("criar", reason)]
-        return _distinct(nest, alts, skipped, candidates, settings)
+        return _distinct(nest, alts, skipped, candidates, settings, target.nest.time_window.start)
     else:
         base = state.without_slice(name)
     extra = settings.migration_extra_min
@@ -361,4 +389,4 @@ def for_modification(
     skipped += not_moved
     alts.append(_create(state, base, nest, sizing, target.profile, name, settings,
                         alt_id="criar", action="criar", extra_min=extra, replaced=(old_key,)))
-    return _distinct(nest, alts, skipped, candidates, settings)
+    return _distinct(nest, alts, skipped, candidates, settings, target.nest.time_window.start)

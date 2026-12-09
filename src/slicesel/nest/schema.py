@@ -69,6 +69,8 @@ class TimeWindow(_Model):
     """Time window with ISO 8601 timestamps and a time zone. Omit end for an open window."""
 
     start: AwareDatetime
+    start_required: bool = Field(default=False, exclude_if=lambda value: not value,
+                                 description="Activation at the requested start is mandatory")
     end: AwareDatetime | None = None
 
     @field_validator("start", "end", mode="before")

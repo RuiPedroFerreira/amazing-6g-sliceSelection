@@ -398,3 +398,49 @@ def test_future_tenant_activates_without_losing_its_booking(twin):
     assert set(twin.predict(ledger)) == {"host"}
     assert set(twin.predict(ledger.at(start))) == {"host", "host/guest"}
     assert ledger.at(end, keep_scheduled=True).service_names == {"host"}
+
+
+def test_admission_checks_only_local_changes_and_increments(twin):
+    host = make_slice("e1", cells=(1, 2), ul=0)
+    state = make_state([host], cells=(1, 2)).model_copy(update={"background": {1: 0.1, 2: 0.99}})
+    result = C.assess_new(_embb(devices=1, dl=1), state, twin, counterproposal=False)
+    reuse = next(a for a in result.alternatives.alternatives if a.alt_id == "A1:e1")
+    assert reuse.changed_cells == (1,) and reuse.alt_id in result.feasible
+    worse = C.assess_new(_embb(cells=(2,), devices=1, dl=1), state, twin, counterproposal=False)
+    assert "A1:e1" in worse.eliminated
+    reduced = C.assess_modification(_modify(change_type="decrease_percent", value=10), state, twin)
+    assert "ajustar:e1" in reduced.feasible
+
+
+@pytest.mark.parametrize("lead,strict,accepted", [(-5, False, True), (-5, True, False), (0, True, False),
+                                                  (14, True, False), (15, True, True), (30, True, True)])
+def test_requested_and_predicted_activation(twin, lead, strict, accepted):
+    from slicesel.actuation.preview import mock_actuation
+
+    state = make_state()
+    start = state.time + timedelta(minutes=lead)
+    end = state.time + timedelta(hours=2)
+    request = C._with(_embb(), time_window={"start": start, "end": end, "start_required": strict})
+    result = C.assess_new(request, state, twin, counterproposal=False)
+    alt, = result.alternatives.alternatives
+    assert bool(result.feasible) == accepted
+    if not accepted:
+        assert "início obrigatório" in result.eliminated["A3"][0]
+    expected = max(start, state.time + timedelta(minutes=15)).isoformat()
+    preview = mock_actuation(alt, None)
+    assert preview["activation"] == {"requested": start.isoformat(), "expected": expected, "confirmed": None}
+    assert preview["camara"]["body"]["serviceTime"] == {"startDate": expected, "endDate": end.isoformat()}
+
+
+def test_mandatory_immediate_start_allows_reuse_and_ongoing_modifications(twin):
+    state = make_state([_sized("e1")])
+    request = C._with(_embb(devices=1, dl=1), time_window={"start": state.time, "start_required": True})
+    result = C.assess_new(request, state, twin, counterproposal=False)
+    assert result.feasible == ("A1:e1",)
+    host = _sized("e1")
+    original = state.time - timedelta(hours=3)
+    host = host.model_copy(update={"nest": C._with(host.nest, time_window={"start": original, "start_required": True})})
+    result = C.assess_modification(_modify(), state.replacing(host), twin)
+    assert "ajustar:e1" in result.feasible
+    alt = next(a for a in result.alternatives.alternatives if a.alt_id == "ajustar:e1")
+    assert alt.requested_start == original and alt.expected_start == state.time + timedelta(minutes=5)

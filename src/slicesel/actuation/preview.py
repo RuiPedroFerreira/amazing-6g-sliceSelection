@@ -18,7 +18,7 @@ def _quantity(value, units, limit, field, warnings):
     return {"value": value, "unit": units[0][0]}
 
 
-def camara_booking(nest: NEST, service_area: dict | None, *, area_issue=None) -> dict:
+def camara_booking(nest: NEST, service_area: dict | None, *, area_issue=None, expected_start=None) -> dict:
     warnings = []
     if issue := area_issue or area_problem(service_area):
         warnings.append(issue)
@@ -28,7 +28,7 @@ def camara_booking(nest: NEST, service_area: dict | None, *, area_issue=None) ->
                   ("Gbps", "0.001"), ("Tbps", "0.000001"))
     delay_units = (("Milliseconds", "1"), ("Microseconds", "1000"), ("Nanoseconds", "1000000"))
     delay = _quantity(nest.latency_ms, delay_units, 2**31 - 1, "delay budget", warnings)
-    window = {"startDate": nest.time_window.start.isoformat()}
+    window = {"startDate": (expected_start or nest.time_window.start).isoformat()}
     if nest.time_window.end is not None:
         window["endDate"] = nest.time_window.end.isoformat()
     profile = {"maxNumOfDevices": nest.max_devices,
@@ -48,6 +48,7 @@ def mock_actuation(alt: Alternative, service_area: dict | None, *, area_issue=No
                          "service": alt.service_id, "host": alt.host_id,
                          "requirements": alt.service_nest.model_dump(mode="json", exclude={"assumed"},
                                                                     exclude_none=True)}]}
-    return {"tmf921": {"@type": "Intent", "name": f"{action.title()} {alt.service_id}",
+    return {"activation": {"requested": alt.requested_start.isoformat(), "expected": alt.expected_start.isoformat(),
+                           "confirmed": None}, "tmf921": {"@type": "Intent", "name": f"{action.title()} {alt.service_id}",
                        "expression": {"@type": "JsonLdExpression", "iri": iri, "expressionValue": graph}},
-            "camara": camara_booking(alt.service_nest, service_area, area_issue=area_issue)}
+            "camara": camara_booking(alt.service_nest, service_area, area_issue=area_issue, expected_start=alt.expected_start)}

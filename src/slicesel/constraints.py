@@ -31,7 +31,7 @@ from slicesel.matching import requirement_gaps
 from slicesel.nest.schema import NEST, Assumption
 from slicesel.twin.admission import admission_failures
 from slicesel.twin.analytic import AnalyticTwin
-from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage
+from slicesel.twin.inventory import NOMINAL_CELL, TwinState, cell_usage, exceeds
 
 BENEFIT = {Criterion.QOS_FIT: True, Criterion.RESOURCE_COST: False, Criterion.ISOLATION: True,
            Criterion.SLA_RISK: False, Criterion.DEPLOYMENT_TIME: False}
@@ -48,7 +48,16 @@ def _capacity_failures(alt, cell_config, first_only=False):
     for instant in sorted(transitions):
         before, after = alt.before.at(instant), alt.after.at(instant)
         cells = alt.changed_cells if before is alt.before and after is alt.after else alt_mod._changed(before, after)
-        for failure in admission_failures(after, cells, first_only=first_only, cell_config=cell_config):
+        if not cells:
+            continue
+        failures = admission_failures(after, cells, cell_config=cell_config)
+        if not failures:
+            continue
+        baseline = {(f.cell, f.rule, f.slice_id): f for f in admission_failures(before, cells, cell_config=cell_config)}
+        for failure in failures:
+            old = baseline.get((failure.cell, failure.rule, failure.slice_id))
+            if old and not exceeds(failure.value - failure.limit, old.value - old.limit):
+                continue
             yield instant, failure
             if first_only:
                 return
@@ -65,8 +74,11 @@ def violations(alt: Alternative, deadline: timedelta | None = None, first_only: 
         remaining = alt_mod.remaining_contract(tenant.nest, alt.before)
         if remaining is not None:
             found.extend(f"inquilino {tenant.tenant_id}: {gap}" for gap in requirement_gaps(alt.host.nest, remaining))
-    end = alt.service_nest.time_window.end
-    if end is not None and alt.before.time + timedelta(minutes=alt.deployment_min) >= end:
+    window = alt.service_nest.time_window
+    if window.start_required and (not alt.replaced or alt.requested_start > alt.before.time):
+        if alt.expected_start > alt.requested_start:
+            found.append(f"início obrigatório {alt.requested_start.isoformat()} anterior à ativação prevista")
+    if window.end is not None and alt.expected_start >= window.end:
         found.append("a implementação termina após o último instante útil da janela")
     if deadline is not None and alt.deployment_min > deadline.total_seconds() / 60:
         found.append(f"prazo: {alt.deployment_min:g} min > {deadline.total_seconds() / 60:g} min")

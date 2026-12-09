@@ -58,7 +58,7 @@ def test_a2_can_extend_the_area_and_a1_cannot():
     assert "A2:u1" in _ids(alts) and "A1:u1" not in _ids(alts)
     a2 = next(a for a in alts.alternatives if a.alt_id == "A2:u1")
     assert a2.host.footprint == (1, 2, 3) and a2.host.nest.area == (1, 2)
-    assert set(a2.changed_cells) == {1, 2, 3}
+    assert set(a2.changed_cells) == {2, 3}
 
 
 def test_a3_uses_reservation_sizing_and_deployment_times():
