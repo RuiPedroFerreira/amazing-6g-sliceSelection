@@ -3,6 +3,7 @@
 Usage: uv run python scripts/stage7_record.py [OUTPUT]
 Translates the five English requests of notebooks/stage7-translations.json again at
 the current medium-load instant and writes the same format. The notebook replays it.
+The file is written only if all five come from the recorded model (no rules fallback).
 """
 
 import json
@@ -30,6 +31,9 @@ def main(output: Path) -> None:
             responses = ollama_translator.TRANSCRIPT
         finally:
             ollama_translator.TRANSCRIPT = None
+        if engine != previous["model"] or not any(r["schema"] == "Route" for r in responses):
+            # The operator's automatic mode may use the rules; this recording must come from the model.
+            raise RuntimeError(f"{case['id']}: translated by {engine}, not {previous['model']}; nothing was written")
         cases.append({**{k: case[k] for k in FIELDS}, "used_engine": engine, "responses": responses,
                       "request": request.model_dump(mode="json")})
     recording = {"model": previous["model"], "effort": previous["effort"], "level": previous["level"],
