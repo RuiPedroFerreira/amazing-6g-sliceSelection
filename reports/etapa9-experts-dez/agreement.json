@@ -1,0 +1,290 @@
+[
+  {
+    "case": "E17-1",
+    "choice": "A1:s05",
+    "reason": "QoS crítico praticamente igual em todas as opções, por isso reutilizar s05 ganha: custo e tempo nulos e isolamento lógico superior ao do slice novo.",
+    "viable": 3,
+    "mavt": "A1:s05",
+    "firsts": [
+      "A1:s05"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-2",
+    "choice": "A1:s03",
+    "reason": "Custo crítico: reutilizar s03 não consome PRB e mantém o QoS e o isolamento sem risco para terceiros.",
+    "viable": 3,
+    "mavt": "A1:s03",
+    "firsts": [
+      "A1:s03"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-3",
+    "choice": "ajustar:s07",
+    "reason": "Isolamento crítico: ajustar s07 mantém o slice lógico próprio e o melhor QoS sem risco para terceiros, apesar de a migração libertar PRB.",
+    "viable": 5,
+    "mavt": "migrar-A1:s04",
+    "firsts": [
+      "migrar-A1:s04"
+    ],
+    "exact": false,
+    "in_firsts": false
+  },
+  {
+    "case": "E17-4",
+    "choice": "reject",
+    "reason": "Não há nenhuma alternativa viável.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-5",
+    "choice": "A1:s06",
+    "reason": "Tempo crítico: reutilizar s06 é imediato com QoS, custo e risco iguais ao slice novo; perde-se só um nível de isolamento.",
+    "viable": 2,
+    "mavt": "A1:s06",
+    "firsts": [
+      "A1:s06"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-6",
+    "choice": "ajustar:s01",
+    "reason": "Única alternativa viável, com custo desprezável, risco nulo e folga de QoS ampla.",
+    "viable": 1,
+    "mavt": "ajustar:s01",
+    "firsts": [
+      "ajustar:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-7",
+    "choice": "reject",
+    "reason": "Não há nenhuma alternativa viável.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E17-8",
+    "choice": "A3",
+    "reason": "Isolamento crítico: o slice próprio dá mais isolamento com QoS, custo e risco iguais, e só custa 15 min.",
+    "viable": 2,
+    "mavt": "A1:s11",
+    "firsts": [
+      "A1:s11"
+    ],
+    "exact": false,
+    "in_firsts": false
+  },
+  {
+    "case": "E18-1",
+    "choice": "A1:s01",
+    "reason": "QoS crítico igual entre opções; reutilizar s01 custa metade dos PRB do slice novo, sem risco e com melhor isolamento.",
+    "viable": 3,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-2",
+    "choice": "A1:s01",
+    "reason": "Custo crítico: reutilizar o slice lógico s01 não consome PRB e mantém o QoS; o slice próprio custaria 827 PRB.",
+    "viable": 3,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-3",
+    "choice": "ajustar:s09",
+    "reason": "Única alternativa viável, mantém o slice próprio sem risco para terceiros e dentro do prazo.",
+    "viable": 1,
+    "mavt": "ajustar:s09",
+    "firsts": [
+      "ajustar:s09"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-4",
+    "choice": "reject",
+    "reason": "Não há nenhuma alternativa viável.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-5",
+    "choice": "reject",
+    "reason": "Não há nenhuma alternativa viável.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-6",
+    "choice": "ajustar:s08",
+    "reason": "Única alternativa viável, com custo desprezável, risco nulo e folga de QoS ampla.",
+    "viable": 1,
+    "mavt": "ajustar:s08",
+    "firsts": [
+      "ajustar:s08"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-7",
+    "choice": "A1:s01",
+    "reason": "Custo crítico: reutilizar s01 consome menos PRB que o slice novo e tem melhor isolamento, com um aumento de risco desprezável.",
+    "viable": 3,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E18-8",
+    "choice": "reject",
+    "reason": "Não há nenhuma alternativa viável.",
+    "viable": 0,
+    "mavt": "reject",
+    "firsts": [
+      "reject"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-1",
+    "choice": "A1:s10",
+    "reason": "QoS crítico mas quase igual em todas; reutilizar s10 tem o melhor QoS entre as opções sem custo, evitando 683 PRB do slice novo.",
+    "viable": 5,
+    "mavt": "A1:s10",
+    "firsts": [
+      "A1:s10"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-2",
+    "choice": "A1:s01",
+    "reason": "Custo crítico: reutilizar s01 não consome PRB, tem o melhor QoS e isolamento lógico, sem risco.",
+    "viable": 6,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-3",
+    "choice": "ajustar:s08",
+    "reason": "Única alternativa viável, mantém o slice lógico próprio sem risco e dentro do prazo.",
+    "viable": 1,
+    "mavt": "ajustar:s08",
+    "firsts": [
+      "ajustar:s08"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-4",
+    "choice": "A3",
+    "reason": "Única alternativa viável; o aumento do risco para terceiros (0,00025) é desprezável face a rejeitar o serviço.",
+    "viable": 1,
+    "mavt": "A3",
+    "firsts": [
+      "A3"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-5",
+    "choice": "A1:s10",
+    "reason": "Tempo crítico: reutilizar s10 é imediato, sem custo nem risco e com QoS praticamente máximo.",
+    "viable": 5,
+    "mavt": "A1:s10",
+    "firsts": [
+      "A1:s10"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-6",
+    "choice": "ajustar:s07",
+    "reason": "QoS crítico: ajustar s07 dá o melhor QoS e mantém o slice lógico próprio com custo baixo, preferível à migração apesar dos PRB libertados.",
+    "viable": 3,
+    "mavt": "migrar-A1:s01",
+    "firsts": [
+      "migrar-A1:s01"
+    ],
+    "exact": false,
+    "in_firsts": false
+  },
+  {
+    "case": "E19-7",
+    "choice": "A1:s09",
+    "reason": "Custo crítico: reutilizar s09 não consome PRB, contra 494 PRB das outras opções, com aumento de risco desprezável.",
+    "viable": 3,
+    "mavt": "A1:s09",
+    "firsts": [
+      "A1:s09"
+    ],
+    "exact": true,
+    "in_firsts": true
+  },
+  {
+    "case": "E19-8",
+    "choice": "A1:s01",
+    "reason": "Isolamento crítico: entre as opções com isolamento lógico, reutilizar s01 não tem custo nem risco.",
+    "viable": 6,
+    "mavt": "A1:s01",
+    "firsts": [
+      "A1:s01"
+    ],
+    "exact": true,
+    "in_firsts": true
+  }
+]

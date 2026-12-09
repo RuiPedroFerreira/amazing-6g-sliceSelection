@@ -1,0 +1,1566 @@
+[
+  {
+    "case": "T20-1",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "critical",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 12684,
+        "area": [
+          5648,
+          5649,
+          5650,
+          5748,
+          5749,
+          5750,
+          5848,
+          5849,
+          5850
+        ],
+        "time_window": {
+          "start": "2013-12-06T00:00:00+01:00",
+          "end": "2013-12-06T12:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s07",
+        "kind": "A1",
+        "host": "s07",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6635373532362062,
+        "resource_cost": 13.041576636509035,
+        "sla_risk": 0.0004997955103181878,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s08",
+        "kind": "A1",
+        "host": "s08",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6635373532362062,
+        "resource_cost": 13.041576636509035,
+        "sla_risk": 0.0004997955103181878,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n00",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6635373532362062,
+        "resource_cost": 13.041576636509035,
+        "sla_risk": 0.0004997955103181878,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T20-4",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "critical",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 47876,
+        "area": [
+          5671,
+          5672,
+          5673,
+          5771,
+          5772,
+          5773,
+          5871,
+          5872,
+          5873
+        ],
+        "time_window": {
+          "start": "2013-12-06T18:00:00+01:00",
+          "end": "2013-12-07T18:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s01",
+        "kind": "A1",
+        "host": "s01",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6617219431264253,
+        "resource_cost": 102.68069859722436,
+        "sla_risk": 0.005997546123818212,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s02",
+        "kind": "A1",
+        "host": "s02",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.664393532183089,
+        "resource_cost": 0.0,
+        "sla_risk": 0.0012494887757954626,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s10",
+        "kind": "A1",
+        "host": "s10",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6617219431264253,
+        "resource_cost": 102.68069859722436,
+        "sla_risk": 0.005997546123818212,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s02",
+        "kind": "A2",
+        "host": "s02",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.664393532183089,
+        "resource_cost": 107.5762097527986,
+        "sla_risk": 0.0012494887757954626,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n03",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6617219431264253,
+        "resource_cost": 102.68069859722482,
+        "sla_risk": 0.005997546123818212,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T20-5",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "critical"
+      },
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 100.0,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 47,
+        "area": [
+          5637,
+          5638,
+          5639,
+          5737,
+          5738,
+          5739,
+          5837,
+          5838,
+          5839
+        ],
+        "time_window": {
+          "start": "2013-12-07T00:00:00+01:00",
+          "end": "2013-12-08T00:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s06",
+        "kind": "A1",
+        "host": "s06",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.24635120498909185,
+        "resource_cost": 137.9786668880427,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s06",
+        "kind": "A2",
+        "host": "s06",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.24635120498909185,
+        "resource_cost": 1105.2484437881988,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n04",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.24768955058065326,
+        "resource_cost": 299.934083330188,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T20-6",
+    "request": {
+      "kind": "modify",
+      "priorities": {
+        "qos_fit": "critical",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "target_slice_id": "s04",
+      "metric": "dl_throughput_mbps",
+      "change_type": "increase_percent",
+      "value": 15.0,
+      "deadline": "PT30M",
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 114.99999999999999,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 77,
+        "area": [
+          4088,
+          4089,
+          4090,
+          4188,
+          4189,
+          4190,
+          4288,
+          4289,
+          4290
+        ],
+        "time_window": {
+          "start": "2013-12-07T06:00:00+01:00",
+          "end": null
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "ajustar:s04",
+        "kind": "A2",
+        "host": "s04",
+        "deployment_min": 5.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.24184818085257564,
+        "resource_cost": 53.74929629716087,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "migrar-A1:s09",
+        "kind": "A1",
+        "host": "s09",
+        "deployment_min": 1.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.24184818085257564,
+        "resource_cost": 53.74929629716087,
+        "sla_risk": 0.0,
+        "deployment_time": 1.0
+      }
+    ]
+  },
+  {
+    "case": "T20-7",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "critical",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 37785,
+        "area": [
+          5648,
+          5649,
+          5650,
+          5748,
+          5749,
+          5750,
+          5848,
+          5849,
+          5850
+        ],
+        "time_window": {
+          "start": "2013-12-07T12:00:00+01:00",
+          "end": "2013-12-08T00:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s07",
+        "kind": "A1",
+        "host": "s07",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6640365284780188,
+        "resource_cost": 62.49570403274333,
+        "sla_risk": 0.002998773061909099,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s08",
+        "kind": "A1",
+        "host": "s08",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6640365284780188,
+        "resource_cost": 62.49570403274333,
+        "sla_risk": 0.002998773061909099,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n06",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6640365284780188,
+        "resource_cost": 62.49570403274333,
+        "sla_risk": 0.002998773061909099,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T20-9",
+    "request": {
+      "kind": "modify",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "critical",
+        "deployment_time": "normal"
+      },
+      "target_slice_id": "s05",
+      "metric": "dl_throughput_mbps",
+      "change_type": "increase_percent",
+      "value": 5.0,
+      "deadline": "PT10M",
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.525,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 100393,
+        "area": [
+          4176,
+          4177,
+          4178,
+          4179,
+          4180,
+          4276,
+          4277,
+          4278,
+          4279,
+          4280,
+          4376,
+          4377,
+          4378,
+          4379,
+          4380,
+          4476,
+          4477,
+          4478,
+          4479,
+          4480,
+          4576,
+          4577,
+          4578,
+          4579,
+          4580
+        ],
+        "time_window": {
+          "start": "2013-12-08T00:00:00+01:00",
+          "end": null
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "ajustar:s05",
+        "kind": "A2",
+        "host": "s05",
+        "deployment_min": 5.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6497004509686924,
+        "resource_cost": 1.1489360747915498,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "migrar-A1:s11",
+        "kind": "A1",
+        "host": "s11",
+        "deployment_min": 1.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.6496051245989594,
+        "resource_cost": -129.76872187732806,
+        "sla_risk": 0.0,
+        "deployment_time": 1.0
+      },
+      {
+        "id": "migrar-A2:s11",
+        "kind": "A2",
+        "host": "s11",
+        "deployment_min": 6.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.6496051245989594,
+        "resource_cost": 98.4642320825227,
+        "sla_risk": 0.0,
+        "deployment_time": 6.0
+      }
+    ]
+  },
+  {
+    "case": "T20-10",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "critical"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 18634,
+        "area": [
+          4088,
+          4089,
+          4090,
+          4188,
+          4189,
+          4190,
+          4288,
+          4289,
+          4290
+        ],
+        "time_window": {
+          "start": "2013-12-08T06:00:00+01:00",
+          "end": "2013-12-09T06:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s04",
+        "kind": "A1",
+        "host": "s04",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.665741326114286,
+        "resource_cost": 2.066401490483713,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s09",
+        "kind": "A1",
+        "host": "s09",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.665741326114286,
+        "resource_cost": 2.066401490483713,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n09",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.665741326114286,
+        "resource_cost": 2.0664014904834858,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T20-11",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "critical",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 100.0,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 83,
+        "area": [
+          6064,
+          6065,
+          6066,
+          6164,
+          6165,
+          6166,
+          6264,
+          6265,
+          6266
+        ],
+        "time_window": {
+          "start": "2013-12-08T12:00:00+01:00",
+          "end": "2013-12-09T12:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s03",
+        "kind": "A1",
+        "host": "s03",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.23749935886591206,
+        "resource_cost": 789.0816479653884,
+        "sla_risk": 0.000999834091188775,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s03",
+        "kind": "A2",
+        "host": "s03",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.23749935886591206,
+        "resource_cost": 1951.8217198812865,
+        "sla_risk": 0.000999834091188775,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n10",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.2393945046174272,
+        "resource_cost": 905.9039045106072,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T20-12",
+    "request": {
+      "kind": "modify",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "critical",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "target_slice_id": "s09",
+      "metric": "dl_throughput_mbps",
+      "change_type": "increase_percent",
+      "value": 5.0,
+      "deadline": "PT30M",
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 105.0,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 60,
+        "area": [
+          4088,
+          4089,
+          4090,
+          4188,
+          4189,
+          4190,
+          4288,
+          4289,
+          4290
+        ],
+        "time_window": {
+          "start": "2013-12-08T18:00:00+01:00",
+          "end": null
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "ajustar:s09",
+        "kind": "A2",
+        "host": "s09",
+        "deployment_min": 5.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.22234763992560813,
+        "resource_cost": 33.277257117056706,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "migrar-A1:s04",
+        "kind": "A1",
+        "host": "s04",
+        "deployment_min": 1.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.22234763992560813,
+        "resource_cost": 33.277257117056706,
+        "sla_risk": 0.0,
+        "deployment_time": 1.0
+      }
+    ]
+  },
+  {
+    "case": "T21-4",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "critical",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 100.0,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 67,
+        "area": [
+          4176,
+          4177,
+          4178,
+          4179,
+          4180,
+          4276,
+          4277,
+          4278,
+          4279,
+          4280,
+          4376,
+          4377,
+          4378,
+          4379,
+          4380,
+          4476,
+          4477,
+          4478,
+          4479,
+          4480,
+          4576,
+          4577,
+          4578,
+          4579,
+          4580
+        ],
+        "time_window": {
+          "start": "2013-12-06T18:00:00+01:00",
+          "end": "2013-12-07T18:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s05",
+        "kind": "A1",
+        "host": "s05",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.22752822426743347,
+        "resource_cost": 1636.806232904272,
+        "sla_risk": 0.0042451735264562255,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n03",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.22752822426743347,
+        "resource_cost": 1636.806232904272,
+        "sla_risk": 0.0042451735264562255,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T21-7",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "critical",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 100.0,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 58,
+        "area": [
+          6064,
+          6065,
+          6066,
+          6164,
+          6165,
+          6166,
+          6264,
+          6265,
+          6266
+        ],
+        "time_window": {
+          "start": "2013-12-07T12:00:00+01:00",
+          "end": "2013-12-08T00:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s02",
+        "kind": "A1",
+        "host": "s02",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.22921345409042573,
+        "resource_cost": 587.223123732935,
+        "sla_risk": 0.00199966818237755,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s02",
+        "kind": "A2",
+        "host": "s02",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.22921345409042573,
+        "resource_cost": 1363.9236114833088,
+        "sla_risk": 0.00199966818237755,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n06",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.23873683919055305,
+        "resource_cost": 787.1081237713273,
+        "sla_risk": 0.00024995852279719333,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T21-8",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "critical",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "URLLC",
+        "dl_throughput_mbps": 2.0,
+        "ul_throughput_mbps": 2.0,
+        "latency_ms": 10.0,
+        "availability_pct": 99.999,
+        "max_devices": 69,
+        "area": [
+          6064,
+          6065,
+          6066,
+          6164,
+          6165,
+          6166,
+          6264,
+          6265,
+          6266
+        ],
+        "time_window": {
+          "start": "2013-12-07T18:00:00+01:00",
+          "end": "2013-12-09T06:00:00+01:00"
+        },
+        "isolation": "logical",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s02",
+        "kind": "A1",
+        "host": "s02",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.4252433406193646,
+        "resource_cost": 228.72384136114715,
+        "sla_risk": 0.0029995022735663235,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s02",
+        "kind": "A2",
+        "host": "s02",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.4252433406193646,
+        "resource_cost": 620.1652997696654,
+        "sla_risk": 0.0029995022735663235,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n07",
+        "deployment_min": 15.0,
+        "isolation": 5.0,
+        "own_slice": true,
+        "qos_fit": 0.46975490320904606,
+        "resource_cost": 620.1652997696654,
+        "sla_risk": 0.00024995852279719333,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T21-10",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "critical"
+      },
+      "requested_service": {
+        "slice_type": "eMBB",
+        "dl_throughput_mbps": 100.0,
+        "ul_throughput_mbps": 50.0,
+        "latency_ms": 20.0,
+        "availability_pct": 99.999,
+        "max_devices": 51,
+        "area": [
+          4176,
+          4177,
+          4178,
+          4179,
+          4180,
+          4276,
+          4277,
+          4278,
+          4279,
+          4280,
+          4376,
+          4377,
+          4378,
+          4379,
+          4380,
+          4476,
+          4477,
+          4478,
+          4479,
+          4480,
+          4576,
+          4577,
+          4578,
+          4579,
+          4580
+        ],
+        "time_window": {
+          "start": "2013-12-08T06:00:00+01:00",
+          "end": "2013-12-09T06:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s05",
+        "kind": "A1",
+        "host": "s05",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.2365933586964976,
+        "resource_cost": 474.8635745938016,
+        "sla_risk": 0.0002497160897915428,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n09",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.2365933586964976,
+        "resource_cost": 474.8635745938016,
+        "sla_risk": 0.0002497160897915428,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T21-12",
+    "request": {
+      "kind": "modify",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "critical",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "target_slice_id": "s01",
+      "metric": "dl_throughput_mbps",
+      "change_type": "increase_percent",
+      "value": 5.0,
+      "deadline": "PT30M",
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.525,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 38726,
+        "area": [
+          5637,
+          5638,
+          5639,
+          5737,
+          5738,
+          5739,
+          5837,
+          5838,
+          5839
+        ],
+        "time_window": {
+          "start": "2013-12-08T18:00:00+01:00",
+          "end": null
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "ajustar:s01",
+        "kind": "A2",
+        "host": "s01",
+        "deployment_min": 5.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6657080001663689,
+        "resource_cost": 0.8091598438052188,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "migrar-A1:s08",
+        "kind": "A1",
+        "host": "s08",
+        "deployment_min": 1.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6657080001663689,
+        "resource_cost": 0.8091598438052188,
+        "sla_risk": 0.0,
+        "deployment_time": 1.0
+      }
+    ]
+  },
+  {
+    "case": "T22-2",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "critical",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 36333,
+        "area": [
+          7622,
+          7623,
+          7624,
+          7722,
+          7723,
+          7724,
+          7822,
+          7823,
+          7824
+        ],
+        "time_window": {
+          "start": "2013-12-06T06:00:00+01:00",
+          "end": "2013-12-07T18:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s06",
+        "kind": "A1",
+        "host": "s06",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.666661104556926,
+        "resource_cost": 0.0,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s08",
+        "kind": "A1",
+        "host": "s08",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6665010012682941,
+        "resource_cost": 1.9540101198753064,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s06",
+        "kind": "A2",
+        "host": "s06",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.666661104556926,
+        "resource_cost": 81.63936897293911,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n01",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6665010012682941,
+        "resource_cost": 1.9540101198753064,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T22-4",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "critical",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "URLLC",
+        "dl_throughput_mbps": 2.0,
+        "ul_throughput_mbps": 2.0,
+        "latency_ms": 10.0,
+        "availability_pct": 99.999,
+        "max_devices": 45,
+        "area": [
+          7622,
+          7623,
+          7624,
+          7722,
+          7723,
+          7724,
+          7822,
+          7823,
+          7824
+        ],
+        "time_window": {
+          "start": "2013-12-06T18:00:00+01:00",
+          "end": "2013-12-07T18:00:00+01:00"
+        },
+        "isolation": "logical",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s06",
+        "kind": "A1",
+        "host": "s06",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": -1.0,
+        "resource_cost": 110.18049133915338,
+        "sla_risk": 0.4999170455943873,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s06",
+        "kind": "A2",
+        "host": "s06",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.04577446750769063,
+        "resource_cost": 404.4556302845631,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n03",
+        "deployment_min": 15.0,
+        "isolation": 5.0,
+        "own_slice": true,
+        "qos_fit": 0.045774467507690986,
+        "resource_cost": 404.455630284564,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T22-7",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "critical",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "URLLC",
+        "dl_throughput_mbps": 2.0,
+        "ul_throughput_mbps": 2.0,
+        "latency_ms": 10.0,
+        "availability_pct": 99.999,
+        "max_devices": 59,
+        "area": [
+          5958,
+          5959,
+          5960,
+          6058,
+          6059,
+          6060,
+          6158,
+          6159,
+          6160
+        ],
+        "time_window": {
+          "start": "2013-12-07T12:00:00+01:00",
+          "end": "2013-12-08T00:00:00+01:00"
+        },
+        "isolation": "logical",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s03",
+        "kind": "A1",
+        "host": "s03",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.4209186483327006,
+        "resource_cost": 119.41154851639988,
+        "sla_risk": 0.002499585227971936,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s03",
+        "kind": "A2",
+        "host": "s03",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.4209186483327006,
+        "resource_cost": 530.2862708175395,
+        "sla_risk": 0.002499585227971936,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n06",
+        "deployment_min": 15.0,
+        "isolation": 5.0,
+        "own_slice": true,
+        "qos_fit": 0.47536749896602365,
+        "resource_cost": 530.2862708175395,
+        "sla_risk": 0.00074987556839158,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T22-8",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "critical",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 21964,
+        "area": [
+          7622,
+          7623,
+          7624,
+          7722,
+          7723,
+          7724,
+          7822,
+          7823,
+          7824
+        ],
+        "time_window": {
+          "start": "2013-12-07T18:00:00+01:00",
+          "end": "2013-12-09T06:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s06",
+        "kind": "A1",
+        "host": "s06",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": -1.0,
+        "resource_cost": 59.56391763816191,
+        "sla_risk": 0.4999170455943873,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A1:s08",
+        "kind": "A1",
+        "host": "s08",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": -1.0,
+        "resource_cost": 228.9109315595797,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s06",
+        "kind": "A2",
+        "host": "s06",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": -1.0,
+        "resource_cost": 59.56391763816191,
+        "sla_risk": 0.4999170455943873,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n07",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": -1.0,
+        "resource_cost": 228.91093155957878,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T22-10",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "normal",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "critical"
+      },
+      "requested_service": {
+        "slice_type": "URLLC",
+        "dl_throughput_mbps": 2.0,
+        "ul_throughput_mbps": 2.0,
+        "latency_ms": 10.0,
+        "availability_pct": 99.999,
+        "max_devices": 53,
+        "area": [
+          5958,
+          5959,
+          5960,
+          6058,
+          6059,
+          6060,
+          6158,
+          6159,
+          6160
+        ],
+        "time_window": {
+          "start": "2013-12-08T06:00:00+01:00",
+          "end": "2013-12-09T06:00:00+01:00"
+        },
+        "isolation": "logical",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s03",
+        "kind": "A1",
+        "host": "s03",
+        "deployment_min": 0.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.4984297496233886,
+        "resource_cost": 0.0,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A2:s03",
+        "kind": "A2",
+        "host": "s03",
+        "deployment_min": 5.0,
+        "isolation": 4.0,
+        "own_slice": false,
+        "qos_fit": 0.4984297496233886,
+        "resource_cost": 476.35885344626445,
+        "sla_risk": 0.0,
+        "deployment_time": 5.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n09",
+        "deployment_min": 15.0,
+        "isolation": 5.0,
+        "own_slice": true,
+        "qos_fit": 0.499420988627053,
+        "resource_cost": 476.35885344626445,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  },
+  {
+    "case": "T22-11",
+    "request": {
+      "kind": "new",
+      "priorities": {
+        "qos_fit": "critical",
+        "resource_cost": "normal",
+        "isolation": "normal",
+        "sla_risk": "normal",
+        "deployment_time": "normal"
+      },
+      "requested_service": {
+        "slice_type": "mMTC",
+        "dl_throughput_mbps": 0.5,
+        "ul_throughput_mbps": 0.5,
+        "latency_ms": 120.0,
+        "availability_pct": 99.9,
+        "max_devices": 15889,
+        "area": [
+          5637,
+          5638,
+          5639,
+          5737,
+          5738,
+          5739,
+          5837,
+          5838,
+          5839
+        ],
+        "time_window": {
+          "start": "2013-12-08T12:00:00+01:00",
+          "end": "2013-12-09T12:00:00+01:00"
+        },
+        "isolation": "shared",
+        "priority": 3
+      }
+    },
+    "options": [
+      {
+        "id": "A1:s11",
+        "kind": "A1",
+        "host": "s11",
+        "deployment_min": 0.0,
+        "isolation": 2.0,
+        "own_slice": false,
+        "qos_fit": 0.6665706067748663,
+        "resource_cost": 15.842804532434457,
+        "sla_risk": 0.0,
+        "deployment_time": 0.0
+      },
+      {
+        "id": "A3",
+        "kind": "A3",
+        "host": "n10",
+        "deployment_min": 15.0,
+        "isolation": 3.0,
+        "own_slice": true,
+        "qos_fit": 0.6665706067748663,
+        "resource_cost": 15.842804532434457,
+        "sla_risk": 0.0,
+        "deployment_time": 15.0
+      }
+    ]
+  }
+]

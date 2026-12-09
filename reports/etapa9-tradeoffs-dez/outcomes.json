@@ -1,0 +1,633 @@
+[
+  {
+    "case": "T20-1",
+    "mavt_firsts": [
+      "A1:s07",
+      "A1:s08"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s07": {
+        "target_p90": 26.544885262503257,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s08": {
+        "target_p90": 26.544885262503257,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 26.544885262503257,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-4",
+    "mavt_firsts": [
+      "A1:s02"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A1:s01": {
+        "target_p90": 57.94829288600116,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A1:s02": {
+        "target_p90": 57.89159037109082,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A2:s02": {
+        "target_p90": 57.89159037109082,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A1:s10": {
+        "target_p90": 57.94829288600116,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 57.94829288600116,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-5",
+    "mavt_firsts": [
+      "A1:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A1:s06": {
+        "target_p90": 14.368932199924867,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A2:s06": {
+        "target_p90": 14.368932199924867,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 14.36960399305631,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-6",
+    "mavt_firsts": [
+      "ajustar:s04"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 14.060671419537988,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "ajustar:s04": {
+        "target_p90": 14.060671419537988,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A1:s09": {
+        "target_p90": 14.060671419537988,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T20-7",
+    "mavt_firsts": [
+      "A1:s07",
+      "A1:s08"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 3,
+        "other_services": 12
+      },
+      "A1:s07": {
+        "target_p90": 39.71588924300956,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 12
+      },
+      "A1:s08": {
+        "target_p90": 39.71588924300956,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 39.71588924300956,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-9",
+    "mavt_firsts": [
+      "migrar-A1:s11"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 38.83477009801032,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "ajustar:s05": {
+        "target_p90": 38.83477009801032,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A1:s11": {
+        "target_p90": 38.847973214405684,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A2:s11": {
+        "target_p90": 38.847973214405684,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T20-10",
+    "mavt_firsts": [
+      "A1:s04",
+      "A1:s09"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s04": {
+        "target_p90": 36.99153119092733,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s09": {
+        "target_p90": 36.99153119092733,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 36.99153119092733,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-11",
+    "mavt_firsts": [
+      "A1:s03"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A1:s03": {
+        "target_p90": 15.031844011370852,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A2:s03": {
+        "target_p90": 15.031844011370852,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 14.981109764344744,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-12",
+    "mavt_firsts": [
+      "ajustar:s09"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 19.0295786776014,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "ajustar:s09": {
+        "target_p90": 19.0295786776014,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A1:s04": {
+        "target_p90": 19.0295786776014,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T21-4",
+    "mavt_firsts": [
+      "A1:s05"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A1:s05": {
+        "target_p90": 16.21998105895561,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 16.21998105895561,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-7",
+    "mavt_firsts": [
+      "A1:s02"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 1,
+        "other_services": 8
+      },
+      "A1:s02": {
+        "target_p90": 16.939063976976616,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 8
+      },
+      "A2:s02": {
+        "target_p90": 16.939063976976616,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 16.68658164961077,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-8",
+    "mavt_firsts": [
+      "A1:s02"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A1:s02": {
+        "target_p90": 5.74602511014885,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A2:s02": {
+        "target_p90": 5.74602511014885,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 5.335745241395118,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-10",
+    "mavt_firsts": [
+      "A1:s05"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A1:s05": {
+        "target_p90": 16.952714704860085,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 16.952714704860085,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-12",
+    "mavt_firsts": [
+      "ajustar:s01"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 40.80048782725579,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 7
+      },
+      "ajustar:s01": {
+        "target_p90": 40.80048782725579,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 7
+      },
+      "migrar-A1:s08": {
+        "target_p90": 40.80048782725579,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 7
+      }
+    }
+  },
+  {
+    "case": "T22-2",
+    "mavt_firsts": [
+      "A1:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A1:s06": {
+        "target_p90": 57.58749484678999,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A2:s06": {
+        "target_p90": 57.58749484678999,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A1:s08": {
+        "target_p90": 57.612305153641515,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 57.612305153641515,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-4",
+    "mavt_firsts": [
+      "A2:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A1:s06": {
+        "target_p90": "∞",
+        "target_violation": true,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A2:s06": {
+        "target_p90": 10.70631935379962,
+        "target_violation": true,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 10.706319353799618,
+        "target_violation": true,
+        "other_violations": 2,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-7",
+    "mavt_firsts": [
+      "A1:s03"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A1:s03": {
+        "target_p90": 5.46966664285938,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A2:s03": {
+        "target_p90": 5.46966664285938,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 5.254035176225234,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-8",
+    "mavt_firsts": [
+      "A1:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A1:s06": {
+        "target_p90": 76.85496286639898,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A2:s06": {
+        "target_p90": 43.656865182445365,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A1:s08": {
+        "target_p90": "∞",
+        "target_violation": true,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": "∞",
+        "target_violation": true,
+        "other_violations": 3,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-10",
+    "mavt_firsts": [
+      "A1:s03"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A1:s03": {
+        "target_p90": 4.99878720879076,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A2:s03": {
+        "target_p90": 4.99878720879076,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 4.970129848879593,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-11",
+    "mavt_firsts": [
+      "A1:s11"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A1:s11": {
+        "target_p90": 47.23596245607029,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 47.23596245607029,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      }
+    }
+  }
+]

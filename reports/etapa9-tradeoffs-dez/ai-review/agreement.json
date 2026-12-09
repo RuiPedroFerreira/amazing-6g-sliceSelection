@@ -1,0 +1,713 @@
+[
+  {
+    "case": "T20-1",
+    "choice": "A1:s07",
+    "reason": "Todas as opções têm a mesma folga de latência (crítica), o mesmo custo em PRB e o mesmo risco de SLA, por isso a decisão resume-se a trocar um nível de isolamento (shared próprio em vez de inquilino) por 15 minutos de implementação. Como o cliente só pede isolamento shared e ambos os critérios têm prioridade normal, preferi a reutilização imediata de s07, que é equivalente a s08.",
+    "missing_preference": "Quanto vale para o operador um nível adicional de isolamento (slice shared próprio face a inquilino) em comparação com 15 minutos de tempo de implementação; falta também um critério de desempate entre os anfitriões s07 e s08, que são equivalentes em todos os critérios.",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s07",
+      "A1:s08"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s07": {
+        "target_p90": 26.544885262503257,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s08": {
+        "target_p90": 26.544885262503257,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 26.544885262503257,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-4",
+    "choice": "A1:s02",
+    "reason": "A1:s02 domina todas as outras opções: tem o menor sla_risk (critério crítico), a melhor folga de latência, o maior isolamento (logical como inquilino), custo de PRB nulo e implementação imediata. Não há por isso nenhum compromisso a pesar; nem a recusa nem as alternativas trazem qualquer vantagem.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s02"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A1:s01": {
+        "target_p90": 57.94829288600116,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A1:s02": {
+        "target_p90": 57.89159037109082,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A2:s02": {
+        "target_p90": 57.89159037109082,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A1:s10": {
+        "target_p90": 57.94829288600116,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 57.94829288600116,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-5",
+    "choice": "A1:s06",
+    "reason": "A1:s06 domina as alternativas: tem implementação imediata (0 min, o critério crítico), o menor custo de recursos (≈138 PRB), isolamento igual ou superior (4) e risco de SLA nulo. Só perde para A3 por uma diferença desprezável de folga de latência. A2 tem a mesma QoS e o mesmo isolamento, mas custa muito mais recursos e tempo.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A1:s06": {
+        "target_p90": 14.368932199924867,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A2:s06": {
+        "target_p90": 14.368932199924867,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 14.36960399305631,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-6",
+    "choice": "ajustar:s04",
+    "reason": "As duas opções empatam em folga de latência (o critério crítico), em custo de PRB e em risco de SLA. O compromisso resume-se a ganhar um nível de isolamento (slice próprio em vez de inquilino) contra 4 minutos a mais de implementação. Como ambas cumprem folgadamente o prazo de 30 minutos, preferi manter o serviço no seu próprio slice e evitar a migração.",
+    "missing_preference": "Quanto vale para o operador um nível de isolamento (slice próprio vs. inquilino partilhado) face a minutos de implementação, quando ambas as opções cumprem o prazo.",
+    "agreement": true,
+    "mavt_firsts": [
+      "ajustar:s04"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 14.060671419537988,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "ajustar:s04": {
+        "target_p90": 14.060671419537988,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A1:s09": {
+        "target_p90": 14.060671419537988,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T20-7",
+    "choice": "A1:s07",
+    "reason": "O custo de recursos (crítico), a folga de latência e o risco de SLA são idênticos nas três opções. O compromisso decisivo foi trocar o isolamento ligeiramente superior do A3 (shared próprio, 3 contra 2) pelos 15 minutos de implementação. Como o cliente pediu apenas isolamento shared, reutilizar o s07 de imediato cumpre o pedido sem atraso; o s08 é equivalente e foi escolhido o s07 apenas por desempate.",
+    "missing_preference": "Quanto vale para o operador um nível de isolamento acima do pedido (slice shared próprio face a inquilino) em comparação com 15 minutos de implementação, e se há algum critério para desempatar entre os anfitriões s07 e s08.",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s07",
+      "A1:s08"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 3,
+        "other_services": 12
+      },
+      "A1:s07": {
+        "target_p90": 39.71588924300956,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 12
+      },
+      "A1:s08": {
+        "target_p90": 39.71588924300956,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 39.71588924300956,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-9",
+    "choice": "migrar-A1:s11",
+    "reason": "Migrar o serviço para o slice s11 tal como está domina na prática as outras opções. Tem o mesmo risco nulo de SLA (o critério crítico) e liberta cerca de 130 PRB. Oferece também melhor isolamento (4 contra 3) e é a implementação mais rápida (1 min), com uma perda de folga de latência desprezável (0,6496 contra 0,6497).",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "migrar-A1:s11"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 38.83477009801032,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "ajustar:s05": {
+        "target_p90": 38.83477009801032,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A1:s11": {
+        "target_p90": 38.847973214405684,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A2:s11": {
+        "target_p90": 38.847973214405684,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T20-10",
+    "choice": "A1:s04",
+    "reason": "O tempo de implementação é crítico para o cliente, e A1 fica pronto de imediato (0 min contra 15 min de A3), com o mesmo qos_fit, custo de recursos e risco de SLA. O ganho de isolamento de A3 (3 contra 2) não justifica o atraso, porque o pedido só exige isolamento shared e esse critério tem prioridade normal. A1:s04 e A1:s09 são equivalentes em todos os critérios, pelo que a escolha entre os dois anfitriões é indiferente.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s04",
+      "A1:s09"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s04": {
+        "target_p90": 36.99153119092733,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A1:s09": {
+        "target_p90": 36.99153119092733,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 36.99153119092733,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-11",
+    "choice": "A1:s03",
+    "reason": "A latência, o critério crítico, é praticamente igual nas opções viáveis: o A3 só ganha cerca de 0,002 de folga, e o pequeno aumento de risco de SLA do A1 (≈0,001) também é desprezável. Por isso pesou mais que o A1 é o mais barato em PRB, imediato e com melhor isolamento. O A2 é dominado pelo A1: tem a mesma QoS, isolamento e risco, mas custa mais PRB e mais tempo.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s03"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A1:s03": {
+        "target_p90": 15.031844011370852,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A2:s03": {
+        "target_p90": 15.031844011370852,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      },
+      "A3": {
+        "target_p90": 14.981109764344744,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 12
+      }
+    }
+  },
+  {
+    "case": "T20-12",
+    "choice": "ajustar:s09",
+    "reason": "As duas opções empatam no custo de recursos (o critério crítico), no qos_fit e no sla_risk. O desempate fica entre um nível a mais de isolamento (slice próprio, sem migração) e 4 minutos a menos de implementação. Ambas cumprem o prazo de 30 min, por isso preferi manter o serviço no próprio slice s09 com melhor isolamento.",
+    "missing_preference": "Quanto vale um nível de isolamento (slice próprio vs. inquilino partilhado) face a 4 minutos de tempo de implementação, quando ambos os critérios têm prioridade normal e o prazo é cumprido em qualquer caso.",
+    "agreement": true,
+    "mavt_firsts": [
+      "ajustar:s09"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 19.0295786776014,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "ajustar:s09": {
+        "target_p90": 19.0295786776014,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "migrar-A1:s04": {
+        "target_p90": 19.0295786776014,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T21-4",
+    "choice": "A1:s05",
+    "reason": "As duas opções empatam em qos_fit, custo de recursos e sla_risk (o critério crítico), pelo que a decisão se reduz a trocar um nível de isolamento (2→3) por 15 minutos de implementação. Como o cliente pediu apenas isolamento shared, ambas o cumprem, e reutilizar o s05 de imediato evita criar um slice novo sem ganho no risco de SLA.",
+    "missing_preference": "Quanto vale, para o operador, um nível adicional de isolamento acima do pedido (shared próprio vs. shared como inquilino) face a 15 minutos de tempo de implementação, dado que ambos os critérios têm prioridade normal.",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s05"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A1:s05": {
+        "target_p90": 16.21998105895561,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 16.21998105895561,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-7",
+    "choice": "A1:s02",
+    "reason": "O custo de recursos é crítico e A1:s02 é a opção mais barata (≈587 PRB contra ≈787 de A3 e ≈1364 de A2), sendo também imediata e com melhor isolamento do que A3. Isto compensa a folga de latência ligeiramente inferior e o pequeno aumento de risco de SLA para os outros serviços. A2 é dominada por A1, pois tem os mesmos benefícios com mais custo e mais tempo.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s02"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 1,
+        "other_services": 8
+      },
+      "A1:s02": {
+        "target_p90": 16.939063976976616,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 8
+      },
+      "A2:s02": {
+        "target_p90": 16.939063976976616,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 16.68658164961077,
+        "target_violation": false,
+        "other_violations": 1,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-8",
+    "choice": "A3",
+    "reason": "O isolamento é crítico para o cliente, e só o slice novo dá isolamento lógico próprio (5 contra 4). Também melhora a folga de latência e reduz muito o risco de SLA para os outros serviços. Isto justifica os ~390 PRB adicionais e os 15 minutos de implementação face a A1. A A2 é dominada pela A1: tem os mesmos benefícios com mais custo e mais tempo.",
+    "missing_preference": "",
+    "agreement": false,
+    "mavt_firsts": [
+      "A1:s02"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A1:s02": {
+        "target_p90": 5.74602511014885,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A2:s02": {
+        "target_p90": 5.74602511014885,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 5.335745241395118,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-10",
+    "choice": "A1:s05",
+    "reason": "As duas opções são idênticas em QoS, custo em PRB e risco de SLA. O compromisso resume-se a ganhar um nível de isolamento (shared próprio em vez de inquilino) contra 15 minutos de implementação. Como o tempo de implementação é crítico para o cliente e o isolamento pedido é apenas shared, a reutilização imediata do s05 prevalece.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s05"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A1:s05": {
+        "target_p90": 16.952714704860085,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      },
+      "A3": {
+        "target_p90": 16.952714704860085,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 8
+      }
+    }
+  },
+  {
+    "case": "T21-12",
+    "choice": "ajustar:s01",
+    "reason": "As duas opções empatam no custo de recursos (o critério crítico), no qos_fit e no sla_risk, pelo que a decisão se resume a trocar um nível de isolamento (slice partilhado próprio vs. inquilino) por 4 minutos de implementação a mais. Preferi ajustar no próprio s01, porque os 5 minutos cabem folgadamente no prazo de 30 minutos e evita-se uma migração.",
+    "missing_preference": "Quanto vale um nível de isolamento face a minutos de implementação, ambos com prioridade normal: 3 contra 2 no isolamento, frente a 5 contra 1 minuto.",
+    "agreement": true,
+    "mavt_firsts": [
+      "ajustar:s01"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": 40.80048782725579,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 7
+      },
+      "ajustar:s01": {
+        "target_p90": 40.80048782725579,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 7
+      },
+      "migrar-A1:s08": {
+        "target_p90": 40.80048782725579,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 7
+      }
+    }
+  },
+  {
+    "case": "T22-2",
+    "choice": "A1:s06",
+    "reason": "A1:s06 domina as restantes opções: tem custo de recursos nulo (o critério crítico), implementação imediata, o melhor isolamento (4) e a mesma folga de latência, sem acrescentar risco ao SLA dos outros serviços. Por isso não houve um compromisso real a pesar.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A1:s06": {
+        "target_p90": 57.58749484678999,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A2:s06": {
+        "target_p90": 57.58749484678999,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A1:s08": {
+        "target_p90": 57.612305153641515,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 57.612305153641515,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-4",
+    "choice": "A3",
+    "reason": "O A1 fica excluído porque não cumpre a latência (qos_fit no piso −1) e aumenta o risco de SLA dos outros serviços em cerca de 0,5, sendo o sla_risk crítico. A2 e A3 empatam em QoS, custo de PRB e risco nulo, pelo que a escolha se reduz a isolamento contra tempo de implementação. Recomendo o A3: dá ao serviço URLLC com 99,999% de disponibilidade um slice lógico próprio (nível 5 em vez de 4), e os 10 minutos extra pesam pouco face a uma janela de 24 h.",
+    "missing_preference": "Quanto vale, para o operador, subir um nível de isolamento (de inquilino lógico para slice lógico próprio) face a 10 minutos adicionais de implementação. Ambos os critérios têm prioridade normal; se o tempo pesar mais, o A2 seria preferível.",
+    "agreement": false,
+    "mavt_firsts": [
+      "A2:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A1:s06": {
+        "target_p90": "∞",
+        "target_violation": true,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A2:s06": {
+        "target_p90": 10.70631935379962,
+        "target_violation": true,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 10.706319353799618,
+        "target_violation": true,
+        "other_violations": 2,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-7",
+    "choice": "A1:s03",
+    "reason": "O custo de recursos é crítico e o A1:s03 ocupa cerca de 119 PRB contra 530 no A2 e no A3, além de ser imediato; o A2 é dominado pelo A1. O A3 só oferece ganhos pequenos em isolamento (logical próprio face a inquilino), folga de latência e risco de SLA, que não compensam mais de quatro vezes o custo.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s03"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A1:s03": {
+        "target_p90": 5.46966664285938,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A2:s03": {
+        "target_p90": 5.46966664285938,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 5.254035176225234,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-8",
+    "choice": "A1:s06",
+    "reason": "Com o isolamento como critério crítico, A1:s06 oferece o melhor nível disponível (logical como inquilino, 4), o menor custo em PRB (~60 contra ~229) e implementação imediata. A2:s06 é igual mas mais lento, e o qos_fit é −1 em todas as opções, pelo que não as distingue. O preço desta escolha é um aumento de risco de SLA de cerca de 0,5 nos serviços do slice s06, que aceitei face ao ganho em isolamento e custo.",
+    "missing_preference": "Não é indicado o aumento máximo de risco de SLA nos outros serviços que o operador tolera; se 0,5 for inaceitável, a alternativa seria A3 (isolamento 3, risco nulo, mas ~229 PRB e 15 min). Também não é indicado se uma latência prevista no piso (qos_fit −1) em todas as opções justificaria recusar o pedido.",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s06"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A1:s06": {
+        "target_p90": 76.85496286639898,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A2:s06": {
+        "target_p90": 43.656865182445365,
+        "target_violation": false,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A1:s08": {
+        "target_p90": "∞",
+        "target_violation": true,
+        "other_violations": 3,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": "∞",
+        "target_violation": true,
+        "other_violations": 3,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-10",
+    "choice": "A1:s03",
+    "reason": "A1:s03 domina A2:s03, com a mesma folga de latência e o mesmo isolamento, mas sem PRB adicionais e com implementação imediata. Face a A3, abdica de um nível de isolamento (prioridade normal) e de um ganho de QoS desprezável, em troca de 0 min em vez de 15 min no critério crítico (tempo de implementação) e de poupar cerca de 476 PRB.",
+    "missing_preference": "",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s03"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A1:s03": {
+        "target_p90": 4.99878720879076,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A2:s03": {
+        "target_p90": 4.99878720879076,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 4.970129848879593,
+        "target_violation": false,
+        "other_violations": 0,
+        "other_services": 11
+      }
+    }
+  },
+  {
+    "case": "T22-11",
+    "choice": "A1:s11",
+    "reason": "As duas opções são iguais em qos_fit (o critério crítico), PRB e risco de SLA, por isso a decisão resume-se a mais um nível de isolamento (slice próprio partilhado, 3 vs 2) contra 15 minutos de implementação. Como o cliente só pediu isolamento shared e ambos os critérios têm prioridade normal, preferi a implementação imediata reutilizando o s11.",
+    "missing_preference": "Quanto vale para o operador um nível extra de isolamento, acima do pedido, face a 15 minutos de implementação. Se o operador valorizar mais um slice próprio do que esse atraso, o A3 passa a ser preferível.",
+    "agreement": true,
+    "mavt_firsts": [
+      "A1:s11"
+    ],
+    "paired": {
+      "reject": {
+        "target_p90": null,
+        "target_violation": null,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A1:s11": {
+        "target_p90": 47.23596245607029,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      },
+      "A3": {
+        "target_p90": 47.23596245607029,
+        "target_violation": false,
+        "other_violations": 2,
+        "other_services": 11
+      }
+    }
+  }
+]
