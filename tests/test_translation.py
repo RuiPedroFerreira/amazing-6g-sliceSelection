@@ -439,3 +439,46 @@ def test_explicit_mandatory_start():
     assert rules("Provide eMBB. It must start now.").nest.time_window.start == NOW
     with pytest.raises(ValueError, match="Clarify"):
         rules("Provide eMBB. It must start at the agreed time.")
+
+
+@pytest.mark.parametrize("location,expected", [
+    ("downtown and the stadium, not the airport. Fans travel from the stadium.",
+     set(resolve_area("downtown").cells + resolve_area("stadium").cells)),
+    ("downtown and the stadium, not the airport where fans travel from the stadium.",
+     set(resolve_area("downtown").cells + resolve_area("stadium").cells)),
+    ("the airport as well as cells 100 and 101", set(resolve_area("airport").cells) | {100, 101}),
+    ("cells 100 and 101 along with the airport", set(resolve_area("airport").cells) | {100, 101}),
+    ("downtown except cell 5060. Also include the airport.",
+     (set(resolve_area("downtown").cells) - {5060}) | set(resolve_area("airport").cells)),
+])
+def test_grounding_combines_the_requested_areas(location, expected):
+    request = rules("Provide eMBB in " + location)
+    assert set(request.nest.area) == expected
+    assert "area" not in {a.field for a in request.nest.assumed}
+
+
+@pytest.mark.parametrize("words,level,assumed", [
+    ("a dedicated team handles traffic cameras", "shared", True),
+    ("a slice dedicated to traffic cameras", "shared", True),
+    ("we don't need dedicated isolation", "shared", True),
+    ("dedicated isolation is not required", "shared", True),
+    ("a slice dedicated to robots, logical isolation is fine", "logical", False),
+    ("isolation must not be shared. Use logical isolation", "logical", False),
+])
+def test_isolation_requirement_is_grounded_even_if_model_asserts_dedicated(words, level, assumed):
+    draft = DRAFT.validate_python({"kind": "new", "nest": {"slice_type": "eMBB", "isolation": "dedicated"}})
+    for req in (finish(draft, words, NOW), rules("Provide eMBB, " + words)):
+        assert req.nest.isolation == level
+        assert ("isolation" in {a.field for a in req.nest.assumed}) == assumed
+
+
+def test_prohibition_with_multiple_possible_levels_requires_clarification():
+    draft = DRAFT.validate_python({"kind": "new", "nest": {"slice_type": "eMBB", "isolation": "shared"}})
+    with pytest.raises(ValueError, match="Clarify"):
+        finish(draft, "Isolation must not be shared.", NOW)
+
+
+@pytest.mark.parametrize("scope", ["Cell-1, Slice-1", "Cell1/Slice1", "Cell-1 / Slice-1", "Cell 1/Slice-1", "Slice-1/Cell-1"])
+def test_compact_cell_and_slice_identifiers(scope):
+    request = rules(scope, "Increase downlink throughput by 5% within 30 minutes.")
+    assert (request.target_slice_id, request.target_cell_id) == ("1", 1)

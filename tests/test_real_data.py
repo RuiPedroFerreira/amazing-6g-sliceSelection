@@ -1,7 +1,8 @@
 """Verificações sobre os dados reais; saltadas se não tiverem sido descarregados."""
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+import re
 
 import pytest
 
@@ -26,6 +27,24 @@ def test_caif_real_has_only_two_expected_intents():
     assert len(df) == 500 and df.uid.is_unique
     assert Counter(df.deadline) == {timedelta(minutes=30): 400, timedelta(minutes=10): 100}
     assert set(zip(df.target_cell_id, df.target_slice_id, df.value)) == {(1, "1", 5.0)}
+
+
+@_needs("caif", "*.json")
+def test_compact_caif_scopes_survive_rules_and_model_grounding():
+    from slicesel.intent.rules_parser import translate
+    from slicesel.intent.translation import Modify, finish
+
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    records = [row for row in caif.load_caif().itertuples()
+               if re.search(r"\bcell-?1\b", " ".join(row.conversation), re.I)]
+    assert len(records) == 10
+    for row in records:
+        expected = dict(target_slice_id=row.target_slice_id, target_cell_id=row.target_cell_id, metric=row.metric,
+                        change_type=row.change_type, value=row.value)
+        draft = Modify(kind="modify", deadline="PT30M", **expected)
+        for request in translate(row.conversation, now=now), finish(draft, "\n".join(row.conversation), now):
+            assert all(getattr(request, k) == v for k, v in expected.items()), row.uid
+            assert request.deadline == row.deadline, row.uid
 
 
 @_needs("milan", "milano-grid.geojson")

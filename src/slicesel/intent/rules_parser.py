@@ -13,6 +13,8 @@ DEVICES = r"(?:devices?|sensors?|endpoints?)"
 AVAILABILITY = r"availability"
 RATE_UNIT = r"(?:[kmg]bps|[kmg]bit/s)"
 INCREASE = r"\b(?:increas\w*|rais\w*|rise|uplifts?|elevat\w*|boost\w*|improv\w*|enhanc\w*)\b"
+# Direction indicated by a signed percentage or "more", even after a separate scope turn.
+PERCENT_GAIN = rf"(?:\+\s*{NUMBER}\s*(?:%|percent\b)|{NUMBER}\s*(?:%|percent\b)\s+more\b|\bgain\s+{NUMBER}\s*(?:%|percent\b))"
 DECREASE = r"\b(?:decreas\w*|reduc\w*|lower\w*)\b"
 SET = r"\b(?:set|fix\w*|defin\w*|alter\w*)\b"
 CLASS_HINTS = {
@@ -33,6 +35,7 @@ WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven"
 def normalise_quantities(text):
     pattern = r"\b(" + "|".join(WORDS) + r")(?=[ -](?:percent|minut|hours?|seconds?))"
     text = re.sub(pattern, lambda m: str(WORDS[m[1]]), text)
+    text = re.sub(r"\bhalf an hour\b", "30 minutes", text)
     return re.sub(r"(\d)-(?=minute|hour|second|percent)", r"\1 ", text)
 
 
@@ -108,7 +111,8 @@ def modification(original, text):
     if target is None or len(metrics) != 1:
         raise ValueError("Specify one target service, one metric and at most one cell")
     metric = metrics[0]
-    increase, decrease = re.search(INCREASE, text), re.search(DECREASE, text)
+    increase = re.search(INCREASE, text) or re.search(PERCENT_GAIN, text)
+    decrease = re.search(DECREASE, text)
     absolute = re.search(rf"\bto\s+{NUMBER}", text)
     if not absolute and not (increase or decrease):
         absolute = re.search(SET, text)
@@ -146,6 +150,8 @@ def translate(text, *, now):
     action = re.search(INCREASE, text) or re.search(DECREASE, text) or re.search(SET, text)
     # "set up a slice" é aprovisionamento de um serviço novo.
     new = re.search(r"\b(?:creat\w*|provision\w*|set up|deploy|establish)\b", text)
+    if not new and not action and re.search(PERCENT_GAIN, text):
+        action = explicit_scope(original)[0]
     if action and not new:
         draft = modification(original, text)
     else:
